@@ -154,10 +154,10 @@
     const ease = st.season === 1 && st.div === 15 ? -1.5 : 0;
     // low divisions keep the field within about 30% of the middle, so no Rec League superteam runs the table
     const ref = (d.lo + d.hi) / 2, lo = Math.max(d.lo, ref / 1.3), hi = Math.min(d.hi, ref * 1.3);
-    // from Division 10 up the league is deeper than its rating band: about +1 per division, +9 in Elite
-    const deep = Math.max(0, (11 - st.div) * 0.9);
+    // from Division 10 up the league is deeper than its rating band: about +0.7 per division, +7 in Elite
+    const deep = Math.max(0, (11 - st.div) * 0.7);
     // in Division 1 the league catches up: rivals improve each season you spend there
-    const climb = st.div === 1 ? Math.min(30, 2.5 * (st.eliteSeasons || 0)) : 0;
+    const climb = st.div === 1 ? Math.min(6, 1.5 * (st.eliteSeasons || 0)) : 0;   // capped: a maxed team must stay able to win
     // every new franchise the whole league is stronger: +5% and +1 Overall per franchise (up to +35%)
     const fr = st.prestige || 0, hard = Math.min(1.35, 1 + 0.05 * fr);
     const nAI = leagueSize() - 1;
@@ -897,6 +897,18 @@
     st.team.roster.forEach(checkGold);
     save(); emit('roster');
     return moved;
+  }
+  // tendency reroll: the late-game puck sink. Legendary and Hall of Fame players only; each reroll on the same
+  // player costs more (10 minutes of passive income, +10 per reroll)
+  function canRerollTend(p) { return !!p && (p.rarity === 'legendary' || M.isGold(p)); }
+  function tendRerollCost(p) { return Math.round(Math.max(3000 * payout(), passiveRate() * 60 * (10 + 10 * (p.rerolls || 0)))); }
+  function rerollTend(pid, idx) {
+    const p = byId(pid); if (!canRerollTend(p)) return null;
+    const c = tendRerollCost(p); if (st.pucks < c) return null;
+    const old = p.tend[idx], k = M.rerollTendOne(p, idx); if (!k) return null;
+    st.pucks -= c; p.rerolls = (p.rerolls || 0) + 1;
+    toast(p.name + ': ' + D.TENDENCIES[old].n + ' → ' + D.TENDENCIES[k].n, D.TENDENCIES[k].good ? 'promo' : 'loss');
+    save(); emit('roster'); return k;
   }
   // gear tuning: the late-game puck sink. +1 to the piece's main stat per step, up to +3, priced in minutes of
   // passive income so it stays meaningful however rich the club gets
@@ -1768,7 +1780,7 @@
     on, emit, get, div, divRef, tier, tierIdx, leagueSize, poTeams, poRounds, roundNames, franchiseNo, payout, newGame, startSeason, beginNextSeason,
     prepareGame, commitGame, playNextGame, enterPlayoffs, preparePlayoff, commitPlayoff, playPlayoffGame,
     sorted, teamById, offerPick, takePick, rerollPick, takeChampionPack,
-    spendUpgrade, promote, promoCost, canPromote, promoCap, levelGear, gearLevelCost, TUNE_MAX, equip, unequip, salvage, salvageAll, tradeUpGear, autoEquip, setXF,
+    spendUpgrade, promote, promoCost, canPromote, promoCap, levelGear, gearLevelCost, TUNE_MAX, canRerollTend, tendRerollCost, rerollTend, equip, unequip, salvage, salvageAll, tradeUpGear, autoEquip, setXF,
     upgradeCoach, coachCost, setStyle, offlineCap, offlineHours, addPucks, breakCost, canBreak, breakthrough, buyLegend, buyTokens, LEGEND_COST, BREAK_MAX, shardPrice, buyShards,
     teamOvr, clickValue, passiveRate, tickPassive, activeBoosts, buyBoost, activateBoost, boostCost,
     fuseGroups, fuse, fuseCost, checkDaily, claimDaily, dailyState, DAILY, countTap, tapDay, tapWeek, WEEK_GOAL, TAP_GOALS, TAP_DROP_EVERY, noteCombo, alerts, setDemo, applySpeed, devGrant, claimAch,

@@ -12,18 +12,19 @@
 //  boosts: activate owned boosts during sessions
 window.runBot = function (opts) {
   const B = window.BK, ST = B.ST, M = B.M, D = B.DATA, UI = B.UI;
-  opts = Object.assign({ picks: 'draft', tradeKind: 'picks', reward: null, fa: false, boosts: true, seasons: 12, taps: 60, avgMult: 2.5, tapsPlayoff: 90, fav: 'CA', spend: 'spread', loyal: false, trader: false, facShare: 0.3, traits: true, offlineEvery: 0 }, opts || {});
+  opts = Object.assign({ visitEvery: 1, prestige: false, reroll: true, picks: 'draft', tradeKind: 'picks', reward: null, fa: false, boosts: true, seasons: 12, taps: 60, avgMult: 2.5, tapsPlayoff: 90, fav: 'CA', spend: 'spread', loyal: false, trader: false, facShare: 0.3, traits: true, offlineEvery: 0 }, opts || {});
   UI.queueCard = () => {}; UI.maybeSheets = () => {}; UI.toast = () => {}; UI.render = () => {}; UI.header = () => {};
-  ST.wipe();
-  ST.newGame({ city: 'Bot', name: 'Bots', abbr: 'BOT', c1: '#c00', c2: '#fff', c3: '#000', pattern: 'yoke', crest: 'shield', fav: opts.fav });
+  // resume: keep playing the save and totals from the previous call (long runs go in chunks)
+  const R = opts.resume && window._botState;
+  if (!R) { ST.wipe(); ST.newGame({ city: 'Bot', name: 'Bots', abbr: 'BOT', c1: '#c00', c2: '#fff', c3: '#000', pattern: 'yoke', crest: 'shield', fav: opts.fav }); }
   const st = ST.get();
   st.demo = false; ST.applySpeed();
-  const T = D.TUNING, log = [], startIds = st.team.roster.map(p => p.id);
-  const tot = { tap: 0, passive: 0, offline: 0, up: 0, fac: 0, rescouts: 0, drafts: 0, draftDiff: 0, games: 0, gearScrap: 0, pkTaken: { shards: 0, gear: 0, xf: 0, boost: 0, pucks: 0 }, fa: 0, faSpent: 0, tradeIns: 0, boostsUsed: 0 };
-  let minutes = 0;
+  const T = D.TUNING, log = R ? R.log : [], startIds = R ? R.startIds : st.team.roster.map(p => p.id);
+  const tot = R ? R.tot : { tap: 0, passive: 0, offline: 0, up: 0, fac: 0, rescouts: 0, drafts: 0, draftDiff: 0, games: 0, gearScrap: 0, pkTaken: { shards: 0, gear: 0, xf: 0, boost: 0, pucks: 0 }, fa: 0, faSpent: 0, tradeIns: 0, boostsUsed: 0 };
+  let minutes = R ? R.minutes : 0;
   const income = (sec, taps) => {
-    const p = ST.passiveRate() * sec, t = ST.clickValue() * taps * opts.avgMult;
-    for (let i = 0; i < taps; i++) ST.countTap();
+    const p = ST.passiveRate() * sec, cv = ST.clickValue() * opts.avgMult; let t = 0;
+    for (let i = 0; i < taps; i++) { t += cv * (ST.tapFatigue ? ST.tapFatigue(st.tapDay ? st.tapDay.n : 0) : 1); ST.countTap(); }
     st.pucks += p + t; tot.passive += p; tot.tap += t; minutes += sec / 60; tot.games++;
     // boosts run on simulated time here (the real clock barely moves during a bot run)
     if (st.active && st.active.length && minutes - (tot.boostAt || 0) > (tot.boostMin || 5)) st.active = [];
@@ -112,8 +113,10 @@ window.runBot = function (opts) {
       if (ids.length) { const q = ST.tradeIn(ids, opts.picks === 'cycle' ? 'picks' : opts.tradeKind); if (q) tot.tradeIns += ids.length; }
     }
     spend();
+    // leftover pucks: reroll bad tendencies on Legendary+ starters
+    if (opts.reroll && ST.rerollTend) lineupPlayers().forEach(p => { if (!ST.canRerollTend(p)) return; (p.tend || []).forEach((k, i) => { const t = D.TENDENCIES[k]; if (t && !t.good && st.pucks > ST.tendRerollCost(p) * 1.5) { tot.rerollSpent = (tot.rerollSpent || 0) + ST.tendRerollCost(p); ST.rerollTend(p.id, i); tot.rerolls = (tot.rerolls || 0) + 1; } }); });
     // leftover pucks: tune equipped gear (cheapest first), keeping a cushion
-    if (opts.tune !== false && ST.levelGear) for (let g = 0; g < 200; g++) {
+    if (opts.tune === true && ST.levelGear) for (let g = 0; g < 200; g++) {
       let best = null;
       lineupPlayers().forEach(p => Object.keys(p.gear).forEach(k => { const x = p.gear[k]; if (x && (x.tune || 0) < ST.TUNE_MAX) { const c = ST.gearLevelCost(x); if (!best || c < best.c) best = { x, c }; } }));
       if (!best || st.pucks < best.c * 1.5) break;
@@ -143,16 +146,29 @@ window.runBot = function (opts) {
         aiTop: Math.round(100 * Math.max.apply(null, st.standings.filter(t => t.ai).map(t => (t.w * 2 + t.otl) / (2 * Math.max(1, t.w + t.l + t.otl))))), me: Math.round(100 * (h.w * 2 + h.otl) / (2 * Math.max(1, h.w + h.l + h.otl))),
         aw: (h.awards || []).filter(a => a.winner.mine).length, cap: capPct(), orig: L.filter(p => startIds.indexOf(p.id) >= 0).length,
         rar: D.RARITY.map(r => L.filter(p => p.rarity === r.k).length).join('/'), sh: st.shards.F + '/' + st.shards.D + '/' + st.shards.G, bank: Math.round(st.pucks), gear: st.gear.length });
+      if (h.result === 'Champion' && h.div === 1) { tot.eliteTitles = (tot.eliteTitles || 0) + 1; if (!tot.firstElite) tot.firstElite = dayNo; }
+      if (opts.prestige && ST.canPrestige()) {
+        const keep = lineupPlayers().sort((a, b) => M.overall(b) - M.overall(a)).slice(0, ST.keepLimit()).map(p => p.id);
+        if (ST.prestige(keep)) { tot.franchises = (tot.franchises || 0) + 1; log.push({ s: st.season, div: 15, res: 'NEW FRANCHISE', day: dayNo, ovr: Math.round(ST.teamOvr()) }); handlePending(); manage(); return true; }
+      }
       manage(); ST.beginNextSeason();
     }
     return true;
   }
-  let dayNo = 0;
+  let dayNo = R ? R.dayNo : 0;
   if (opts.days) {
     // real-life schedule: each day, `sessions` visits of `sessionMin` minutes, evenly spaced; away time earns offline pucks and banked games
     const gapH = 24 / opts.sessions - opts.sessionMin / 60;
-    for (dayNo = 1; dayNo <= opts.days; dayNo++) {
-      st.tapDay = null;
+    const day0 = dayNo;
+    for (dayNo = day0 + 1; dayNo <= day0 + opts.days; dayNo++) {
+      st.tapDay = null; if (dayNo % 7 === 1) st.tapWeek = null;
+      // days off (casual players): away earnings and banked games for the day, no session, no daily claim
+      if (dayNo % opts.visitEvery !== 0) {
+        const off = ST.passiveRate() * 0.25 * ST.offlineHours() * 3600; st.pucks += off; tot.offline += off;
+        let banked = ST.offlineCap(); while (banked-- > 0 && st.phase === 'season') step(true);
+        tot.missedDays = (tot.missedDays || 0) + 1; continue;
+      }
+      if (opts.visitEvery > 1 && st.daily) st.daily.day = 1;   // missed yesterday: the daily week restarts
       if (opts.daily !== false) { st.daily = st.daily || {}; st.daily.ready = false; st.daily.last = new Date(Date.now() - 864e5).toDateString(); if (ST.checkDaily()) ST.claimDaily(); handlePending(); }
       let usedH = 0, usedG = 0;
       for (let s = 0; s < opts.sessions; s++) {
@@ -168,6 +184,7 @@ window.runBot = function (opts) {
   } else {
     while (st.season - s0 < opts.seasons) step(false);
   }
+  window._botState = { log, startIds, tot, minutes, dayNo: Math.max(0, dayNo - 1) };
   const L = lineupPlayers();
   return {
     days: dayNo, season: st.season, div: st.div, ovr: Math.round(ST.teamOvr()),

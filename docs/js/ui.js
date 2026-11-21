@@ -277,7 +277,7 @@
     if (feed.length) h += sh('Results') + '<div class="feed">' + feed.slice(0, 20).map(f => '<span class="fchip ' + (f.win ? 'w' : 'l') + '"><b>' + (f.win ? 'W' : 'L') + '</b>' + f.gf + '–' + f.ga + (f.ot ? '<i>' + (f.so ? 'SO' : 'OT') + '</i>' : '') + '<em>' + esc(f.oppAbbr) + '</em></span>').join('') + '</div>';
 
     const table = ST.sorted();
-    h += sh('Standings', '<span class="sec-note">Top ' + ST.poTeams() + ' make the playoffs' + (st.div === 1 && st.eliteSeasons ? ' · rivals +' + Math.min(30, 2.5 * st.eliteSeasons) + ' after ' + st.eliteSeasons + ' Elite season' + (st.eliteSeasons > 1 ? 's' : '') : '') + '</span>') +
+    h += sh('Standings', '<span class="sec-note">Top ' + ST.poTeams() + ' make the playoffs' + (st.div === 1 && st.eliteSeasons ? ' · rivals +' + Math.min(6, 1.5 * st.eliteSeasons) + ' after ' + st.eliteSeasons + ' Elite season' + (st.eliteSeasons > 1 ? 's' : '') : '') + '</span>') +
       '<section class="panel flush"><div class="scroll-x"><table class="stand"><thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>OT</th><th>PTS</th><th>DIFF</th></tr></thead><tbody>' +
       table.map((t, i) => (i === ST.poTeams() ? '<tr class="cut"><td colspan="7"><span>Playoff line</span></td></tr>' : '') +
         '<tr class="' + (t.id === 'me' ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="tn">' + badgeFor(t, 20) + '<span>' + esc(t.name) + '</span></span></td>' +
@@ -634,7 +634,11 @@
     }
   // season and career side by side in one compact table (takes less room than the old four big tiles)
     // tendencies: how he plays, good in green, bad in red
-    if ((p.tend || []).length) h += '<div class="tends">' + p.tend.map(k => { const t = D.TENDENCIES[k]; return t ? '<span class="tend ' + (t.good ? 'up' : 'down') + '" title="' + esc(t.d) + '"><b>' + (t.good ? '+' : '−') + '</b>' + esc(t.n) + '<i>' + esc(t.d) + '</i></span>' : ''; }).join('') + '</div>';
+    // Legendary and Hall of Fame players can reroll a tendency for pucks (the cost rises with each reroll)
+    const canRr = ST.canRerollTend(p), rrCost = canRr ? ST.tendRerollCost(p) : 0;
+    if ((p.tend || []).length) h += '<div class="tends">' + p.tend.map((k, i) => { const t = D.TENDENCIES[k]; return t ? '<span class="tend ' + (t.good ? 'up' : 'down') + '" title="' + esc(t.d) + '"><b>' + (t.good ? '+' : '−') + '</b>' + esc(t.n) + '<i>' + esc(t.d) + '</i>' +
+      (canRr ? '<button class="tend-rr" data-retend="' + p.id + '" data-ti="' + i + '"' + (st.pucks < rrCost ? ' disabled' : '') + '>' + ic('swap', 11) + ' ' + fmt(rrCost) + '</button>' : '') + '</span>' : ''; }).join('') + '</div>' +
+      (canRr ? '' : '<div class="tend-lock">' + ic('lock', 12) + ' Rerolling tendencies unlocks at Legendary.</div>');
     const sv = l => l.sa ? (1 - l.ga / l.sa).toFixed(3).slice(1) : '—', pmf = v => (v > 0 ? '+' : '') + (v || 0);
     const cols = isG ? [['GP', l => l.gp || 0], ['W', l => l.w || 0], ['L', l => l.l || 0], ['SO', l => l.so || 0], ['SV%', sv], ['G', l => l.g || 0]]
       : [['GP', l => l.gp || 0], ['G', l => l.g || 0], ['A', l => l.a || 0], ['P', l => l.p || 0], ['+/-', l => pmf(l.pm)], ['PIM', l => l.pim || 0]];
@@ -691,8 +695,7 @@
     D.GEAR_SLOTS[isG ? 'goalie' : 'skater'].forEach(s => {
       const g = p.gear[s.k], col = g ? A.gearColor(g) : 'var(--line2)';
       h += '<div class="slot' + (g ? '' : ' empty') + '" style="--rc:' + col + '"><button class="slot-main" data-gslot="' + s.k + '" data-pid="' + p.id + '">' + A.gearIcon(s.k, g ? col : 'var(--dim2)', 32) +
-        '<b>' + s.n + '</b><i>' + (g ? '+' + M.gearBonus(g) + ' ' + D.ATTR_LABEL[s.p] + (g.s ? ' · +' + g.s + ' ' + D.ATTR_LABEL[s.s] : '') : 'Empty · tap to equip') + (g && g.tune ? ' · tuned +' + g.tune : '') + '</i></button>' +
-        (g ? '<button class="slot-tune" data-glevel="' + g.id + '"' + ((g.tune || 0) >= ST.TUNE_MAX || st.pucks < ST.gearLevelCost(g) ? ' disabled' : '') + '>' + ((g.tune || 0) >= ST.TUNE_MAX ? 'Fully tuned' : 'Tune +1 · ' + fmt(ST.gearLevelCost(g))) + '</button>' : '') + '</div>';
+        '<b>' + s.n + '</b><i>' + (g ? '+' + M.gearBonus(g) + ' ' + D.ATTR_LABEL[s.p] + (g.s ? ' · +' + g.s + ' ' + D.ATTR_LABEL[s.s] : '') : 'Empty · tap to equip') + '</i></button></div>';
     });
     h += '</div>';
     const slots = M.xfSlots(p);

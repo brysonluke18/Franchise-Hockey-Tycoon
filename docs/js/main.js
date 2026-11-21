@@ -314,6 +314,7 @@
     if ((x = el('[data-equip]'))) { ST.equip(x.dataset.pid, x.dataset.equip); UI.playerSheet(x.dataset.pid); UI.render(); return; }
     if ((x = el('[data-unequip]'))) { ST.unequip(x.dataset.pid, x.dataset.unequip); UI.playerSheet(x.dataset.pid); UI.render(); return; }
     if ((x = el('[data-salv]'))) { ST.salvage(x.dataset.salv); UI.gearPicker(x.dataset.pid, x.dataset.slot); return; }
+    if ((x = el('[data-retend]'))) { if (ST.rerollTend(x.dataset.retend, +x.dataset.ti)) { UI.playerSheet(x.dataset.retend); UI.header(); } return; }
     if ((x = el('[data-glevel]'))) {
       const g = ST.findGear(x.dataset.glevel);
       const owner = g && st.team.roster.find(p => Object.keys(p.gear).some(k => p.gear[k] && p.gear[k].id === g.id));

@@ -162,6 +162,16 @@
     }
     return out;
   }
+  // reroll one tendency: a new one from a group the other two don't use, weighted by type, never the same again
+  function rerollTendOne(p, idx) {
+    const cur = (p.tend || [])[idx]; if (!cur) return null;
+    const used = {}; p.tend.forEach((k, i) => { if (i !== idx && D.TENDENCIES[k]) used[D.TENDENCIES[k].x] = 1; });
+    const pool = Object.keys(D.TENDENCIES).filter(k => !!D.TENDENCIES[k].g === (p.pos === 'G') && k !== cur && !used[D.TENDENCIES[k].x]);
+    if (!pool.length) return null;
+    const ws = pool.map(k => { const t = D.TENDENCIES[k]; return t.w && t.w[p.type] != null ? t.w[p.type] : 1; }), tot = ws.reduce((s, x) => s + x, 0);
+    let x = rand() * tot, j = 0; while (j < pool.length - 1 && x >= ws[j]) { x -= ws[j]; j++; }
+    p.tend[idx] = pool[j]; return pool[j];
+  }
   // the combined effect of a player's tendencies on one sim weight (multiplied, or summed for save %)
   function tfx(p, key, playoff) {
     let m = key === 'sv' ? 0 : 1;
@@ -310,6 +320,6 @@
     rollType, typeOf, makePlayer, migratePlayer, heightText, blankLine, attrCap,
     eff, effAll, overall, trainedOverall, isGold, rarityOf, capOf, upgradeCost, xfSlots, hasXF, setBoostHook,
     chemMult, chemStars, pairKey, gamesChem, fitChem, unitChem, chemInfo, avgGames, CHEM_FADE,
-    makeRoster, defaultLineup, rollTend, tfx
+    makeRoster, defaultLineup, rollTend, tfx, rerollTendOne
   };
 })(window.BK = window.BK || {});
