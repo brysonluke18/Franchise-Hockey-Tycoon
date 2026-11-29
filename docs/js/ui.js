@@ -634,14 +634,33 @@
     return h;
   }
   // the Mythical collection: owned ones in full, missing ones as a dark silhouette
+  // TEMP (dev): every Mythical is revealed and tappable in the Collection, owned or not.
+  // REVERT BEFORE THE FINAL APP BUILD: set MYTH_REVEAL to false (missing ones go back to "???" silhouettes).
+  const MYTH_REVEAL = true;
   function mythSheet() {
     const st = ST.get(), own = st.myths || {};
     let h = sheetHead('Mythicals', Object.keys(own).length + ' of ' + D.MYTHICALS.length + ' collected', 'data-act="close"');
     h += '<div class="myth-grid">' + D.MYTHICALS.map(m => {
-      const got = own[m.k], fake = { id: 'myth-' + m.k, myth: m.k, pos: m.pos, nat: m.nat, look: {}, type: m.type };
-      return '<div class="myth' + (got ? ' got' : '') + '"><span class="myth-face">' + A.portrait(fake, st.team, 72, got ? D.MYTH_COLOR : '#222') + '</span>' +
-        '<b>' + (got ? esc(m.n) : '???') + '</b><i>' + (got ? m.pos + ' · ' + flag(m.nat, 12) + ' ' + esc(m.from) : 'Not found yet') + '</i>' + (got ? '<em>' + esc(m.d) + '</em>' : '') + '</div>';
+      const got = own[m.k], show = got || MYTH_REVEAL, fake = { id: 'myth-' + m.k, myth: m.k, pos: m.pos, nat: m.nat, look: {}, type: m.type };
+      return '<' + (show ? 'button data-mythview="' + m.k + '"' : 'div') + ' class="myth' + (show ? ' got' : '') + (got ? '' : ' missing') + '"><span class="myth-face">' + A.portrait(fake, st.team, 72, show ? D.MYTH_COLOR : '#222') + '</span>' +
+        '<b>' + (show ? esc(m.n) : '???') + '</b><i>' + (show ? m.pos + ' · ' + flag(m.nat, 12) + ' ' + esc(m.from) : 'Not found yet') + '</i>' + (show ? '<em>' + esc(m.d) + '</em>' : '') +
+        (show && !got ? '<i class="myth-nf">Not collected yet</i>' : '') + '</' + (show ? 'button' : 'div') + '>';
     }).join('') + '</div>';
+    openModal(h);
+  }
+  // a Mythical's profile: the real player card if you own it, otherwise a preview of who they are
+  function mythView(k) {
+    const st = ST.get(), m = D.MYTHICALS.find(x => x.k === k); if (!m) return;
+    const own = st.team.roster.find(p => p.myth === k); if (own) { playerSheet(own.id); return; }
+    const fake = { id: 'myth-' + k, myth: k, pos: m.pos, nat: m.nat, look: {}, type: m.type }, ty = M.typeOf(fake);
+    let h = '<div class="phero" style="--rc:' + D.MYTH_COLOR + '"><button class="xbtn phero-x" data-act="myths" aria-label="Back">' + ic('close', 16) + '</button>' +
+      '<div class="phero-face">' + A.portrait(fake, st.team, 104, D.MYTH_COLOR) + '</div>' +
+      '<div class="phero-main"><span class="rpill" style="--rc:' + D.MYTH_COLOR + '">Mythical</span> <span class="tpill">' + esc(ty.n) + '</span>' +
+      '<h2 class="phero-last">' + esc(m.n) + '</h2><div class="phero-meta">' + m.pos + ' · ' + flag(m.nat, 16) + ' ' + esc(m.from) + '</div><div class="phero-body">' + M.heightText(m.ht) + ' · ' + m.wt + ' lb</div></div></div>';
+    h += '<div class="tbonus myth-note">' + ic('star', 16) + '<span>' + esc(m.d) + '</span></div>';
+    h += '<div class="tends">' + m.tend.map(t => D.TENDENCIES[t]).filter(Boolean).map(t => '<span class="tend up"><b>+</b>' + esc(t.n) + '<i>' + esc(t.d) + '</i></span>').join('') + '</div>' +
+      '<div class="tend-lock myth-sig">' + ic('star', 12) + ' Signature tendencies: one of a kind, and they never change.</div>';
+    h += '<div class="note">Not collected yet. Mythical picks are in the Franchise store on the Trophies tab.</div><button class="btn" data-act="myths" style="margin-top:10px">Back to the collection</button>';
     openModal(h);
   }
   function renderTrophies() {
@@ -1412,7 +1431,7 @@
   G.UI = {
     render, setTab, header, toast, openModal, closeModal, playerSheet, gearPicker, xfPicker, pendingSheet, historySheet, coachSheet, tuneSheet, savesSheet, popHTML, placePop,
     jerseySVG, crestSVG, KIT_PRESETS, setLook, resetLook, get lookDraft() { return lookDraft; }, pushFeed, stopPractice, startRound, refreshShop, queueCard, maybeSheets, kitSheet, kitPreview, renameSheet,
-    coachEditSheet, coachEdit, coachSave, helpSheet, mythSheet,
+    coachEditSheet, coachEdit, coachSave, helpSheet, mythSheet, mythView,
     alumniSheet,
     tradeInSheet, tinToggle, tinAll, tinClear, tinKindSet, tinDo,
     boardSheet,

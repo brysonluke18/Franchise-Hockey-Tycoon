@@ -325,6 +325,7 @@
     if ((x = el('[data-mythpick]'))) { if (!x.dataset.sure) { x.dataset.sure = '1'; x.textContent = 'Tap again'; return; } const p = ST.buyMythPick(); if (p) { UI.render(); UI.header(); UI.playerSheet(p.id); } return; }
     if ((x = el('[data-legacy]'))) { if (ST.buyLegacy(x.dataset.legacy)) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-alum]'))) { UI.alumniSheet(x.dataset.alum); return; }
+    if ((x = el('[data-mythview]'))) { UI.mythView(x.dataset.mythview); return; }
     if ((x = el('[data-swap]'))) { if (ST.swapShards(x.dataset.swap[0], x.dataset.swap[1])) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-retend]'))) { if (ST.rerollTend(x.dataset.retend, +x.dataset.ti)) { UI.playerSheet(x.dataset.retend); UI.header(); } return; }
     if ((x = el('[data-glevel]'))) {

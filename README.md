@@ -35,3 +35,9 @@ Found a bug or have feedback? Open an issue.
 - `tools/bot.js` — dev-only playtest bot. Load it in the browser console on a local copy and call `runBot({ seasons: 10 })`.
 
 To ship an update: bump `CACHE` in `breakaway/sw.js`, run `./build-web.ps1`, then commit and push.
+
+## Before the final app build
+
+Temporary dev settings to undo before the store build:
+
+- [ ] **Mythical collection reveal** — `MYTH_REVEAL` in `breakaway/js/ui.js` is `true`, so every Mythical shows its name, art and profile even when not collected. Set it to `false` so missing ones go back to "???" silhouettes.
