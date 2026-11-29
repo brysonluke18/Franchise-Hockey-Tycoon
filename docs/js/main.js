@@ -1,4 +1,4 @@
-/* Breakaway — boot, clock and events */
+/* Franchise Hockey Tycoon — boot, clock and events */
 (function (G) {
   'use strict';
   const D = G.DATA, M = G.M, ST = G.ST, UI = G.UI, P = G.PRACTICE, A = G.ART;
@@ -257,6 +257,7 @@
         case 'kit': UI.kitDraft = null; UI.kitSheet(); return;
         case 'saves': UI.savesSheet(); return;
         case 'tradein': UI.tradeInSheet(); return;
+        case 'help': UI.helpSheet(); return;
         case 'coachedit': UI.coachEditSheet(); return;
         case 'coachsave': UI.coachSave(); return;
         case 'chemnotes': st.showChem = !st.showChem; ST.save(); UI.render(); return;
@@ -289,6 +290,7 @@
       }
     }
 
+    if ((x = el('[data-trainmax]'))) { const r = ST.autoTrain(x.dataset.trainmax); UI.toast(r.n ? r.n + ' upgrade' + (r.n > 1 ? 's' : '') + ' for ' + ST.fmt(r.spent) + ' pucks' : 'Nothing affordable to train'); UI.playerSheet(x.dataset.trainmax); UI.header(); UI.render(); return; }
     if ((x = el('[data-trainall]'))) { const p = st.team.roster.find(q => q.id === x.dataset.trainall); Object.keys(p.a).forEach(k => ST.spendUpgrade(p.id, k)); UI.playerSheet(p.id); UI.render(); return; }
     if ((x = el('[data-up]'))) { if (ST.spendUpgrade(x.dataset.pid, x.dataset.up)) { UI.playerSheet(x.dataset.pid); UI.header(); } return; }
     if ((x = el('[data-look]'))) { UI.setLook(x.dataset.look, x.dataset.val); return; }

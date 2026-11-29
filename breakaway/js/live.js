@@ -1,4 +1,4 @@
-/* Breakaway — 2D game panel: a real rink outline, ten skaters and two goalies, a clock and the scorers */
+/* Franchise Hockey Tycoon — 2D game panel: a real rink outline, ten skaters and two goalies, a clock and the scorers */
 (function (G) {
   'use strict';
   const RW = 200, RH = 85;   // rink units (feet)

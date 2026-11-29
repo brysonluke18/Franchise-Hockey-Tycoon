@@ -1,4 +1,4 @@
-/* Breakaway — Train tab: the tap clicker (income scales with team overall, combo multiplies it)
+/* Franchise Hockey Tycoon — Train tab: the tap clicker (income scales with team overall, combo multiplies it)
    and the Shooting Drill, a 90-second tarp round with lit holes */
 (function (G) {
   'use strict';

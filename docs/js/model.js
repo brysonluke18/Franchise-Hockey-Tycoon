@@ -1,4 +1,4 @@
-/* Breakaway — random, players, gear, ratings, chemistry */
+/* Franchise Hockey Tycoon — random, players, gear, ratings, chemistry */
 (function (G) {
   'use strict';
   const D = G.DATA;

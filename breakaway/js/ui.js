@@ -1,4 +1,4 @@
-/* Breakaway — views */
+/* Franchise Hockey Tycoon — views */
 (function (G) {
   'use strict';
   const D = G.DATA, M = G.M, ST = G.ST, P = G.PRACTICE, A = G.ART;
@@ -36,12 +36,12 @@
     const me = ST.teamById('me');
     let h = '';
     if (!st.hintClosed) {
-      h += '<section class="hint"><div class="hint-h"><b>How Breakaway works</b><button class="xbtn" data-act="hint" aria-label="Dismiss">' + ic('close', 16) + '</button></div>' +
+      h += '<section class="hint"><div class="hint-h"><b>How Franchise Hockey Tycoon works</b><button class="xbtn" data-act="hint" aria-label="Dismiss">' + ic('close', 16) + '</button></div>' +
         '<div class="hint-steps">' +
         '<div>' + ic('season', 22) + '<span>The season plays itself, one game every ' + D.TUNING.gameIntervalSec + 's.</span></div>' +
         '<div>' + ic('practice', 22) + '<span>Tap on Train for pucks. A better team earns more per tap and while idle.</span></div>' +
         '<div>' + ic('dumbbell', 22) + '<span>Spend pucks on players. Their next game uses it.</span></div>' +
-        '<div>' + ic('trophy', 22) + '<span>Top 8 make the playoffs (16 in Division 1). Win it all to move up.</span></div></div></section>';
+        '<div>' + ic('trophy', 22) + '<span>Top 8 make the playoffs (16 in Division 1). Win it all to move up.</span></div></div><button class="btn sm" data-act="help" style="margin-top:8px">How to play: everything explained</button></section>';
     }
     h += '<section class="club" style="--tc:' + t.c1 + '"><div class="club-jersey">' + jerseySVG(t, 92) + '</div>' +
       '<div class="club-main"><div class="eyebrow">Division ' + st.div + ' · ' + esc(ST.div().n) + '</div>' +
@@ -411,6 +411,79 @@
     liveRaf = requestAnimationFrame(frame);
   }
 
+  // ------------------------------------------------------------ HELP
+  // what a player needs to know, in plain words (no sim internals)
+  const HELP = [
+    ['Getting started', [
+      'Your season plays itself: a game every 20 seconds while the app is open, and some games keep playing while you are away.',
+      'Your job is to build the team: train players, fit gear, draft, trade and pick your lines.',
+      'Finish in the top 8 (top 16 in Division 1) to make the playoffs. Win the title to move up a division. There are 15 divisions; Elite (Division 1) is the top.']],
+    ['Pucks and tapping', [
+      'Pucks are the main currency. You earn them by tapping on the Train tab, passively while the app is open, and from away earnings while it is closed.',
+      'Tapping fast builds a combo that multiplies every tap (up to 5×). Notifications and pop-ups pause the combo so they never cost you one.',
+      'The Shooting Drill is a 30-second mini-game: hit the lit targets fast and accurately for a big payout.',
+      'Daily tap goals pay shards and a pick; after them, every 500 taps drops a bonus. A weekly goal of 15,000 taps pays a 2nd-round pick, shards, gear and a Legend token. Every 10,000 taps in total also earns a Legend token.']],
+    ['Training players', [
+      'Spend pucks on a player’s attributes from his card. Each attribute stops at its cap.',
+      'Caps come from rarity (Common up to Legendary) and player type: a Sniper’s shooting reaches the top, his grit stays lower.',
+      'Auto-train on the Team page spends all your pucks evenly across the lineup. “Spend all pucks” on a player card pours them into one player.',
+      'Green up-arrows on a tile mean you can afford a training upgrade.']],
+    ['Rarity, promotions and breakthroughs', [
+      'Promoting a player to the next rarity raises his caps. It costs shards of his type (forward, defense or goalie). How high you can promote depends on your division.',
+      'Epic is as far as promotion goes. Six breakthroughs (also shards) lift an Epic all the way to Legendary-level caps, or a Legend token makes him Legendary at once.',
+      'A Legendary player who is fully trained reads 99 Overall. Gear, trophies and Legacy bonuses can push him past 99: that makes him a Hall of Famer.']],
+    ['Shards', [
+      'Shards (F, D, G) pay for promotions, breakthroughs and tendency rerolls.',
+      'You get them from rewards, daily goals, season awards, trade-ins and the shard exchange in the Office (tape or pucks).',
+      'You can swap one kind for another in the Office: 20 for 14 (goalie shards are worth more).']],
+    ['Gear', [
+      'Each player wears a helmet, gloves, stick and skates (goalies: glove, blocker, stick, pads). Gear adds attributes on top of the caps.',
+      'Auto-equip gives the best gear to your best players by their own ability, not the gear they already wear. Tick “Re-fit all gear” to deal everything out again.',
+      'Spare gear can be salvaged for tape or fused: any 5 of a rarity become 1 of the next, or 3 of the same slot (plus tape) keep that slot.',
+      'Hall of Fame gear comes from franchise achievements and survives every new franchise.']],
+    ['Lines and chemistry', [
+      'You dress 4 forward lines, 3 defense pairs and 2 goalies. Better lines play more; the starter plays most nights.',
+      'Chemistry grows the longer a unit plays together. A good fit helps right away: mixed roles on a line, an offensive with a defensive defenseman, or players from the same country.',
+      'Two of the same type on a line hurts a little, but games together slowly wipe that out. A Born Leader wipes it instantly.',
+      'Chemistry carries over to a new franchise.']],
+    ['Player types, tendencies and traits', [
+      'Every player has a type (Sniper, Playmaker, Two-Way Forward, and so on) that shapes his caps and his role in games.',
+      'Each player has three tendencies, good (green) or bad (red), such as Shoots first or Hothead. Legendary and Hall of Fame players can reroll a tendency for shards.',
+      'Traits are superstar powers from franchise achievements. Legendary players wear one, Hall of Famers two. They carry over to every new franchise.']],
+    ['Draft picks and scouting', [
+      'Each pick opens a board of five prospects; you choose one. Earlier rounds are better.',
+      'You always see position and country. The Scouting Dept (Office) reveals more: type, then rarity, then an Overall range, then the exact Overall.',
+      'Auto-draft lets your scouts choose for you.']],
+    ['Free agents', [
+      'Three free agents at a time, scouted for your team’s needs (a thin position, a chemistry fix, your country core).',
+      'They are solid role players, not stars. Watch an ad every 30 minutes or use a rescout token for a new set.']],
+    ['Trade-ins', [
+      'On the Office tab, pick any bench players and trade them for draft picks, a gear pack, shards or pucks. Rarer and better players fetch more.',
+      'Lock a player on his card to keep him off the trade desk. Three Legendaries can be traded for a Legendary of the country and position you choose.']],
+    ['Facilities, coach and boosts', [
+      'Facilities (Office) are permanent upgrades for this franchise: cheaper training, more income, better scouting, better gear drops. Each division raises how high they go.',
+      'Your coach sets the team’s style and has staff to upgrade: more away time and banked games, more puck income, faster chemistry.',
+      'Boosts give a short burst (double income, extra skating, and more). Each one is free every 30 minutes.']],
+    ['Away from the app', [
+      'While you are away you earn a share of your passive income for a few hours a day, and some regular-season games play.',
+      'Playoff games only play while the app is open.']],
+    ['Achievements and rewards', [
+      'Achievements (Trophies tab) count what you do in this franchise and pay a reward pick when claimed.',
+      'Franchise achievements never reset. Each one pays Hall of Fame gear or a trait.',
+      'Season awards give the winner a small permanent stat bonus.']],
+    ['New franchise and Legacy', [
+      'After winning the Elite title you can start a new franchise: back to the Rec League with a harder league, more income, a head start and some players carried over as Legacy players.',
+      'Everyone else retires to Franchise history, where you can bring one back for a Legend token.',
+      'Legacy pucks are earned by results (playoffs, titles, new franchises, Hall of Fame achievements) and buy permanent upgrades in the Legacy store that never reset.']],
+    ['Save files', [
+      'You have three save slots (Saves on the Team page). Saves live on this device.']]
+  ];
+  function helpSheet() {
+    let h = sheetHead('How to play', 'Everything you need to know, a topic at a time.', 'data-act="close"');
+    h += '<div class="help">' + HELP.map(([t, ps], i) => '<details' + (i === 0 ? ' open' : '') + '><summary>' + t + '</summary>' + ps.map(x => '<p>' + x + '</p>').join('') + '</details>').join('') + '</div>';
+    openModal(h);
+  }
+
   // ------------------------------------------------------------ OFFICE
   function renderOffice() {
     const st = ST.get(), bench = ST.bench();
@@ -671,6 +744,7 @@
     h += '</div>';
     const allCost = keys.reduce((s, k) => s + (p.a[k] < M.attrCap(p, k) ? M.upgradeCost(p.a[k]) : 0), 0);
     if (allCost) h += '<button class="btn primary" data-trainall="' + p.id + '"' + (st.pucks < allCost ? ' disabled' : '') + '>' + ic('dumbbell', 16) + ' Train every attribute +1 · ' + fmt(allCost) + '</button>';
+    if (allCost) h += '<button class="btn" data-trainmax="' + p.id + '" style="margin-top:6px">' + ic('up', 16) + ' Spend all pucks on ' + esc(last(p)) + '</button>';
     h += '<div class="legend"><span><i class="lg-t"></i>trained</span><span><i class="lg-g"></i>gear, boosts</span><span><i class="lg-tr"></i>trophies, legacy</span><span><i class="lg-c"></i>cap</span><span><sup class="str">▲</sup> strength</span><span><sup class="weak">▼</sup> weakness</span></div>';
     if (p.legacyB) h += '<div class="tbonus">' + ic('trophy', 16) + '<span><b>Legacy +' + p.legacyB + '</b> to every attribute, earned by carrying him into a new franchise. Legacy players come back Legendary, so they can grow all the way.</span></div>';
     const tb = Object.keys(p.tb || {}).filter(k => p.tb[k]);
@@ -946,6 +1020,7 @@
   function tuneSheet() {
     const T = D.TUNING, st = ST.get();
     let h = sheetHead('Settings', st.dev ? 'Developer mode is on. These tools are for testing only.' : 'Your save lives on this device.', 'data-act="close"');
+    h += '<button class="btn wide" data-act="help" style="margin-bottom:8px">' + ic('trophy', 15) + ' How to play</button>';
     h += '<button class="btn wide" data-act="saves" style="margin-bottom:12px">' + ic('team', 15) + ' Save files (' + ST.SLOTS + ' slots)</button>';
     h += '<button class="toggle wide' + (st.dev ? ' on' : '') + '" data-act="devmode"><span class="tg-dot"></span>Developer mode ' + (st.dev ? 'on' : 'off') + '</button>' +
       '<div class="note">Developer mode shows the tuning sliders, the demo clock, Skip game and Add currencies. Turning it off puts every number back to normal.</div>';
@@ -1312,7 +1387,7 @@
   G.UI = {
     render, setTab, header, toast, openModal, closeModal, playerSheet, gearPicker, xfPicker, pendingSheet, historySheet, coachSheet, tuneSheet, savesSheet, popHTML, placePop,
     jerseySVG, crestSVG, KIT_PRESETS, setLook, resetLook, get lookDraft() { return lookDraft; }, pushFeed, stopPractice, startRound, refreshShop, queueCard, maybeSheets, kitSheet, kitPreview, renameSheet,
-    coachEditSheet, coachEdit, coachSave,
+    coachEditSheet, coachEdit, coachSave, helpSheet,
     alumniSheet,
     tradeInSheet, tinToggle, tinAll, tinClear, tinKindSet, tinDo,
     boardSheet,

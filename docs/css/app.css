@@ -1130,3 +1130,10 @@ em.leg{font-style:normal;font-size:10.5px;color:var(--gold);margin-left:4px}
 .al-attrs b{color:var(--ink);float:right}
 .boost-wait{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--dim2)}
 .sup-star{color:var(--gold);font-size:.85em}
+.ob-logo{display:block;width:min(220px,60vw);height:auto;margin:4px auto 6px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+/* help page */
+.help details{border-bottom:1px solid var(--line);padding:10px 2px}
+.help summary{cursor:pointer;font:700 15px/1.2 var(--fd);text-transform:uppercase;letter-spacing:.04em;list-style:none;display:flex;justify-content:space-between}
+.help summary::after{content:"+";color:var(--dim2)}
+.help details[open] summary::after{content:"−"}
+.help p{font-size:13.5px;line-height:1.5;color:var(--dim);margin:8px 0 0}

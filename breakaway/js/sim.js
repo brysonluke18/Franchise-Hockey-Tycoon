@@ -1,4 +1,4 @@
-/* Breakaway — game simulation */
+/* Franchise Hockey Tycoon — game simulation */
 (function (G) {
   'use strict';
   const D = G.DATA, M = G.M;

@@ -1,4 +1,4 @@
-/* Breakaway — static game data */
+/* Franchise Hockey Tycoon — static game data */
 (function (G) {
   'use strict';
 

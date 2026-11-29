@@ -1,4 +1,4 @@
-/* Breakaway — generated art: icons, player portraits, gear, team badges, crests, jerseys */
+/* Franchise Hockey Tycoon — generated art: icons, player portraits, gear, team badges, crests, jerseys */
 (function (G) {
   'use strict';
   const D = G.DATA;

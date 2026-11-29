@@ -1,4 +1,4 @@
-/* Breakaway — game state, season loop, economy, save */
+/* Franchise Hockey Tycoon — game state, season loop, economy, save */
 (function (G) {
   'use strict';
   const D = G.DATA, M = G.M, S = G.SIM;
@@ -34,6 +34,9 @@
   function franchiseNo() { return (st && st.prestige || 0) + 1; }
   function divRef() { const d = div(); return (d.lo + d.hi) / 2; }
   function payout() { return div().payout * (1 + 0.05 * st.promos) * (st.doubler ? 2 : 1) * (1 + st.coach.skills * 0.025); }
+  // what prices scale with: the division and promotions only. Income boosts (Skills coach, doubler) never raise
+  // prices, so buying one thing doesn't make everything else more expensive
+  function priceScale() { return div().payout * (1 + 0.05 * st.promos); }
   function byId(id) { return st.team.roster.find(p => p.id === id); }
 
   // ---------------------------------------------------------------- income
@@ -68,7 +71,7 @@
   function facVal(k) { const f = D.FACILITIES.find(x => x.k === k); return f ? f.per * facLvl(k) : 0; }
   function facMax() { return 2 + (15 - st.div); }
   // early levels used to cost almost nothing; now each level is a real decision (about 3x early, +40% late)
-  function facCost(k) { return Math.round(1200 * Math.pow(2.0, facLvl(k)) * payout()); }
+  function facCost(k) { return Math.round(1200 * Math.pow(2.0, facLvl(k)) * priceScale()); }
   function applyFac() { D.TUNING.costMult = (1 - facVal('train') / 100) * (1 - 0.03 * (st ? legacyLvl('train') : 0)); }
   function buildFac(k) {
     st.fac = st.fac || {};
@@ -105,7 +108,7 @@
     return v;
   }
   M.setBoostHook(boostAmount);
-  function boostCost(k) { const b = D.BOOSTS.find(x => x.k === k); return Math.round(b.cost * payout()); }
+  function boostCost(k) { const b = D.BOOSTS.find(x => x.k === k); return Math.round(b.cost * priceScale()); }
   function buyBoost(k) {
     const c = boostCost(k); if (st.pucks < c) return false;
     st.pucks -= c; st.boosts[k] = (st.boosts[k] || 0) + 1;
@@ -732,7 +735,7 @@
     const n = Math.round(14 * (from === 'G' ? D.GOALIE_SHARD_MULT : 1) / (to === 'G' ? D.GOALIE_SHARD_MULT : 1));
     st.shards[from] -= 20; st.shards[to] += n; save(); return n;
   }
-  function shardPrice() { return Math.round(900 * payout() * Math.pow(1.1, st.shardBuys || 0)); }
+  function shardPrice() { return Math.round(900 * priceScale() * Math.pow(1.1, st.shardBuys || 0)); }
   function buyShards(pool) { const c = shardPrice(); if (st.pucks < c) return false; st.pucks -= c; st.shards[pool] += 5; st.shardBuys = (st.shardBuys || 0) + 1; save(); return true; }
   // six breakthroughs of +3: the last one puts an Epic exactly on Legendary caps (base 78 + 18, capped at 95)
   const BREAK_MAX = 6, BREAK_STEP = 3;
@@ -916,8 +919,9 @@
   // best gear to the best players: highest trained overall picks first in every slot.
   // all=true strips every piece first so the whole roster is re-fitted.
   // auto-train: spend every puck on the cheapest attribute upgrades across the lineup, so the whole team rises evenly
-  function autoTrain() {
-    const ps = lineupIds().map(byId).filter(Boolean); let n = 0, spent = 0;
+  function autoTrain(pid) {
+    // one player, or the whole lineup
+    const ps = pid ? [byId(pid)].filter(Boolean) : lineupIds().map(byId).filter(Boolean); let n = 0, spent = 0;
     for (let g = 0; g < 20000; g++) {
       let best = null;
       ps.forEach(p => Object.keys(p.a).forEach(k => { if (p.a[k] < M.attrCap(p, k)) { const c = M.upgradeCost(p.a[k]); if (!best || c < best.c) best = { p, k, c }; } }));
@@ -1022,7 +1026,7 @@
     st.pucks -= cost; st.coach[track]++;
     save(); emit('roster'); return true;
   }
-  function coachCost(track) { return Math.round(500 * Math.pow(1.45, st.coach[track]) * payout()); }
+  function coachCost(track) { return Math.round(500 * Math.pow(1.45, st.coach[track]) * priceScale()); }
   function setStyle(s) { st.coach.style = s; save(); }
   function offlineHours() { return 4 + 4 * (st.coach.bench / 20) + legacyLvl('away'); }
   function offlineCap() { const T = D.TUNING; return Math.round(T.offlineCapBase + (T.offlineCapMax - T.offlineCapBase) * (st.coach.bench / 20)); }
@@ -1320,9 +1324,10 @@
       const p = M.makePlayer(pos, D.RARITY[ri].k, Math.min(D.RARITY[ri].cap - 2, target), tg ? tg.nat : null, { avoid, type: tg ? tg.type : undefined });
       // priced in minutes of your own passive income (so they never go cheap as the team grows), plus a premium
       // for anyone better than your current lineup average
-      const over = Math.max(0, M.overall(p) - avgL), base = (350 * Math.pow(2.3, ri) + M.overall(p) * 25) * payout();
+      const over = Math.max(0, M.overall(p) - avgL), base = (350 * Math.pow(2.3, ri) + M.overall(p) * 25) * priceScale();
       // and never cheap: the higher of passive minutes and a long session of 5x-combo tapping
-      const cost = Math.max((base + passiveRate() * 60 * FA_MIN[ri]) * (1 + 0.06 * over), clickValue() * 5 * FA_TAPS[ri]);
+      const pBase = teamOvr() * D.TUNING.passivePerOvr * priceScale(), cBase = (1 + teamOvr() * D.TUNING.clickPerOvr) * priceScale();   // no boosts
+      const cost = Math.max((base + pBase * 60 * FA_MIN[ri]) * (1 + 0.06 * over), cBase * 5 * FA_TAPS[ri]);
       st.fa.push({ p, cost: Math.round(cost), sold: false, why: tg ? tg.why : null });
     }
     st.faAt = Date.now();
@@ -1839,7 +1844,7 @@
   }
 
   G.ST = {
-    on, emit, get, div, divRef, tier, tierIdx, leagueSize, poTeams, poRounds, roundNames, franchiseNo, payout, newGame, startSeason, beginNextSeason,
+    on, emit, get, div, divRef, priceScale, tier, tierIdx, leagueSize, poTeams, poRounds, roundNames, franchiseNo, payout, newGame, startSeason, beginNextSeason,
     prepareGame, commitGame, playNextGame, enterPlayoffs, preparePlayoff, commitPlayoff, playPlayoffGame,
     sorted, teamById, offerPick, takePick, rerollPick, takeChampionPack,
     autoTrain,

@@ -13,7 +13,7 @@ $html = Get-Content -Raw -Encoding utf8 (Join-Path $src 'index.html')
 $head = @'
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="apple-mobile-web-app-title" content="Breakaway">
+<meta name="apple-mobile-web-app-title" content="Hockey Tycoon">
 <style>html{padding-top:env(safe-area-inset-top,0px)}</style>
 '@
 $tail = @'
