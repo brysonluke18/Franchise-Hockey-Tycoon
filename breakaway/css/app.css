@@ -865,7 +865,7 @@ select.txt{appearance:none;-webkit-appearance:none}
 .legend sup.str{color:var(--good)}
 .legend sup.weak{color:var(--bad)}
 .dropdev{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch}
-.dropdev .btn.devb{white-space:nowrap}
+.dropdev .btn.devb,.dropdev .btn.skipb{white-space:nowrap}
 .tr-b{display:flex;gap:5px;flex:none}
 .lockbtn{position:absolute;top:12px;left:12px;display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid var(--line2);color:var(--dim);font:600 11px/1 var(--fb);letter-spacing:.06em;text-transform:uppercase;z-index:2}
 .lockbtn.on{color:var(--warn);border-color:var(--warn);background:rgba(255,197,77,.12)}

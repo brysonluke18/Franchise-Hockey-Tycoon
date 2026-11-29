@@ -322,7 +322,7 @@
     if (lv && lv.pre.kind === 'playoff') {
       h += livePanel('Game ' + (lv.pre.game + 1), true) + '<button class="btn sm ghost skipf" data-act="poskip">' + ic('skip', 14) + ' Skip to final</button><div class="muted-c">The starter plays every playoff game.</div>';
     } else {
-      h += (st.dev ? '<div class="dropdev"><button class="btn primary big" data-act="playoffgame">Drop the puck · Game ' + (po.log.length + 1) + '</button><button class="btn devb" data-act="poinstant">' + ic('skip', 16) + ' Skip</button></div>' : '<button class="btn primary big" data-act="playoffgame">Drop the puck · Game ' + (po.log.length + 1) + '</button>') +
+      h += ('<div class="dropdev"><button class="btn primary big" data-act="playoffgame">Drop the puck · Game ' + (po.log.length + 1) + '</button><button class="btn skipb" data-act="poinstant" aria-label="Skip to the result">' + ic('skip', 16) + ' Skip</button></div>') +
         '<div class="muted-c">Playoff games never play while you are away.</div>';
     }
     return h + '</section>';

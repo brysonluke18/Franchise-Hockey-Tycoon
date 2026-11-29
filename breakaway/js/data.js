@@ -21,7 +21,7 @@
     { c: 'ZA', n: 'South Africa', w: 1 }, { c: 'IL', n: 'Israel', w: 1 },
     // Mythical-only homes (never rolled for regular players)
     { c: 'VA', n: 'Vatican City', w: 0 }, { c: 'AN', n: 'Andromeda', w: 0 }, { c: 'NP', n: 'Nepal', w: 0 },
-    { c: 'XN', n: 'North Pole', w: 0 }, { c: 'JM', n: 'Jamaica', w: 0 }, { c: 'MN', n: 'Mongolia', w: 0 }
+    { c: 'XN', n: 'North Pole', w: 0 }, { c: 'JM', n: 'Jamaica', w: 0 }, { c: 'MN', n: 'Mongolia', w: 0 }, { c: 'EG', n: 'Egypt', w: 0 }
   ];
 
   // Name pools: common, believable names for each country (no famous NHL surnames)
@@ -297,6 +297,10 @@
     { k: 'rastaman', n: 'Rastaman', pos: 'D', type: 'ofd', nat: 'JM', from: 'Kingston, Jamaica', ht: 74, wt: 190, tend: ['m_onelove', 'm_irie', 'm_bobsled'], d: 'Learned to skate on a bobsled track and never stopped smiling. The calmest man in any building.' },
     { k: 'raptor', n: 'Velociraptor', pos: 'LW', type: 'sniper', nat: 'MN', from: 'The Gobi Desert', ht: 30, wt: 33, tend: ['m_pack', 'm_claw', 'm_feathers'], d: 'Real velociraptors were about the size of a turkey. Nobody told him, and nobody wants to.' },
     { k: 'krampus', n: 'Krampus', pos: 'D', type: 'dfd', nat: 'AT', from: 'The Austrian Alps', ht: 84, wt: 310, tend: ['m_naughty', 'm_chains', 'm_birch'], d: 'Santa’s other half. Handles the naughty list personally, mostly along the boards.' },
+    { k: 'leprechaun', n: 'Leprechaun', pos: 'RW', type: 'sniper', nat: 'IE', from: 'The End of the Rainbow', ht: 36, wt: 40, tend: ['m_luck', 'm_potgold', 'm_rainbow'], d: 'Two feet of pure luck. Every bounce goes his way, and he never lets you forget it.' },
+    { k: 'mummy', n: 'The Mummy', pos: 'D', type: 'dfd', nat: 'EG', from: 'The Valley of the Kings', ht: 72, wt: 120, tend: ['m_wrapped', 'm_ancient', 'm_curse'], d: 'Three thousand years old and still blocking shots. Slow to get going, impossible to get past.' },
+    { k: 'gnome', n: 'Garden Gnome', pos: 'RW', type: 'twoway', nat: 'DE', from: 'A Garden in Bavaria', ht: 28, wt: 30, tend: ['m_garden', 'm_lowcentre', 'm_redhat'], d: 'Stood perfectly still in a garden for forty years. Now he will not stop moving.' },
+    { k: 'odin', n: 'Odin', pos: 'C', type: 'power', nat: 'NO', from: 'Asgard', ht: 80, wt: 260, tend: ['m_ravens', 'm_allfather', 'm_spear'], d: 'The Allfather traded an eye for wisdom. He sees the whole ice with the other one.' },
     // unlocked by tapping, never from a pick: 1,000,000 taps in total
     { k: 'goldenboy', n: 'Goldenboy', pos: 'C', type: 'playmaker', nat: 'CA', from: 'A Backyard Rink in Ontario', ht: 72, wt: 195, tend: ['m_golden', 'm_vision', 'm_captain'], unlock: 'taps', d: 'The best player who ever lived, and he knows it. Every attribute 99, every night.' }
   ];
@@ -343,6 +347,18 @@
     m_naughty: { n: 'Naughty list', good: true, d: 'Punishes everyone on it, which is everyone (+80% hits, +30% penalties)', fx: { hits: 1.8, pim: 1.3 } },
     m_chains: { n: 'Rattling chains', good: true, d: 'Forwards hear him coming and turn back (+20% defensive work)', fx: { back: 1.2 } },
     m_birch: { n: 'Birch switch', good: true, d: 'Swats pucks out of the air (+60% blocks)', fx: { blk: 1.6 } },
+    m_luck: { n: 'Luck of the Irish', good: true, d: 'Every bounce goes his way (+20% goal share)', fx: { goal: 1.2 } },
+    m_potgold: { n: 'Pot of gold', good: true, d: 'Always finds the treasure when it matters most (+25% goal share in the playoffs)', fx: { po_goal: 1.25 } },
+    m_rainbow: { n: 'Over the rainbow', good: true, d: 'Vanishes through traffic and reappears in the slot (+25% shots)', fx: { shot: 1.25 } },
+    m_wrapped: { n: 'All wrapped up', good: true, d: 'Bandaged head to toe and feels nothing (+70% blocks)', fx: { blk: 1.7 } },
+    m_ancient: { n: 'Ancient patience', good: true, d: 'Has waited three thousand years; he can wait out a cheap shot (\u221260% penalties)', fx: { pim: 0.4 } },
+    m_curse: { n: 'The curse', good: true, d: 'Forwards who cross him start missing the net (+20% defensive work)', fx: { back: 1.2 } },
+    m_garden: { n: 'Garden ornament', good: true, d: 'Nobody notices him until the puck is in the net (+15% goal share)', fx: { goal: 1.15 } },
+    m_lowcentre: { n: 'Low centre of gravity', good: true, d: 'Impossible to knock over, easy to get under (+50% hits)', fx: { hits: 1.5 } },
+    m_redhat: { n: 'Lucky red hat', good: true, d: 'Never loses a puck battle along the wall (+15% defensive work, +15% assists)', fx: { back: 1.15, ast: 1.15 } },
+    m_ravens: { n: 'Two ravens', good: true, d: 'His ravens tell him where everyone is (+35% assists)', fx: { ast: 1.35 } },
+    m_allfather: { n: 'Allfather', good: true, d: 'The whole bench follows his lead (+3% chemistry for his line)', fx: { chem: 0.03 } },
+    m_spear: { n: 'Never misses', good: true, d: 'Like his spear, his shot always finds its mark (+20% goal share, +15% shots)', fx: { goal: 1.2, shot: 1.15 } },
     m_golden: { n: 'Golden touch', good: true, d: 'Everything he shoots seems to go in (+30% goal share)', fx: { goal: 1.3 } },
     m_vision: { n: 'Sees the whole ice', good: true, d: 'Finds passing lanes nobody else can see (+30% assists)', fx: { ast: 1.3 } },
     m_captain: { n: 'Born captain', good: true, d: 'Everyone plays better next to him (+3% chemistry for his line)', fx: { chem: 0.03 } }

@@ -249,7 +249,7 @@
         case 'daily': UI.dailySheet(); return;
         case 'claimdaily': ST.claimDaily(); UI.closeModal(); UI.render(); UI.header(); setTimeout(() => UI.maybeSheets(), 300); return;
         case 'lookreset': UI.resetLook(); return;
-        case 'poinstant': if (st.dev && !livePO && st.phase === 'playoffs') { startPlayoffGame(); if (livePO) finishPlayoffGame(); } return;
+        case 'poinstant': if (!livePO && st.phase === 'playoffs') { startPlayoffGame(); if (livePO) finishPlayoffGame(); } return;
         case 'poskip': if (livePO) finishPlayoffGame(); return;
         case 'skip': if (st.dev && st.phase === 'season') { if (!live) step(); if (live) commitLive(); } return;
         case 'devgrant': if (!st.dev) return; ST.devGrant(); UI.closeModal(); UI.render(); return;

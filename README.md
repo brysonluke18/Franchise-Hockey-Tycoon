@@ -41,4 +41,4 @@ To ship an update: bump `CACHE` in `breakaway/sw.js`, run `./build-web.ps1`, the
 Temporary dev settings to undo before the store build:
 
 - [ ] **Mythical collection reveal** — `MYTH_REVEAL` in `breakaway/js/ui.js` is `true`, so every Mythical shows its name, art and profile even when not collected. Set it to `false` so missing ones go back to "???" silhouettes.
-- [ ] **Developer mode and dev tools** — remove the "Developer mode" toggle in Settings and everything behind `st.dev`: demo speed, the tuning sliders (`TUNE_ROWS`), instant playoff games, skip game, the Developer panel and `devGrant` (main.js, ui.js, state.js). Don't ship `tools/bot.js`.
+- [ ] **Developer mode and dev tools** — remove the "Developer mode" toggle in Settings and everything behind `st.dev`: demo speed, the tuning sliders (`TUNE_ROWS`), skip regular-season game, the Developer panel and `devGrant` (main.js, ui.js, state.js). Don't ship `tools/bot.js`.

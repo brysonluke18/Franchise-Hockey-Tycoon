@@ -1558,16 +1558,16 @@
   // Each claim lets you pick one reward: a Hall of Fame gear piece or a trait.
   const FACH = [
     { k: 'franchises', n: 'Franchise Builder', d: 'Start a new franchise (pays every time)', repeat: true },
-    // tiers aim for about 1 franchise, then about 3, then about 6-8 (a franchise is roughly 1,100 games)
-    { k: 'points', n: 'Franchise Icon', d: 'One player reaches career points', tiers: [1000, 3000, 7000] },
+    // long goals on purpose: a franchise is roughly 1,100 games
+    { k: 'points', n: 'Franchise Icon', d: 'One player reaches career points', tiers: [2500, 5000, 10000] },
     { k: 'games', n: 'Iron Man', d: 'One player reaches career games played', tiers: [800, 2000, 4500] },
-    { k: 'combo', n: 'Golden Touch', d: 'Reach a tap combo', tiers: [1000, 2500, 5000] },
+    { k: 'combo', n: 'Golden Touch', d: 'Reach a tap combo', tiers: [10000, 25000] },
     { k: 'taps', n: 'Iron Fingers', d: 'Total taps, every franchise', tiers: [100000, 400000, 1000000, 3000000] },
-    { k: 'twins', n: 'Winning Culture', d: 'Team wins, every franchise', tiers: [500, 1500, 4000] },
-    { k: 'euro', n: 'European Star', d: 'A European player reaches career points', tiers: [1200] },
+    { k: 'twins', n: 'Winning Culture', d: 'Team wins, every franchise', tiers: [1000, 2500, 5000] },
+    { k: 'euro', n: 'European Star', d: 'A European player reaches career points', tiers: [2500] },
     { k: 'world', n: 'United Nations', d: 'Win a title with players from 20 countries on the roster', tiers: [1] },
     { k: 'home', n: 'Homegrown', d: 'Win a title with every dressed player from one country', tiers: [1] },
-    { k: 'line', n: 'Lifers', d: 'A line plays games together', tiers: [1200] },
+    { k: 'line', n: 'Lifers', d: 'A line plays games together', tiers: [2000] },
     { k: 'gg', n: 'Goalie Goal', d: 'One of your goalies scores a goal', tiers: [1] }
   ];
   const EURO = ['SE', 'RU', 'FI', 'CZ', 'CH', 'SK', 'DE', 'DK', 'LV', 'AT', 'NO', 'SI', 'FR', 'BY', 'UA', 'LT', 'PL', 'IT', 'GB', 'NL', 'HR', 'EE', 'HU', 'RO', 'RS', 'IS', 'ES', 'BE', 'IE'];
