@@ -24,7 +24,7 @@
   const poolOf = p => p.pos === 'G' ? 'G' : p.pos === 'D' ? 'D' : 'F';
   const POOLC = { F: '#ff8a4c', D: '#5cc8ff', G: '#c58bff' };
   const POOLN = { F: 'Forward', D: 'Defense', G: 'Goalie' };
-  const typeTag = p => { const t = M.typeOf(p); return '<span class="ttag" title="' + esc(t.n) + '">' + t.ab + '</span>'; };
+  const typeTag = p => { if (p.myth) return ''; const t = M.typeOf(p); return '<span class="ttag" title="' + esc(t.n) + '">' + t.ab + '</span>'; };   // Mythicals have no type
   const shardIc = (k, s) => ic('shard', s || 15).replace('class="ic"', 'class="ic" style="color:' + POOLC[k] + '"');
 
   // ------------------------------------------------------------ TEAM
@@ -109,7 +109,7 @@
     const sel = selSwap === p.id, can = editMode && selSwap && !sel && ST.canSwap(selSwap, p.id);
     const off = ['LW', 'C', 'RW'].indexOf(slot) >= 0 && p.pos !== slot;
     return '<button class="gt' + (sel ? ' sel' : '') + (can ? ' can' : '') + (editMode && selSwap && !sel && !can ? ' dim' : '') + '" data-p="' + p.id + '">' +
-      (marks ? '<span class="gt-mk">' + marks + '</span>' : '') + (better ? '<span class="gt-better" title="Better than a ' + p.pos + ' in your lineup">' + ic('up', 11) + '</span>' : '') + (p.locked ? '<span class="lk">' + ic('lock', 11) + '</span>' : '') + '<span class="gt-slot' + (off ? ' off' : '') + '">' + (off ? slot + '·' + p.pos : slot) + '</span>' +
+      (marks ? '<span class="gt-mk">' + marks + '</span>' : '') + (better ? '<span class="gt-better" title="Better than a ' + p.pos + ' in your lineup">' + ic('up', 11) + '</span>' : '') + (p.locked ? '<span class="lk">' + ic('lock', 11) + '</span>' : '') + '<span class="gt-slot' + (off ? ' off' : '') + '">' + (p.myth && onBench ? 'ANY' : off ? slot + '·' + p.pos : slot) + '</span>' +
       '<span class="pt-face">' + A.portrait(p, team(), 44, rcol(p)) + ovr(p) + '</span>' +
       '<span class="gt-n">' + flag(p.nat, 12) + esc(last(p)) + '</span>' +
       '<span class="gt-m">' + typeTag(p) + gearMini(p) + '</span></button>';
@@ -269,12 +269,12 @@
         (lastS ? '<h2 class="big-title">' + (champ ? 'Champions' : esc(lastS.result)) + '</h2><p class="sub">Season ' + lastS.season + ' · ' + esc(lastS.divName) + ' · ' + lastS.w + '-' + lastS.l + '-' + lastS.otl + '</p>' : '') +
         (champ && lastS.div > 1 ? '<p class="sub">Promoted to <b>' + esc(d.n) + '</b>. Expect a season of catching up.</p>' : champ ? '<p class="sub">Elite champions. The league will be gunning for you.</p>' : '<p class="sub">Nothing is lost. Roster, pucks and gear carry over.</p>') +
         '<button class="btn primary big" data-act="nextseason">Start season ' + st.season + '</button></section>';
-      if (ST.canPrestige()) h += '<section class="panel prest"><div class="eyebrow">Franchise ' + ((st.prestige || 0) + 2) + ' available</div><h3>Start a new franchise</h3>' +
-        '<p>Back to the Rec League with up to ' + ST.keepLimit() + ' Legacy player' + (ST.keepLimit() > 1 ? 's' : '') + ' and +' + (((st.prestige || 0) + 1) * 10) + '% income for good. Legacy players come back Legendary, starting about 5 Overall above the new roster, and keep their trophies plus +2 to every attribute per franchise they carry. Coach skills, achievements and dailies start over. Hall of Fame gear, traits, chemistry and franchise achievements carry over.</p>' +
+      if (ST.canPrestige()) h += '<section class="panel prest"><div class="eyebrow">New franchise available</div><h3>Start Franchise ' + ((st.prestige || 0) + 2) + '</h3>' +
+        '<p>Start over in the Rec League against a tougher league, with permanent bonuses. You pick who comes with you on the next screen. Not ready? Just start next season; this stays available every offseason.</p>' +
         fpBox() +
         '<div class="fr-deal"><div class="up"><b>You get</b><span>+' + ST.fpPreview() + ' Franchise pucks</span><span>+' + (((st.prestige || 0) + 1) * 10) + '% income for good</span><span>' + ST.keepLimit() + ' Legacy slot' + (ST.keepLimit() > 1 ? 's' : '') + '</span><span>' + Math.min(5, (st.prestige || 0) + 1) + ' 1st-round pick' + (Math.min(5, (st.prestige || 0) + 1) > 1 ? 's' : '') + '</span><span>' + (60 * ((st.prestige || 0) + 1)) + ' shards of each kind</span><span>A Franchise Builder reward</span></div>' +
         '<div class="down"><b>The league gets tougher</b><span>Every rival is stronger than last time</span><span>You will need a more maxed-out team to climb</span></div></div>' +
-        '<button class="btn gold" data-act="prestige">' + ic('trophy', 16) + ' Choose Legacy players</button></section>';
+        '<button class="btn gold" data-act="prestige">' + ic('trophy', 16) + ' Start Franchise ' + ((st.prestige || 0) + 2) + ' →</button></section>';
     }
     if (feed.length) h += sh('Results') + '<div class="feed">' + feed.slice(0, 20).map(f => '<span class="fchip ' + (f.win ? 'w' : 'l') + '"><b>' + (f.win ? 'W' : 'L') + '</b>' + f.gf + '–' + f.ga + (f.ot ? '<i>' + (f.so ? 'SO' : 'OT') + '</i>' : '') + '<em>' + esc(f.oppAbbr) + '</em></span>').join('') + '</div>';
 
@@ -534,14 +534,19 @@
       return '<div class="fuse-row"><span class="fuse-in">' + [0, 1, 2].map(() => A.gearIcon(f.slot, r.color, 22)).join('') + '</span>' + ic('chev', 16, 'dimc') +
         '<span class="fuse-out" style="--rc:' + nx.color + '">' + A.gearIcon(f.slot, nx.color, 30) + '</span>' +
         '<span class="fuse-t"><b>' + nx.n + ' ' + slot.n + '</b><i>same slot, fresh roll · you hold ' + f.count + '</i></span>' +
-        '<button class="buy" data-fuse="' + f.key + '"' + (st.tape < f.cost ? ' disabled' : '') + '>' + f.cost + ' tape</button></div>';
+        '<button class="buy" data-fuse="' + f.key + '"' + (st.tape < f.cost ? ' disabled' : '') + '>' + ic('tape', 12) + ' ' + f.cost + '</button></div>';
     }).join('') : '<div class="empty">' + ic('fuse', 26) + '<span>Nothing to match yet. Three spare pieces of the same rarity and slot fuse into one of the next rarity in that same slot, for tape. (Fuse 5 above works on any mix of slots.) To turn bench players into something, use the Trade desk above.</span></div>') + '</section>';
 
-    h += sh(ic('shard', 18) + ' Shard exchange', '<span class="sec-note">40 tape → 5 shards</span>');
-    h += '<div class="swaps">' + [['F', 'D'], ['F', 'G'], ['D', 'F'], ['D', 'G'], ['G', 'F'], ['G', 'D']].map(([a, b]) => { const n = Math.round(14 * (a === 'G' ? D.GOALIE_SHARD_MULT : 1) / (b === 'G' ? D.GOALIE_SHARD_MULT : 1)); return '<button class="swap-b" data-swap="' + a + b + '"' + (st.shards[a] < 20 ? ' disabled' : '') + '>' + shardIc(a, 13) + '20 ' + a + ' ' + ic('chev', 11) + ' ' + shardIc(b, 13) + n + ' ' + b + '</button>'; }).join('') + '</div>';
-    h += '<div class="xgrid">' + ['F', 'D', 'G'].map(k => '<button class="xtile" data-tape="' + k + '"' + (st.tape < 40 ? ' disabled' : '') + ' style="--pc:' + POOLC[k] + '">' + ic('shard', 26) + '<b>+5 ' + POOLN[k] + '</b><i>40 tape</i></button>').join('') + '</div>';
-    h += '<div class="xgrid">' + ['F', 'D', 'G'].map(k => { const c = ST.shardPrice(); return '<button class="xtile" data-buyshard="' + k + '"' + (st.pucks < c ? ' disabled' : '') + ' style="--pc:' + POOLC[k] + '">' + ic('puck', 22) + '<b>+5 ' + POOLN[k] + '</b><i>' + fmt(c) + ' pucks</i></button>'; }).join('') + '</div>' +
-      '<div class="note">Buying shards with pucks gets 10% pricier with each purchase and resets every season.</div>';
+    h += sh(ic('shard', 18) + ' Shard exchange', '<span class="sec-note">Tape, pucks or other shards</span>');
+    // grouped by the shard you GET: every way to earn D shards sits together under D shards
+    const sc = ST.shardPrice();
+    h += '<div class="xgroups">' + ['F', 'D', 'G'].map(k => {
+      const swaps = ['F', 'D', 'G'].filter(a => a !== k).map(a => { const n = Math.round(14 * (a === 'G' ? D.GOALIE_SHARD_MULT : 1) / (k === 'G' ? D.GOALIE_SHARD_MULT : 1)); return '<button class="xopt" data-swap="' + a + k + '"' + (st.shards[a] < 20 ? ' disabled' : '') + '><span>' + shardIc(a, 14) + '20</span><b>+' + n + '</b></button>'; }).join('');
+      return '<div class="xgroup" style="--pc:' + POOLC[k] + '"><div class="xg-h">' + shardIc(k, 18) + '<b>' + POOLN[k] + ' shards</b><i>you have ' + fmt(st.shards[k]) + '</i></div><div class="xg-opts">' +
+        '<button class="xopt" data-tape="' + k + '"' + (st.tape < 40 ? ' disabled' : '') + '><span>' + ic('tape', 14) + '40</span><b>+5</b></button>' +
+        '<button class="xopt" data-buyshard="' + k + '"' + (st.pucks < sc ? ' disabled' : '') + '><span>' + ic('puck', 14) + fmt(sc) + '</span><b>+5</b></button>' + swaps + '</div></div>';
+    }).join('') + '</div>' +
+      '<div class="note">Buying shards with pucks gets 5% pricier with each purchase; the price resets every season.</div>';
     return h;
   }
 
@@ -636,6 +641,20 @@
       '<div class="note">Franchise pucks are paid when you start a new franchise: more for titles, and much more for every extra Elite title you win before moving on. Upgrades and Mythicals are permanent.</div>';
     return h;
   }
+  // live check for the two "win a title with..." franchise achievements: green when your team qualifies right now
+  function fachLive(k) {
+    const st = ST.get();
+    if (k === 'world') {
+      const n = new Set(st.team.roster.map(p => p.nat)).size, ok = n >= 20;
+      return '<span class="fa-live' + (ok ? ' ok' : '') + '">' + ic(ok ? 'check' : 'team', 12) + ' Countries on your roster: <b>' + n + ' / 20</b>' + (ok ? ' · win the title to claim' : '') + '</span>';
+    }
+    if (k === 'home') {
+      const dressed = ST.lineupIds().map(id => st.team.roster.find(p => p.id === id)).filter(Boolean), real = dressed.filter(p => !p.myth);
+      const n = Math.max(1, new Set(real.map(p => p.nat)).size), ok = n === 1;
+      return '<span class="fa-live' + (ok ? ' ok' : '') + '">' + ic(ok ? 'check' : 'team', 12) + ' Countries in your lineup: <b>' + n + ' / 1</b>' + (ok ? ' · win the title to claim' : ' (Mythicals count as any country)') + '</span>';
+    }
+    return '';
+  }
   // the Mythical collection: owned ones in full, missing ones as a dark silhouette
   // TEMP (dev): every Mythical is revealed and tappable in the Collection, owned or not.
   // REVERT BEFORE THE FINAL APP BUILD: set MYTH_REVEAL to false (missing ones go back to "???" silhouettes).
@@ -690,7 +709,7 @@
     h += '<section class="panel flush fach">' + ST.FACH.map(a => {
       const got = (st.fach && st.fach[a.k]) || 0, need = ST.fachNeed(a, got), v = ST.fachValue(a.k), done = need == null, can = !done && v >= need;
       return '<div class="fa-r"><span class="fa-ic">' + ic('trophy', 20) + '</span><span class="fa-t"><b>' + a.n + ' <em>' + (a.repeat ? '×' + got : got + '/' + a.tiers.length) + '</em></b><i>' + a.d + ' · ' + fmt(v) + (done ? '' : ' / ' + fmt(need)) + '</i>' +
-        '<span class="cg-bar"><i style="width:' + (done ? 100 : Math.min(100, 100 * v / need)) + '%"></i></span></span>' +
+        '<span class="cg-bar"><i style="width:' + (done ? 100 : Math.min(100, 100 * v / need)) + '%"></i></span>' + (done ? '' : fachLive(a.k)) + '</span>' +
         (done ? '<span class="fa-done">' + ic('check', 16) + '</span>' : '<button class="buy' + (can ? ' primary' : '') + '" data-fach="' + a.k + '"' + (can ? '' : ' disabled') + '>Claim</button>') + '</div>';
     }).join('') + '</section>';
     h += franchiseStoreHTML(st);
@@ -748,7 +767,7 @@
       '<div class="phero-face">' + A.portrait(p, st.team, 104, rc) + '</div>' +
       '<div class="phero-main"><span class="rpill" style="--rc:' + rc + '">' + rname(p) + '</span> <span class="tpill">' + (p.myth ? 'Any position' : esc(ty.n)) + '</span> <button class="lockbtn' + (p.locked ? ' on' : '') + '" data-lock="' + p.id + '" aria-label="Trade lock">' + ic('lock', 12) + '<span>' + (p.locked ? 'Locked' : 'Lock') + '</span></button>' +
       '<div class="phero-first">' + esc(first(p)) + '</div><h2 class="phero-last">' + esc(last(p)) + '</h2>' +
-      '<div class="phero-meta"><b>#' + p.num + '</b> · ' + p.pos + ' · ' + flag(p.nat, 16) + ' ' + nat.n + '</div><div class="phero-body">' + M.heightText(p.ht) + ' · ' + p.wt + ' lb</div></div>' +
+      '<div class="phero-meta"><b>#' + p.num + '</b> · ' + (p.myth ? (ST.lineupIds().indexOf(p.id) >= 0 ? 'playing ' + p.pos : 'on the bench') : p.pos) + ' · ' + flag(p.nat, 16) + ' ' + nat.n + '</div><div class="phero-body">' + M.heightText(p.ht) + ' · ' + p.wt + ' lb</div></div>' +
       '<div class="phero-ovr">' + ovr(p, true) + '<i>overall</i></div></div>';
     h += '<div class="note how">' + ic('team', 14) + ' ' + esc(p.how || 'Founding roster, season 1') + '</div>';
     if (p.awards && p.awards.length) {
@@ -765,7 +784,7 @@
     // Legendary and Hall of Fame players can reroll a tendency for pucks (the cost rises with each reroll)
     const canRr = ST.canRerollTend(p), rrCost = canRr ? ST.tendRerollCost(p) : 0;
     if ((p.tend || []).length) h += '<div class="tends">' + p.tend.map((k, i) => { const t = D.TENDENCIES[k]; return t ? '<span class="tend ' + (t.good ? 'up' : 'down') + '" title="' + esc(t.d) + '"><b>' + (t.good ? '+' : '−') + '</b>' + esc(t.n) + '<i>' + esc(t.d) + '</i>' +
-      (canRr ? '<button class="tend-rr" data-retend="' + p.id + '" data-ti="' + i + '"' + (st.shards[poolOf(p)] < rrCost ? ' disabled' : '') + '>' + ic('swap', 11) + ' ' + rrCost + ' ' + poolOf(p) + '</button>' : '') + '</span>' : ''; }).join('') + '</div>' +
+      (canRr ? '<button class="tend-rr" data-retend="' + p.id + '" data-ti="' + i + '"' + (st.shards[poolOf(p)] < rrCost ? ' disabled' : '') + '>' + ic('swap', 11) + ' ' + shardIc(poolOf(p), 12) + rrCost + '</button>' : '') + '</span>' : ''; }).join('') + '</div>' +
       (p.myth ? '<div class="tend-lock myth-sig">' + ic('star', 12) + ' Signature tendencies: one of a kind, and they never change.</div>' : canRr ? '' : '<div class="tend-lock">' + ic('lock', 12) + ' Rerolling tendencies unlocks at Legendary.</div>');
     const sv = l => l.sa ? (1 - l.ga / l.sa).toFixed(3).slice(1) : '—', pmf = v => (v > 0 ? '+' : '') + (v || 0);
     const cols = isG ? [['GP', l => l.gp || 0], ['W', l => l.w || 0], ['L', l => l.l || 0], ['SO', l => l.so || 0], ['SV%', sv], ['G', l => l.g || 0]]
@@ -868,7 +887,9 @@
     }
     look += '<div class="fld"><span>Skin</span>' + sw('skin', A.SKIN) + '</div>' +
       '<button class="btn ghost sm" data-act="lookreset">Back to his original look</button>';
-    openModal(sheetHead('Name, number &amp; look', 'Free, any time. Records keep whatever you call them.', 'data-act="back" data-pid="' + pid + '"') +
+    // Mythicals are drawn one of a kind (their jersey still takes your team colours), so there is no look to edit
+    if (p.myth) look = '<div class="sec-h in"><h2>Look</h2></div><div class="note">' + ic('star', 14) + ' Mythicals keep their own one-of-a-kind look. Their jersey always wears your team colours.</div>';
+    openModal(sheetHead(p.myth ? 'Name &amp; number' : 'Name, number &amp; look', 'Free, any time. Records keep whatever you call them.', 'data-act="back" data-pid="' + pid + '"') +
       '<div class="rn-top"><div class="rename-jersey">' + jerseySVG(team(), 92, p.num) + '</div><div class="lk-prev" id="lkPrev">' + lookPreview() + '</div></div>' +
       '<label class="fld"><span>Name</span><input id="rnName" class="txt" maxlength="22" value="' + esc(p.name) + '"></label>' +
       '<label class="fld"><span>Jersey number (1–99)</span><input id="rnNum" class="txt" type="number" min="1" max="99" inputmode="numeric" value="' + p.num + '"></label>' +
@@ -1249,8 +1270,10 @@
   function prestigeSheet(keep) {
     if (!keep) prestSel = [];
     const st = ST.get(), list = st.team.roster.filter(p => !p.myth).sort((a, b) => M.overall(b) - M.overall(a));
-    let h = sheetHead('Franchise ' + ((st.prestige || 0) + 2), 'Pick up to ' + ST.keepLimit() + ' Legacy players. Mythicals always come along. Everyone else retires.', 'data-act="close"');
+    let h = sheetHead('Start Franchise ' + ((st.prestige || 0) + 2), 'This ends Franchise ' + ((st.prestige || 0) + 1) + ' and starts a new one in the Rec League.', 'data-act="close"');
     h += fpBox();
+    h += '<div class="sec-h in"><h2>Who comes with you?</h2><span class="sec-note">' + prestSel.length + ' / ' + ST.keepLimit() + ' picked</span></div>' +
+      '<p class="prest-how">Pick up to ' + ST.keepLimit() + ' Legacy player' + (ST.keepLimit() > 1 ? 's' : '') + '. They come back Legendary, a little above the new roster, with +2 to every attribute. Your Mythicals always come along. Everyone else retires to Franchise history.</p>';
     h += '<div class="prest-list">' + list.map(p => {
       const on = prestSel.indexOf(p.id) >= 0;
       return '<button class="tsel-r' + (on ? ' on' : '') + '" data-psel="' + p.id + '">' + A.portrait(p, st.team, 40, rcol(p)) +

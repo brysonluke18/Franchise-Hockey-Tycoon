@@ -92,16 +92,18 @@
   // skills still stop short (a Two-Way winger keeps his modest shot). Goalies need no scaling.
   function legBase() { return LEG_BASE; }
   function ovrK(p) {
-    if (p.pos === 'G') return 1;
+    if (p.pos === 'G' || p.myth) return 1;   // no type shaping for goalies or Mythicals: all 99s read 99
     const k = p.pos + '|' + p.type; if (legCache[k]) return legCache[k];
     const w = D.OVR_W[p.pos] || D.OVR_W.LW, t = typeOf(p), sc = scaleFor(p);
     let s = 0; for (const a in w) s += w[a] * Math.min(99, Math.round(LEG_BASE * capShape(t, a) * sc));
     return (legCache[k] = 99 / s);
   }
   // Goldenboy (the 1,000,000-tap Mythical): every attribute is 99, always
+  // the attributes that count where he plays now (Mythicals carry both sets; only the current one trains)
+  function attrKeys(p) { return p.pos === 'G' ? D.GOALIE_ATTRS : D.SKATER_ATTRS; }
   function maxGolden(p) { if (p && p.myth === 'goldenboy') Object.keys(p.a).forEach(k => { p.a[k] = 99; }); }
   function attrCap(p, key) {
-    if (p.myth === 'goldenboy') return 99;
+    if (p.myth) return 99;   // Mythicals: every attribute can reach 99 (Goldenboy is simply always there)
     const cap = capOf(p), b = p.capB || 0;
     if (p.pos === 'G') return p.rarity === 'legendary' ? 99 : Math.min(99, Math.round(b ? cap + Math.min(1, b / BREAK_FULL) * (99 - cap) : cap));
     const LB = legBase(p);
@@ -338,6 +340,6 @@
     rollType, typeOf, makePlayer, migratePlayer, heightText, blankLine, attrCap,
     eff, effAll, overall, trainedOverall, permOverall, isGold, rarityOf, capOf, upgradeCost, xfSlots, hasXF, setBoostHook,
     chemMult, chemStars, pairKey, gamesChem, fitChem, unitChem, chemInfo, avgGames, CHEM_FADE,
-    makeRoster, defaultLineup, rollTend, tfx, rerollTendOne, maxGolden, lineFor, mythAttrs
+    makeRoster, defaultLineup, rollTend, tfx, rerollTendOne, maxGolden, lineFor, mythAttrs, attrKeys
   };
 })(window.BK = window.BK || {});

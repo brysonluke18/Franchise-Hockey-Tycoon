@@ -302,6 +302,8 @@
     { k: 'mummy', n: 'The Mummy', pos: 'D', nat: 'EG', from: 'The Valley of the Kings', ht: 72, wt: 120, tend: ['m_wrapped', 'm_ancient', 'm_curse'], d: 'Three thousand years old and still blocking shots. Slow to get going, impossible to get past.' },
     { k: 'gnome', n: 'Garden Gnome', pos: 'RW', nat: 'DE', from: 'A Garden in Bavaria', ht: 28, wt: 30, tend: ['m_garden', 'm_lowcentre', 'm_redhat'], d: 'Stood perfectly still in a garden for forty years. Now he will not stop moving.' },
     { k: 'odin', n: 'Odin', pos: 'C', nat: 'NO', from: 'Asgard', ht: 80, wt: 260, tend: ['m_ravens', 'm_allfather', 'm_spear'], d: 'The Allfather traded an eye for wisdom. He sees the whole ice with the other one.' },
+    { k: 'broccoli', n: 'Broccoli Man', pos: 'LW', nat: 'IT', from: 'A Vegetable Garden in Calabria', ht: 70, wt: 160, tend: ['m_greens', 'm_florets', 'm_superfood'], d: 'Eat your greens, kids. Ninety-nine percent water, one percent pure hockey.' },
+    { k: 'marvin', n: 'Marvin', pos: 'D', nat: 'US', from: 'Sioux Falls, South Dakota', ht: 70, wt: 205, tend: ['m_dadstrength', 'm_beerleague', 'm_regular'], d: 'Marvin. Works in insurance. Nobody is sure how he got here, and honestly, neither is he.' },
     // unlocked by tapping, never from a pick: 1,000,000 taps in total
     { k: 'goldenboy', n: 'Goldenboy', pos: 'C', nat: 'CA', from: 'A Backyard Rink in Ontario', ht: 72, wt: 195, tend: ['m_golden', 'm_vision', 'm_captain'], unlock: 'taps', d: 'The best player who ever lived, and he knows it. Every attribute 99, every night.' }
   ];
@@ -360,6 +362,12 @@
     m_ravens: { n: 'Two ravens', good: true, d: 'His ravens tell him where everyone is (+35% assists)', fx: { ast: 1.35 } },
     m_allfather: { n: 'Allfather', good: true, d: 'The whole bench follows his lead (+3% chemistry for his line)', fx: { chem: 0.03 } },
     m_spear: { n: 'Never misses', good: true, d: 'Like his spear, his shot always finds its mark (+20% goal share, +15% shots)', fx: { goal: 1.2, shot: 1.15 } },
+    m_greens: { n: 'Eats his greens', good: true, d: 'Healthiest guy in the league, never runs out of legs (+15% defensive work, +10% shots)', fx: { back: 1.15, shot: 1.1 } },
+    m_florets: { n: 'Bushy florets', good: true, d: 'That big green head gets into every passing lane (+60% blocks)', fx: { blk: 1.6 } },
+    m_superfood: { n: 'Superfood', good: true, d: 'Packed with vitamins for a long playoff run (+20% goal share in the playoffs)', fx: { po_goal: 1.2 } },
+    m_dadstrength: { n: 'Dad strength', good: true, d: 'Nobody knows where it comes from (+40% hits)', fx: { hits: 1.4 } },
+    m_beerleague: { n: 'Beer league legend', good: true, d: 'Twenty years of Tuesday-night hockey taught him where to pass (+30% assists)', fx: { ast: 1.3 } },
+    m_regular: { n: 'Just a regular guy', good: true, d: 'Polite to a fault. Says sorry after every hit (\u221250% penalties)', fx: { pim: 0.5 } },
     m_golden: { n: 'Golden touch', good: true, d: 'Everything he shoots seems to go in (+30% goal share)', fx: { goal: 1.3 } },
     m_vision: { n: 'Sees the whole ice', good: true, d: 'Finds passing lanes nobody else can see (+30% assists)', fx: { ast: 1.3 } },
     m_captain: { n: 'Born captain', good: true, d: 'Everyone plays better next to him (+3% chemistry for his line)', fx: { chem: 0.03 } }

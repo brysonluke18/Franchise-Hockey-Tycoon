@@ -292,7 +292,7 @@
     }
 
     if ((x = el('[data-trainmax]'))) { const r = ST.autoTrain(x.dataset.trainmax); UI.toast(r.n ? r.n + ' upgrade' + (r.n > 1 ? 's' : '') + ' for ' + ST.fmt(r.spent) + ' pucks' : 'Nothing affordable to train'); UI.playerSheet(x.dataset.trainmax); UI.header(); UI.render(); return; }
-    if ((x = el('[data-trainall]'))) { const p = st.team.roster.find(q => q.id === x.dataset.trainall); Object.keys(p.a).forEach(k => ST.spendUpgrade(p.id, k)); UI.playerSheet(p.id); UI.render(); return; }
+    if ((x = el('[data-trainall]'))) { const p = st.team.roster.find(q => q.id === x.dataset.trainall); M.attrKeys(p).forEach(k => ST.spendUpgrade(p.id, k)); UI.playerSheet(p.id); UI.render(); return; }
     if ((x = el('[data-up]'))) { if (ST.spendUpgrade(x.dataset.pid, x.dataset.up)) { UI.playerSheet(x.dataset.pid); UI.header(); } return; }
     if ((x = el('[data-look]'))) { UI.setLook(x.dataset.look, x.dataset.val); return; }
     if ((x = el('[data-buyshard]'))) { if (ST.buyShards(x.dataset.buyshard)) { UI.render(); UI.header(); } return; }

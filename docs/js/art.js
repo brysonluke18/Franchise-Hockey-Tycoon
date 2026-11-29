@@ -14,7 +14,7 @@
   const I = {
     puck: '<ellipse cx="12" cy="10" rx="9" ry="4" fill="currentColor"/><path d="M3 10v4c0 2.2 4 4 9 4s9-1.8 9-4v-4c0 2.2-4 4-9 4s-9-1.8-9-4z" fill="currentColor" opacity=".7"/>',
     shard: '<path d="M12 2 20 9 12 22 4 9z" fill="currentColor"/><path d="M4 9h16M12 2 9 9l3 13 3-13z" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/>',
-    tape: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="12" cy="12" r="2.5" fill="currentColor" opacity=".5"/>',
+    tape: '<path d="M3.2 9.6v4c0 2.6 3.9 4.6 8.8 4.6s8.8-2 8.8-4.6v-4" fill="currentColor" opacity=".62"/><ellipse cx="12" cy="9.6" rx="8.8" ry="4.6" fill="currentColor"/><ellipse cx="12" cy="9.6" rx="4.8" ry="2.4" fill="#000" fill-opacity=".6"/><path d="M17.6 16.9l1.2 5.1 2.4-.8-.8-5.6z" fill="currentColor" opacity=".9"/>',
     token: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" fill="currentColor"/><path d="M9 7v10" stroke="rgba(0,0,0,.3)" stroke-dasharray="2 2"/>',
     team: '<path d="M8 3h8l2 2 4 2-2 5-2-1v10H6V11l-2 1-2-5 4-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
     practice: '<path d="M15 2 9 17c-.4 1-1.3 1.6-2.4 1.6H3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><ellipse cx="17" cy="19" rx="4" ry="1.8" fill="currentColor"/>',
@@ -430,6 +430,29 @@
       '<path d="M19.6 24c0-9 5.4-14 12.4-14s12.4 5 12.4 14z" fill="#9aa3ad"/>' +
       '<path d="M19 22.6h26v3H19z" fill="#6e7781"/><path d="M32 10v12" stroke="#6e7781" stroke-width="2"/>' +
       '<path d="M20 17c-4-1-7-4-8-9 4 1 7 3 9 6zM44 17c4-1 7-4 8-9-4 1-7 3-9 6z" fill="#f4f6f8"/>',
+    broccoli: (c1, c2, J) =>
+      '<g fill="#7fd06a" opacity=".35"><circle cx="8" cy="12" r="3"/><circle cx="56" cy="40" r="2.4"/></g>' + J +
+      '<path d="M25 30c0 6 1 12 2 18h10c1-6 2-12 2-18z" fill="#a8d88a"/>' +
+      '<path d="M28 34v12M32 33v14M36 34v12" stroke="#8cc26c" stroke-width="1"/>' +
+      '<g fill="#2f7a2f"><circle cx="20" cy="22" r="7"/><circle cx="44" cy="22" r="7"/><circle cx="26" cy="13" r="7.4"/><circle cx="38" cy="13" r="7.4"/><circle cx="32" cy="9" r="6.4"/><circle cx="32" cy="22" r="8"/><circle cx="16" cy="29" r="5"/><circle cx="48" cy="29" r="5"/></g>' +
+      '<g fill="#3f9a3c"><circle cx="22" cy="18" r="3"/><circle cx="30" cy="11" r="3"/><circle cx="40" cy="15" r="3.2"/><circle cx="45" cy="25" r="2.4"/><circle cx="19" cy="27" r="2.4"/><circle cx="35" cy="22" r="2.6"/></g>' +
+      '<g fill="#57b44f"><circle cx="24" cy="15" r="1.2"/><circle cx="33" cy="8" r="1.2"/><circle cx="42" cy="19" r="1.2"/><circle cx="27" cy="24" r="1"/></g>' +
+      '<circle cx="28.6" cy="35.4" r="1.4" fill="#1d2a14"/><circle cx="35.4" cy="35.4" r="1.4" fill="#1d2a14"/>' +
+      '<circle cx="29" cy="35" r=".45" fill="#fff"/><circle cx="35.8" cy="35" r=".45" fill="#fff"/>' +
+      '<path d="M28.6 40c2 1.8 4.8 1.8 6.8 0" stroke="#2f5a22" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="26.6" cy="38.4" r="1.4" fill="#f2a0a0" opacity=".45"/><circle cx="37.4" cy="38.4" r="1.4" fill="#f2a0a0" opacity=".45"/>',
+    marvin: (c1, c2, J) => J +
+      '<path d="M27 37h10v10c-1.6 1.6-3.4 2.4-5 2.4s-3.4-.8-5-2.4z" fill="#e0ae92"/>' +
+      '<ellipse cx="21.6" cy="31" rx="1.8" ry="2.8" fill="#e8b89c"/><ellipse cx="42.4" cy="31" rx="1.8" ry="2.8" fill="#e8b89c"/>' +
+      '<ellipse cx="32" cy="30.6" rx="10.4" ry="11.4" fill="#f0c4a6"/>' +
+      '<path d="M22 26c0-5 4-8 10-8s10 3 10 8c-1.6-1.6-3-2.2-4.4-2.4-1.6 1-3.6 1.4-5.6 1.4s-4-.4-5.6-1.4c-1.4.2-2.8.8-4.4 2.4z" fill="#7a5a3a"/>' +
+      '<path d="M19.6 22.6C20 14 25 9.6 32 9.6S44 14 44.4 22.6z" fill="' + c1 + '"/>' +
+      '<rect x="27" y="12" width="10" height="7" rx="1.4" fill="#f4f6f8"/><path d="M29 15.6h6" stroke="' + c1 + '" stroke-width="1.2"/>' +
+      '<path d="M18 22.4c6-1.6 22-1.6 28 0 2.4.6 7 2 8.4 3.6-8-1.4-28-1.6-36.4-1.2z" fill="' + c2 + '"/>' +
+      '<g fill="none" stroke="#3a3a3a" stroke-width="1"><rect x="24.4" y="28" width="6.4" height="4.6" rx="1.6"/><rect x="33.2" y="28" width="6.4" height="4.6" rx="1.6"/><path d="M30.8 30h2.4"/></g>' +
+      '<circle cx="27.6" cy="30.4" r="1" fill="#2a2a2a"/><circle cx="36.4" cy="30.4" r="1" fill="#2a2a2a"/>' +
+      '<path d="M26.6 36.2c2-1.4 3.8-1.6 5.4-.6 1.6-1 3.4-.8 5.4.6-1.6 1.4-3.8 1.6-5.4.8-1.6.8-3.8.6-5.4-.8z" fill="#6a4a2c"/>' +
+      '<path d="M29 39.4c2 1 4 1 6 0" stroke="#a0604c" stroke-width="1.1" fill="none" stroke-linecap="round"/>',
     goldenboy: (c1, c2, J) =>
       '<circle cx="32" cy="30" r="26" fill="#ffd56a" opacity=".22"/>' +
       '<g stroke="#ffe28a" stroke-width="1.2" stroke-linecap="round" opacity=".8"><path d="M8 14l3 3M56 14l-3 3M6 34h4M58 34h-4"/></g>' + J +
@@ -544,7 +567,9 @@
   }
 
   // ---------------------------------------------------------------- AI team badges
-  const BADGE = ['#c0392b', '#1f6feb', '#16a34a', '#7c3aed', '#ea580c', '#0e7490', '#b91c1c', '#ca8a04', '#be185d', '#334155', '#0f766e', '#4338ca'];
+  // 32 clearly different team colours (enough for a full Elite league without a repeat)
+  const BADGE = ['#c0392b', '#1f6feb', '#16a34a', '#7c3aed', '#ea580c', '#0e7490', '#8b1a1a', '#ca8a04', '#be185d', '#334155', '#0f766e', '#4338ca', '#65a30d', '#0369a1', '#9333ea', '#b45309', '#15803d', '#e11d48', '#475569', '#0891b2', '#a16207', '#6d28d9', '#c2410c', '#047857', '#1e3a8a', '#9f1239', '#3f6212', '#7e22ce', '#0c4a6e', '#78350f', '#db2777', '#166534'];
+  const BADGE_FG = ['#ffffff', '#ffd23f', '#111827', '#e5e7eb'];
   // the state module hands over a unique crest and colour per league team each season
   let badgeMap = {};
   function setBadges(m) { badgeMap = m || {}; }
@@ -552,7 +577,7 @@
   function teamBadge(name, size) {
     const s = size || 22, hsh = hash(name);
     const crest = badgeMap[name] ? badgeMap[name].crest : D.CRESTS[(hsh >> 4) % D.CRESTS.length];
-    return '<span class="tb" style="width:' + s + 'px;height:' + s + 'px;background:' + teamColor(name) + '">' + crestSVG(crest, '#fff', Math.round(s * 0.62), teamColor(name)) + '</span>';
+    return '<span class="tb" style="width:' + s + 'px;height:' + s + 'px;background:' + teamColor(name) + '">' + crestSVG(crest, (badgeMap[name] && badgeMap[name].fg) || '#fff', Math.round(s * 0.62), teamColor(name)) + '</span>';
   }
 
   function rarityColor(k) { return D.RARITY[D.RIDX[k]].color; }
@@ -643,5 +668,5 @@
       '</g><circle cx="32" cy="32" r="30.6" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2.6"/></svg>';
   }
 
-  G.ART = { hash, icon, gearIcon, gearColor, crestSVG, logoSVG, jerseySVG, portrait, lookOf, SKIN, HAIR, HAIR_STYLES, HAIR_N, BEARDS, BEARD_N, MASKS, MASK_N, coachPortrait, coachLook, setBadges, BADGE, COACH_HAIR, COACH_HAIR_N, COACH_FACE, COACH_FACE_N, COACH_HAIRC, defs, teamBadge, teamColor, rarityColor, flag };
+  G.ART = { BADGE_FG, hash, icon, gearIcon, gearColor, crestSVG, logoSVG, jerseySVG, portrait, lookOf, SKIN, HAIR, HAIR_STYLES, HAIR_N, BEARDS, BEARD_N, MASKS, MASK_N, coachPortrait, coachLook, setBadges, BADGE, COACH_HAIR, COACH_HAIR_N, COACH_FACE, COACH_FACE_N, COACH_HAIRC, defs, teamBadge, teamColor, rarityColor, flag };
 })(window.BK = window.BK || {});

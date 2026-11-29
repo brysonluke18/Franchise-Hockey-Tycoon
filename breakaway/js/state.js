@@ -56,14 +56,14 @@
     { k: 'away', n: 'Road Trips', d: 'Away earnings last 1 hour longer per level', max: 4, base: 6 },
     { k: 'picks', n: 'Draft Head Start', d: 'One more 1st-round pick at the start of every new franchise', max: 3, base: 10 }
   ];
-  // Franchise pucks for the run you are finishing: 10, +2 per title of any kind, a growing bonus for every Elite
-  // title (5, 8, 11, 14...: staying in Elite and winning again pays more each time), +2 per franchise achievement
+  // Franchise pucks for the run you are finishing: 10, +1 per title of any kind, a growing bonus for every Elite
+  // title (4, 6, 8, 10...: staying in Elite and winning again pays more each time), +1 per franchise achievement
   // ---------------------------------------------------------------- mythicals
   // A Mythical pick (Franchise store) brings one random Mythical you don't have yet, as a Legendary about 8 above your
   // lineup. The collection never resets; owned Mythicals carry over to every new franchise.
   // Goldenboy is never in the pick pool: he unlocks at 1,000,000 taps and every attribute stays at 99.
   const pickable = m => !m.unlock;
-  function mythCost() { return 25 + 15 * D.MYTHICALS.filter(m => pickable(m) && st.myths && st.myths[m.k]).length; }
+  function mythCost() { return 60 + 10 * D.MYTHICALS.filter(m => pickable(m) && st.myths && st.myths[m.k]).length; }
   function mythLeft() { return D.MYTHICALS.filter(m => pickable(m) && !(st.myths && st.myths[m.k])); }
   function makeMyth(def, how) {
     const ls = lineupIds().map(byId).filter(Boolean);
@@ -93,14 +93,14 @@
   // what this franchise pays, line by line, for the reset screen
   function fpParts() {
     const cups = st.totals.cups || 0, fa = st.frFach || 0, el = st.eliteTitles || 0;
-    let elite = 0; for (let i = 0; i < el; i++) elite += 5 + 3 * i;
-    return [['Finishing the franchise', 10], ['Titles won (' + cups + ' × 2)', 2 * cups], ['Elite titles (' + el + ')', elite], ['Franchise achievements claimed (' + fa + ' × 2)', 2 * fa]].filter(x => x[1]);
+    let elite = 0; for (let i = 0; i < el; i++) elite += 4 + 2 * i;
+    return [["Finishing the franchise", 10], ["Titles won (" + cups + ")", cups], ["Elite titles (" + el + ")", elite], ["Franchise achievements claimed (" + fa + ")", fa]].filter(x => x[1]);
   }
-  // one more Elite title before resetting adds this much (plus 2 for the title itself)
-  function fpNextElite() { return 5 + 3 * (st.eliteTitles || 0) + 2; }
+  // one more Elite title before resetting adds this much (plus 1 for the title itself)
+  function fpNextElite() { return 4 + 2 * (st.eliteTitles || 0) + 1; }
   function fpPreview() {
-    let fp = 10 + 2 * (st.totals.cups || 0) + 2 * (st.frFach || 0);
-    for (let i = 0; i < (st.eliteTitles || 0); i++) fp += 5 + 3 * i;
+    let fp = 10 + (st.totals.cups || 0) + (st.frFach || 0);
+    for (let i = 0; i < (st.eliteTitles || 0); i++) fp += 4 + 2 * i;
     return fp;
   }
   function legacyLvl(k) { return (st.legacy && st.legacy.up && st.legacy.up[k]) || 0; }
@@ -259,12 +259,22 @@
   function assignBadges() {
     const A = G.ART; if (!A || !A.setBadges) return;
     const names = st.standings.filter(t => t.ai).map(t => t.name);
-    const have = st.badges && names.every(n => st.badges[n]);
+    const have = st.badgesV === 2 && st.badges && names.every(n => st.badges[n]);
     if (!have) {
-      const crests = D.CRESTS.filter(c => c !== st.team.crest), cols = A.BADGE.slice();
-      const order = names.slice().sort((a, b) => A.hash(a) - A.hash(b)), off = A.hash(order.join('|'));
+      // every rival gets its own colour (32 of them, no repeats), crests are all different until they run out
+      // (only Elite, with 31 rivals, reuses a crest, and then always in another colour and crest colour)
+      const seed = A.hash(names.slice().sort().join('|')) || 7;
+      let s = seed >>> 0; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+      const crests = shuffle(D.CRESTS.filter(c => c !== st.team.crest)), cols = shuffle(A.BADGE.filter(c => c.toLowerCase() !== String(st.team.c1).toLowerCase()));
+      const lum = h => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
       st.badges = {};
-      order.forEach((n, i) => { st.badges[n] = { crest: crests[(i + off) % crests.length], color: cols[(i + (off >> 3)) % cols.length] }; });
+      names.forEach((n, i) => {
+        const color = cols[i % cols.length], round = Math.floor(i / crests.length);
+        const fgs = lum(color) > 0.5 ? ['#111827', '#ffffff'] : ['#ffffff', '#ffd23f', '#e5e7eb'];
+        st.badges[n] = { crest: crests[i % crests.length], color, fg: fgs[(round + Math.floor(rnd() * 2)) % fgs.length] };
+      });
+      st.badgesV = 2;
     }
     A.setBadges(st.badges);
   }
@@ -785,7 +795,7 @@
     const n = Math.round(14 * (from === 'G' ? D.GOALIE_SHARD_MULT : 1) / (to === 'G' ? D.GOALIE_SHARD_MULT : 1));
     st.shards[from] -= 20; st.shards[to] += n; save(); return n;
   }
-  function shardPrice() { return Math.round(900 * priceScale() * Math.pow(1.1, st.shardBuys || 0)); }
+  function shardPrice() { return Math.round(300 * priceScale() * Math.pow(1.05, st.shardBuys || 0)); }   // 5 shards for about 45 seconds of passive income, +5% per buy this season
   function buyShards(pool) { const c = shardPrice(); if (st.pucks < c) return false; st.pucks -= c; st.shards[pool] += 5; st.shardBuys = (st.shardBuys || 0) + 1; save(); return true; }
   // six breakthroughs of +3: the last one puts an Epic exactly on Legendary caps (base 78 + 18, capped at 95)
   const BREAK_MAX = 6, BREAK_STEP = 3;
@@ -974,7 +984,7 @@
     const ps = pid ? [byId(pid)].filter(Boolean) : lineupIds().map(byId).filter(Boolean); let n = 0, spent = 0;
     for (let g = 0; g < 20000; g++) {
       let best = null;
-      ps.forEach(p => Object.keys(p.a).forEach(k => { if (p.a[k] < M.attrCap(p, k)) { const c = M.upgradeCost(p.a[k]); if (!best || c < best.c) best = { p, k, c }; } }));
+      ps.forEach(p => M.attrKeys(p).forEach(k => { if (p.a[k] < M.attrCap(p, k)) { const c = M.upgradeCost(p.a[k]); if (!best || c < best.c) best = { p, k, c }; } }));
       if (!best || st.pucks < best.c) break;
       st.pucks -= best.c; best.p.a[best.k]++; n++; spent += best.c;
     }
@@ -986,7 +996,9 @@
     bench().forEach(p => Object.keys(p.gear).forEach(k => { if (p.gear[k]) { st.gear.push(p.gear[k]); p.gear[k] = null; } }));
     // ranked by permanent ability only (attributes, trophy and Legacy bonuses), never by the gear they wear now;
     // with all (the re-fit box), every piece is taken back and dealt out again so the best player gets the best gear
-    const order = lineupIds().map(byId).filter(Boolean).sort((a, b) => M.permOverall(b) - M.permOverall(a));
+    // ties go to the higher line (1st line before 2nd, top pair before 2nd pair, starter before backup)
+    const L = st.team.lineup, lineNo = id => { for (let i = 0; i < 4; i++) if (L.lines[i].indexOf(id) >= 0) return i; for (let i = 0; i < 3; i++) if (L.pairs[i].indexOf(id) >= 0) return i; const g = L.goalies.indexOf(id); return g >= 0 ? g : 9; };
+    const order = lineupIds().map(byId).filter(Boolean).sort((a, b) => (M.permOverall(b) - M.permOverall(a)) || (lineNo(a.id) - lineNo(b.id)));
     if (all) order.forEach(p => Object.keys(p.gear).forEach(k => { if (p.gear[k]) { st.gear.push(p.gear[k]); p.gear[k] = null; } }));
     let moved = 0;
     order.forEach(p => {
@@ -1296,9 +1308,11 @@
       out.items = Array(n).fill(D.RARITY[ri].k);
       out.text = n + ' ' + D.RARITY[ri].n.toLowerCase() + ' gear piece' + (n > 1 ? 's' : '');
     } else if (kind === 'shards') {
-      const n = Math.max(1, Math.round(P * 9 * (1 + tierIdx() * 0.15))), w = { F: 0, D: 0, G: 0 };
+      // each player's shards go to his own pool, worked out per pool (no double rounding: adding a player never lowers another pool)
+      const m = 9 * (1 + tierIdx() * 0.15), w = { F: 0, D: 0, G: 0 };
       ps.forEach(p => { w[poolOf(p)] += tradeValue(p); });
-      out.items = ['F', 'D', 'G'].map(k => [k, Math.round(n * w[k] / P)]).filter(x => x[1] > 0);
+      out.items = ['F', 'D', 'G'].map(k => [k, Math.round(w[k] * m)]).filter(x => x[1] > 0);
+      if (!out.items.length) out.items = [[poolOf(ps[0]), 1]];
       out.text = out.items.map(([k, x]) => x + ' ' + k + ' shards').join(', ');
     } else {
       const n = Math.round(P * (passiveRate() * 60 * 2 + 400 * payout()));
@@ -1674,7 +1688,7 @@
       if ((canPromote(p) && st.shards[poolOf(p)] >= promoCost(p)) || (canBreak(p) && st.shards[poolOf(p)] >= breakCost(p))) out.promo[p.id] = 1;
       const kind = p.pos === 'G' ? 'goalie' : 'skater';
       if (D.GEAR_SLOTS[kind].some(s => { const b = bestBy[kind + '|' + s.k]; return b != null && (!p.gear[s.k] || b > M.gearValue(p.gear[s.k])); })) out.gearP[p.id] = 1;
-      if (Object.keys(p.a).some(k => p.a[k] < M.attrCap(p, k) && M.upgradeCost(p.a[k]) <= st.pucks)) out.train[p.id] = 1;
+      if (M.attrKeys(p).some(k => p.a[k] < M.attrCap(p, k) && M.upgradeCost(p.a[k]) <= st.pucks)) out.train[p.id] = 1;
     });
     // the Store dot shows only for picks you have not seen yet, so a stockpile kept for trade-ups stays quiet
     const pc = pickCount(); if ((st.picksSeen || 0) > pc) st.picksSeen = pc;
