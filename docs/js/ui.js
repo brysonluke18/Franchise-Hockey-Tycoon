@@ -473,7 +473,7 @@
       'Franchise achievements never reset. Each one pays Hall of Fame gear or a trait.',
       'Season awards give the winner a small permanent stat bonus.']],
     ['New franchise and Legacy', [
-      'After winning the Elite title you can start a new franchise: back to the Rec League with a harder league, more income, a head start and some players carried over as Legacy players.',
+      'Once you have won the Elite title, you can start a new franchise at the end of any season (you don’t have to win it again first): back to the Rec League with a harder league, more income, a head start and some players carried over as Legacy players.',
       'Everyone else retires to Franchise history, where you can bring one back for a Legend token.',
       'Franchise pucks are paid when you start a new franchise, based on how the one you finished went: titles, Elite titles (each repeat Elite title pays more) and franchise achievements. Spend them in the Franchise store on the Trophies tab for permanent upgrades and Mythical picks.']],
     ['Mythicals', [
@@ -1243,7 +1243,7 @@
     const parts = ST.fpParts(), total = ST.fpPreview(), more = ST.fpNextElite();
     return '<div class="fp-box"><div class="fp-tot"><b>+' + total + '</b><span>Franchise pucks if you start a new franchise now</span></div>' +
       '<div class="fp-rows">' + parts.map(([n, v]) => '<span><i>' + esc(n) + '</i><b>+' + v + '</b></span>').join('') + '</div>' +
-      '<p class="fp-more">' + ic('trophy', 14) + '<span>Not in a hurry? Stay in Elite and win another title first: it adds <b>+' + more + ' FP</b>, and every Elite title after that pays even more. You can start the new franchise after any Elite title.</span></p></div>';
+      '<p class="fp-more">' + ic('trophy', 14) + '<span>Not in a hurry? Stay in Elite and win another title first: it adds <b>+' + more + ' FP</b>, and every Elite title after that pays even more. Once you have an Elite title, you can start the new franchise at the end of any season.</span></p></div>';
   }
   let prestSel = [];
   function prestigeSheet(keep) {

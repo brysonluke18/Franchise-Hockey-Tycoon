@@ -1491,8 +1491,11 @@
   // The whole club earns +10% income per prestige level.
   // Legacy slots grow with each franchise: 1 for your second franchise, 2 for your third, up to 5
   function keepLimit() { return (st.prestige || 0) + 1; }
-  // only in the offseason right after winning the Division 1 championship
-  function canPrestige() { const h = st && st.history[0]; return !!h && st.phase === 'offseason' && h.result === 'Champion' && h.div === 1 && (h.fr || 1) === franchiseNo(); }
+  // any offseason once this franchise has won an Elite title (a later loss never locks you out)
+  function canPrestige() {
+    if (!st || st.phase !== 'offseason') return false;
+    return (st.eliteTitles || 0) > 0 || (st.history || []).some(h => h.result === 'Champion' && h.div === 1 && (h.fr || 1) === franchiseNo());
+  }
   // a Legacy player: Legendary caps, +2 to every attribute per franchise, but starting just above
   // the team he joins (about 5 Overall over its average, Legacy bonus included)
   function makeLegacy(p, teamAvg, how, extra) {
