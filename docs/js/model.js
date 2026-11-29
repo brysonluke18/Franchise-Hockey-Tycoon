@@ -232,6 +232,8 @@
   function ovrShape(p, t) { const top = 99 / ovrK(p), gap = 99 - top; return t <= top ? t + gap * Math.pow(t / top, 3) : t + gap; }
   function overall(p) { const w = D.OVR_W[p.pos] || D.OVR_W.LW; let t = 0; for (const k in w) t += w[k] * eff(p, k); return Math.round(ovrShape(p, t)); }
   function trainedOverall(p) { const w = D.OVR_W[p.pos] || D.OVR_W.LW; let t = 0; for (const k in w) t += w[k] * (p.a[k] || 0); return Math.round(ovrShape(p, t)); }
+  // permanent ability: attributes plus trophy and Legacy bonuses, without gear or boosts
+  function permOverall(p) { const w = D.OVR_W[p.pos] || D.OVR_W.LW; let t = 0; for (const k in w) t += w[k] * ((p.a[k] || 0) + ((p.tb && p.tb[k]) || 0) + (p.legacyB || 0)); return Math.round(ovrShape(p, t)); }
   function isGold(p) { return overall(p) > 99; }
   // early points are discounted (about 40% at a rating of 10, full price from 30 up) so the first hours have plenty to buy
   function upgradeCost(value) { const T = D.TUNING, early = Math.max(0.4, Math.min(1, (value + 2) / 32)); return Math.max(1, Math.round(T.costBase * Math.pow(T.costGrowth, value) * early * (T.costMult || 1))); }
@@ -318,7 +320,7 @@
     setFavorite, nationWeights, rollNation, nameFor, nationOf,
     makeGear, gearName, gearBonus, gearValue,
     rollType, typeOf, makePlayer, migratePlayer, heightText, blankLine, attrCap,
-    eff, effAll, overall, trainedOverall, isGold, rarityOf, capOf, upgradeCost, xfSlots, hasXF, setBoostHook,
+    eff, effAll, overall, trainedOverall, permOverall, isGold, rarityOf, capOf, upgradeCost, xfSlots, hasXF, setBoostHook,
     chemMult, chemStars, pairKey, gamesChem, fitChem, unitChem, chemInfo, avgGames, CHEM_FADE,
     makeRoster, defaultLineup, rollTend, tfx, rerollTendOne
   };

@@ -232,16 +232,16 @@
   // Traits: superstar powers from Hall of Fame (franchise) achievements. Only Legendary players (1 slot) and
   // Hall of Famers (2 slots) can wear them. Strong, but each one tops out well short of winning games on its own.
   const XFACTORS = [
-    { k: 'workhorse', n: 'Iron Lungs', r: 'rare', pos: 'skater', d: 'Never tires in the third period, and his line gets 12% more ice time.' },
-    { k: 'heavyshot', n: 'Heavy Shot', r: 'rare', pos: 'skater', d: 'Takes 15% more shots and gets 20% more of his line’s goals.' },
-    { k: 'shutdown', n: 'Shutdown', r: 'rare', pos: 'skater', d: 'Smothers the other team: their offense plays 6% weaker.' },
-    { k: 'bodyguard', n: 'Bodyguard', r: 'rare', pos: 'skater', d: 'Nobody touches his teammates for free: rivals take 25% more penalties.' },
-    { k: 'playmaker', n: 'Quarterback', r: 'epic', pos: 'skater', d: 'Takes the primary assist on goals he is on the ice for; his line’s offense +6%.' },
-    { k: 'gloveflash', n: 'Brick Wall', r: 'epic', pos: 'goalie', d: 'Save percentage +.010.' },
-    { k: 'bornleader', n: 'Born Leader', r: 'epic', pos: 'skater', d: 'Wipes out all negative chemistry across your whole lineup while he dresses.' },
-    { k: 'franchise', n: 'Franchise Player', r: 'legendary', pos: 'skater', d: 'His line gets first-line ice time wherever it sits, and its offense +5%.' },
-    { k: 'generational', n: 'Generational', r: 'legendary', pos: 'skater', d: 'Takes over against weaker teams: a far bigger share of the scoring, +10% on top.' },
-    { k: 'mrplayoffs', n: 'Mr. Playoffs', r: 'legendary', pos: 'skater', d: 'The whole team’s offense +6% in the playoffs.' }
+    { k: 'workhorse', n: 'Iron Lungs', r: 'rare', pos: 'skater', d: 'Never seems to get tired; coaches lean on his line late (no third-period fade, +12% ice time for his line)' },
+    { k: 'heavyshot', n: 'Heavy Shot', r: 'rare', pos: 'skater', d: 'Goalies hate seeing his shot coming (+15% shots, +20% share of his line’s goals)' },
+    { k: 'shutdown', n: 'Shutdown', r: 'rare', pos: 'skater', d: 'Takes the other team’s best player out of the game (opposing offense −6%)' },
+    { k: 'bodyguard', n: 'Bodyguard', r: 'rare', pos: 'skater', d: 'Nobody takes liberties with his teammates (rivals take +25% penalties)' },
+    { k: 'playmaker', n: 'Quarterback', r: 'epic', pos: 'skater', d: 'Runs the offense from the half-wall (primary assist when on the ice, +6% line offense)' },
+    { k: 'gloveflash', n: 'Brick Wall', r: 'epic', pos: 'goalie', d: 'In the zone every night; nothing gets through (+.010 SV%)' },
+    { k: 'bornleader', n: 'Born Leader', r: 'epic', pos: 'skater', d: 'The room follows him; cliques and bad fits disappear (wipes all negative chemistry in the lineup)' },
+    { k: 'franchise', n: 'Franchise Player', r: 'legendary', pos: 'skater', d: 'The face of the club; the coach plays his line like a first line (first-line ice time, +5% line offense)' },
+    { k: 'generational', n: 'Generational', r: 'legendary', pos: 'skater', d: 'A once-in-a-generation talent who takes over against weaker teams (much bigger scoring share vs weaker opponents, +10% goals)' },
+    { k: 'mrplayoffs', n: 'Mr. Playoffs', r: 'legendary', pos: 'skater', d: 'Rises to the big occasions and lifts everyone with him (+6% team offense in the playoffs)' }
   ];
 
   // ---------------------------------------------------------------- tendencies
@@ -250,31 +250,31 @@
   // defensive work), hits, pim (penalties); po_goal applies in the playoffs only. Goalies: sv and po_sv add to save %.
   // Pairs in the same `x` group never go together (a Natural Scorer is never Snakebitten).
   const TENDENCIES = {
-    shooter: { n: 'Shoots first', good: true, x: 'sp', w: { sniper: 3, power: 2, ofd: 2, playmaker: 0.4, enforcer: 0.3, dfd: 0.3 }, d: 'Takes a lot more shots.', fx: { shot: 1.35, goal: 1.04 } },
-    passer: { n: 'Pass-first', good: true, x: 'sp2', w: { playmaker: 3, twd: 1.5, ofd: 1.5, sniper: 0.4, enforcer: 0.3 }, d: 'Looks for teammates: more assists, fewer shots.', fx: { ast: 1.35, shot: 0.8 } },
-    scorer: { n: 'Natural scorer', good: true, x: 'sc', w: { sniper: 3, power: 1.5, enforcer: 0.2, dfd: 0.2 }, d: 'Finishes his chances: a bigger share of the goals.', fx: { goal: 1.18 } },
-    snakebit: { n: 'Snakebitten', good: false, x: 'sc', w: { enforcer: 2, dfd: 2, twoway: 1.5, sniper: 0.4 }, d: 'Can’t buy a goal: a smaller share of the goals.', fx: { goal: 0.85 } },
-    backcheck: { n: 'Backchecker', good: true, x: 'bk', w: { twoway: 3, dfd: 2, twd: 2, sniper: 0.4, ofd: 0.5 }, d: 'Hustles back: his line defends better.', fx: { back: 1.15 } },
-    lazy: { n: 'Lazy backchecker', good: false, x: 'bk', w: { sniper: 1.5, ofd: 1.5, twoway: 0.2, dfd: 0.2 }, d: 'Floats in the neutral zone: his line defends worse.', fx: { back: 0.85 } },
-    hitter: { n: 'Big hitter', good: true, x: 'ht', w: { enforcer: 3, power: 3, dfd: 2, sniper: 0.3, playmaker: 0.3 }, d: 'Finishes every check: lots more hits.', fx: { hits: 1.6 } },
-    soft: { n: 'Avoids contact', good: false, x: 'ht', w: { playmaker: 2, sniper: 2, ofd: 1.5, enforcer: 0.1, power: 0.2 }, d: 'Shies away from the boards: fewer hits.', fx: { hits: 0.5 } },
-    disciplined: { n: 'Disciplined', good: true, x: 'pm', w: { twoway: 2, twd: 2, playmaker: 1.5, enforcer: 0.3 }, d: 'Rarely takes a penalty.', fx: { pim: 0.55 } },
-    hothead: { n: 'Hothead', good: false, x: 'pm', w: { enforcer: 3, power: 2, sniper: 0.4, playmaker: 0.4 }, d: 'Takes bad penalties.', fx: { pim: 1.7 } },
-    netfront: { n: 'Net-front presence', good: true, x: 'nf', w: { power: 3, enforcer: 2, sniper: 0.5, ofd: 0.3, dfd: 0.3 }, d: 'Parks in front of the net: more garbage goals and bumps.', fx: { goal: 1.1, hits: 1.2 } },
-    speedster: { n: 'Breakaway speed', good: true, x: 'sd', w: { sniper: 2, twoway: 1.5, ofd: 1.5, playmaker: 1.5, enforcer: 0.3, dfd: 0.5 }, d: 'Beats defenders wide: more shots and a few more goals.', fx: { shot: 1.15, goal: 1.06 } },
-    blocker: { n: 'Shot blocker', good: true, x: 'bl', w: { dfd: 3, twd: 2, twoway: 2, sniper: 0.2, playmaker: 0.3 }, d: 'Lays down in front of shots: lots more blocks.', fx: { blk: 1.7 } },
-    selfish: { n: 'Puck hog', good: false, x: 'sp2', w: { sniper: 2, ofd: 1, playmaker: 0.2, twoway: 0.5 }, d: 'Shoots when he should pass: fewer assists.', fx: { ast: 0.7, shot: 1.2 } },
-    turnovers: { n: 'Turnover prone', good: false, x: 'to', w: { ofd: 1.5, enforcer: 1.5, playmaker: 1, twoway: 0.4, dfd: 0.5 }, d: 'Coughs up the puck: his line defends and scores a little worse.', fx: { back: 0.93, goal: 0.95 } },
-    leader: { n: 'Leader', good: true, x: 'ld', d: 'Pulls his unit together: +2% chemistry for his line or pair.', fx: { chem: 0.02 } },
-    grinder: { n: 'Grinder', good: true, x: 'gr', w: { power: 2, enforcer: 2, twoway: 2, sniper: 0.3, playmaker: 0.5 }, d: 'Wins the board battles: more hits and better defensive work.', fx: { hits: 1.3, back: 1.08 } },
-    clutch: { n: 'Clutch', good: true, x: 'cl', d: 'Scores more in the playoffs.', fx: { po_goal: 1.25 } },
-    choker: { n: 'Disappears in the playoffs', good: false, x: 'cl', d: 'Scores less when it matters.', fx: { po_goal: 0.8 } },
-    biggame: { n: 'Big-game goalie', good: true, x: 'gbg', d: 'Save % +.006 in the playoffs.', g: true, fx: { po_sv: 0.006 } },
-    shaky: { n: 'Shaky under pressure', good: false, x: 'gbg', d: 'Save % −.006 in the playoffs.', g: true, fx: { po_sv: -0.006 } },
-    calm: { n: 'Calm in the crease', good: true, x: 'grb', d: 'Save % +.003.', g: true, fx: { sv: 0.003 } },
-    rebounds: { n: 'Gives up rebounds', good: false, x: 'grb', d: 'Save % −.004.', g: true, fx: { sv: -0.004 } },
-    workhorse: { n: 'Workhorse', good: true, x: 'gwh', d: 'As the starter, the backup plays only 1 night in 5.', g: true, fx: { wh: 1 } },
-    glovehand: { n: 'Quick glove', good: true, x: 'ggl', d: 'Save % +.002.', g: true, fx: { sv: 0.002 } }
+    shooter: { n: 'Shoots first', good: true, x: 'sp', w: { sniper: 3, power: 2, ofd: 2, playmaker: 0.4, enforcer: 0.3, dfd: 0.3 }, d: 'Looks to shoot first (+35% shots, +4% goals)', fx: { shot: 1.35, goal: 1.04 } },
+    passer: { n: 'Pass-first', good: true, x: 'sp2', w: { playmaker: 3, twd: 1.5, ofd: 1.5, sniper: 0.4, enforcer: 0.3 }, d: 'Always looking for the open man (+35% assists, −20% shots)', fx: { ast: 1.35, shot: 0.8 } },
+    scorer: { n: 'Natural scorer', good: true, x: 'sc', w: { sniper: 3, power: 1.5, enforcer: 0.2, dfd: 0.2 }, d: 'Has a knack for finding the net (+18% goal share)', fx: { goal: 1.18 } },
+    snakebit: { n: 'Snakebitten', good: false, x: 'sc', w: { enforcer: 2, dfd: 2, twoway: 1.5, sniper: 0.4 }, d: 'Squeezes the stick too tight around the net (−15% goal share)', fx: { goal: 0.85 } },
+    backcheck: { n: 'Backchecker', good: true, x: 'bk', w: { twoway: 3, dfd: 2, twd: 2, sniper: 0.4, ofd: 0.5 }, d: 'Hustles back every shift (+15% defensive work for his unit)', fx: { back: 1.15 } },
+    lazy: { n: 'Lazy backchecker', good: false, x: 'bk', w: { sniper: 1.5, ofd: 1.5, twoway: 0.2, dfd: 0.2 }, d: 'Coasts back when the puck turns over (−15% defensive work for his unit)', fx: { back: 0.85 } },
+    hitter: { n: 'Big hitter', good: true, x: 'ht', w: { enforcer: 3, power: 3, dfd: 2, sniper: 0.3, playmaker: 0.3 }, d: 'Finishes every check (+60% hits)', fx: { hits: 1.6 } },
+    soft: { n: 'Avoids contact', good: false, x: 'ht', w: { playmaker: 2, sniper: 2, ofd: 1.5, enforcer: 0.1, power: 0.2 }, d: 'Shies away from the boards (−50% hits)', fx: { hits: 0.5 } },
+    disciplined: { n: 'Disciplined', good: true, x: 'pm', w: { twoway: 2, twd: 2, playmaker: 1.5, enforcer: 0.3 }, d: 'Keeps his stick down and his head cool (−45% penalties)', fx: { pim: 0.55 } },
+    hothead: { n: 'Hothead', good: false, x: 'pm', w: { enforcer: 3, power: 2, sniper: 0.4, playmaker: 0.4 }, d: 'Can’t let anything go (+70% penalties)', fx: { pim: 1.7 } },
+    netfront: { n: 'Net-front presence', good: true, x: 'nf', w: { power: 3, enforcer: 2, sniper: 0.5, ofd: 0.3, dfd: 0.3 }, d: 'Lives in the blue paint (+10% goals, +20% hits)', fx: { goal: 1.1, hits: 1.2 } },
+    speedster: { n: 'Breakaway speed', good: true, x: 'sd', w: { sniper: 2, twoway: 1.5, ofd: 1.5, playmaker: 1.5, enforcer: 0.3, dfd: 0.5 }, d: 'Burns defenders wide (+15% shots, +6% goals)', fx: { shot: 1.15, goal: 1.06 } },
+    blocker: { n: 'Shot blocker', good: true, x: 'bl', w: { dfd: 3, twd: 2, twoway: 2, sniper: 0.2, playmaker: 0.3 }, d: 'Throws himself in front of shots (+70% blocks)', fx: { blk: 1.7 } },
+    selfish: { n: 'Puck hog', good: false, x: 'sp2', w: { sniper: 2, ofd: 1, playmaker: 0.2, twoway: 0.5 }, d: 'Holds onto the puck too long (−30% assists, +20% shots)', fx: { ast: 0.7, shot: 1.2 } },
+    turnovers: { n: 'Turnover prone', good: false, x: 'to', w: { ofd: 1.5, enforcer: 1.5, playmaker: 1, twoway: 0.4, dfd: 0.5 }, d: 'Forces passes into traffic (−7% defensive work, −5% goals)', fx: { back: 0.93, goal: 0.95 } },
+    leader: { n: 'Leader', good: true, x: 'ld', d: 'Keeps the bench together (+2% chemistry for his line or pair)', fx: { chem: 0.02 } },
+    grinder: { n: 'Grinder', good: true, x: 'gr', w: { power: 2, enforcer: 2, twoway: 2, sniper: 0.3, playmaker: 0.5 }, d: 'Wins the battles along the wall (+30% hits, +8% defensive work)', fx: { hits: 1.3, back: 1.08 } },
+    clutch: { n: 'Clutch', good: true, x: 'cl', d: 'Rises to big occasions (+25% goal share in the playoffs)', fx: { po_goal: 1.25 } },
+    choker: { n: 'Disappears in the playoffs', good: false, x: 'cl', d: 'Grips the stick tighter when it matters (−20% goal share in the playoffs)', fx: { po_goal: 0.8 } },
+    biggame: { n: 'Big-game goalie', good: true, x: 'gbg', d: 'Rises to big occasions (+.006 SV% in the playoffs)', g: true, fx: { po_sv: 0.006 } },
+    shaky: { n: 'Shaky under pressure', good: false, x: 'gbg', d: 'Gets rattled when the stakes rise (−.006 SV% in the playoffs)', g: true, fx: { po_sv: -0.006 } },
+    calm: { n: 'Calm in the crease', good: true, x: 'grb', d: 'Calm and square to every shot (+.003 SV%)', g: true, fx: { sv: 0.003 } },
+    rebounds: { n: 'Gives up rebounds', good: false, x: 'grb', d: 'Leaves pucks lying in the crease (−.004 SV%)', g: true, fx: { sv: -0.004 } },
+    workhorse: { n: 'Workhorse', good: true, x: 'gwh', d: 'Wants the net every night (as the starter, the backup plays only 1 night in 5)', g: true, fx: { wh: 1 } },
+    glovehand: { n: 'Quick glove', good: true, x: 'ggl', d: 'Lightning-quick glove hand (+.002 SV%)', g: true, fx: { sv: 0.002 } }
   };
 
   // ---------------------------------------------------------------- boosts
@@ -313,18 +313,18 @@
   // ---------------------------------------------------------------- achievements (claimed by hand on the Trophies tab)
   // theme: the gear slot and shard pool an achievement pays out in, so the reward matches the feat
   const ACHIEVEMENTS = [
-    { k: 'wins', n: 'Franchise wins', tiers: [10, 50, 100, 500, 1000], theme: { slot: 'skates', pool: 'F' } },
+    { k: 'wins', n: 'Franchise wins', tiers: [10, 50, 100, 250, 500], theme: { slot: 'skates', pool: 'F' } },
     { k: 'streak', n: 'Win streak', tiers: [3, 5, 8, 12, 16], theme: { slot: 'helmet', pool: 'D' } },
-    { k: 'hattricks', n: 'Hat tricks', tiers: [1, 5, 10, 25, 50, 100], theme: { slot: 'stick', pool: 'F' } },
-    { k: 'pgoals', n: 'Career goals, one player', tiers: [10, 50, 100, 250, 500, 1000], theme: { slot: 'stick', pool: 'F' } },
-    { k: 'ppoints', n: 'Career points, one player', tiers: [25, 100, 250, 500, 1000, 2000], theme: { slot: 'gloves', pool: 'F' } },
-    { k: 'shutouts', n: 'Shutouts, one goalie', tiers: [1, 5, 10, 25, 50, 100], theme: { kind: 'goalie', slot: 'pads', pool: 'G' } },
-    { k: 'fifty', n: '50-goal seasons', tiers: [1, 3, 10, 25], theme: { slot: 'stick', pool: 'F' } },
-    { k: 'hundred', n: '100-point seasons', tiers: [1, 3, 10, 25], theme: { slot: 'gloves', pool: 'F' } },
-    { k: 'cups', n: 'Championships', tiers: [1, 3, 5, 10, 25], theme: { slot: 'helmet', pool: 'D' } },
-    { k: 'awards', n: 'Season awards won', tiers: [1, 5, 15, 40, 100], theme: { slot: 'gloves', pool: 'D' } },
+    { k: 'hattricks', n: 'Hat tricks', tiers: [1, 5, 10, 25, 50], theme: { slot: 'stick', pool: 'F' } },
+    { k: 'pgoals', n: 'Goals this franchise, one player', tiers: [10, 50, 100, 250, 400], theme: { slot: 'stick', pool: 'F' } },
+    { k: 'ppoints', n: 'Points this franchise, one player', tiers: [25, 100, 250, 500, 800], theme: { slot: 'gloves', pool: 'F' } },
+    { k: 'shutouts', n: 'Shutouts this franchise, one goalie', tiers: [1, 5, 10, 25, 40], theme: { kind: 'goalie', slot: 'pads', pool: 'G' } },
+    { k: 'fifty', n: '50-goal seasons', tiers: [1, 3, 5, 10], theme: { slot: 'stick', pool: 'F' } },
+    { k: 'hundred', n: '100-point seasons', tiers: [1, 3, 5, 10], theme: { slot: 'gloves', pool: 'F' } },
+    { k: 'cups', n: 'Championships', tiers: [1, 3, 5, 10, 15], theme: { slot: 'helmet', pool: 'D' } },
+    { k: 'awards', n: 'Season awards won', tiers: [1, 5, 15, 40, 80], theme: { slot: 'gloves', pool: 'D' } },
     { k: 'gold', n: 'Hall of Famers made', tiers: [1, 3, 5, 10], theme: { slot: 'skates', pool: 'F' } },
-    { k: 'seasons', n: 'Seasons played', tiers: [1, 5, 10, 25, 50, 100], theme: { slot: 'skates', pool: 'D' } },
+    { k: 'seasons', n: 'Seasons played', tiers: [1, 5, 10, 20, 30], theme: { slot: 'skates', pool: 'D' } },
     { k: 'combo', n: 'Tap combo', tiers: [100, 250, 500, 1000], theme: { slot: 'gloves', pool: 'F' } }
   ];
 

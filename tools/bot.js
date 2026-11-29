@@ -114,7 +114,7 @@ window.runBot = function (opts) {
     }
     spend();
     // leftover pucks: reroll bad tendencies on Legendary+ starters
-    if (opts.reroll && ST.rerollTend) lineupPlayers().forEach(p => { if (!ST.canRerollTend(p)) return; (p.tend || []).forEach((k, i) => { const t = D.TENDENCIES[k]; if (t && !t.good && st.pucks > ST.tendRerollCost(p) * 1.5) { tot.rerollSpent = (tot.rerollSpent || 0) + ST.tendRerollCost(p); ST.rerollTend(p.id, i); tot.rerolls = (tot.rerolls || 0) + 1; } }); });
+    if (opts.reroll && ST.rerollTend) lineupPlayers().forEach(p => { if (!ST.canRerollTend(p)) return; (p.tend || []).forEach((k, i) => { const t = D.TENDENCIES[k]; const pool = p.pos === 'G' ? 'G' : p.pos === 'D' ? 'D' : 'F'; if (t && !t.good && st.shards[pool] > ST.tendRerollCost(p) * 2) { tot.rerollSpent = (tot.rerollSpent || 0) + ST.tendRerollCost(p); ST.rerollTend(p.id, i); tot.rerolls = (tot.rerolls || 0) + 1; } }); });
     // leftover pucks: tune equipped gear (cheapest first), keeping a cushion
     if (opts.tune === true && ST.levelGear) for (let g = 0; g < 200; g++) {
       let best = null;

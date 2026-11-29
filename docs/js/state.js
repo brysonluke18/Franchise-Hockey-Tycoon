@@ -92,6 +92,14 @@
     st.pucks -= c; st.boosts[k] = (st.boosts[k] || 0) + 1;
     save(); return true;
   }
+  // every boost can be switched on for free once every 30 minutes; boosts won from rewards can be used any time
+  const BOOST_FREE_MS = 30 * 60e3;
+  function freeBoostLeft(k) { st.boostFree = st.boostFree || {}; return Math.max(0, BOOST_FREE_MS - (Date.now() - (st.boostFree[k] || 0))); }
+  function freeBoost(k) {
+    if (freeBoostLeft(k) > 0) return false;
+    st.boostFree[k] = Date.now(); st.boosts[k] = (st.boosts[k] || 0) + 1;
+    return activateBoost(k);
+  }
   function activateBoost(k) {
     if (!st.boosts[k]) return false;
     const def = D.BOOSTS.find(x => x.k === k);
@@ -343,7 +351,7 @@
     gp.season.ga += res.a.ga; gp.career.ga += res.a.ga;
     gp.season.sa += res.a.sa; gp.career.sa += res.a.sa;
     if (win) { gp.season.w++; gp.career.w++; } else { gp.season.l++; gp.career.l++; }
-    if (res.a.ga === 0) { gp.season.so++; gp.career.so++; toast('🥅 ' + gp.name + ' — shutout!', 'milestone'); bump('shutouts', gp.career.so); }
+    if (res.a.ga === 0) { gp.season.so++; gp.career.so++; toast('🥅 ' + gp.name + ' — shutout!', 'milestone'); bump('shutouts', gp.career.so - ((gp.frBase && gp.frBase.so) || 0)); }
     if (res.a.gg === gp.id) goalieGoal(gp, true);
 
     const credit = 1 + st.coach.video * 0.03;
@@ -390,11 +398,14 @@
   function milestones(p, s) {
     if (!s.g && !s.a) return;
     const g = p.career.g, pts = p.career.p;
+    // achievements count only this franchise run (a Legacy player's old totals don't cascade every tier at once)
+    const fb = p.frBase || {};
+    bump('pgoals', g - (fb.g || 0)); bump('ppoints', pts - (fb.p || 0));
     [10, 50, 100, 250, 500, 1000].forEach(t => {
-      if (g - (s.g || 0) < t && g >= t) { bump('pgoals', t); if (t >= 50) { toast('🏒 ' + p.name + ' — career goal #' + t, 'milestone'); card(p, 'Career goal #' + t, p.career.g + ' goals, ' + p.career.p + ' points for the franchise.'); } }
+      if (g - (s.g || 0) < t && g >= t) { if (t >= 50) { toast('🏒 ' + p.name + ' — career goal #' + t, 'milestone'); card(p, 'Career goal #' + t, p.career.g + ' goals, ' + p.career.p + ' points for the franchise.'); } }
     });
     [25, 100, 250, 500, 1000, 2000].forEach(t => {
-      if (pts - (s.g || 0) - (s.a || 0) < t && pts >= t) { bump('ppoints', t); if (t >= 100) { toast('⭐ ' + p.name + ' — career point #' + t, 'milestone'); card(p, 'Career point #' + t, p.career.g + ' goals and ' + p.career.a + ' assists.'); } }
+      if (pts - (s.g || 0) - (s.a || 0) < t && pts >= t) { if (t >= 100) { toast('⭐ ' + p.name + ' — career point #' + t, 'milestone'); card(p, 'Career point #' + t, p.career.g + ' goals and ' + p.career.a + ' assists.'); } }
     });
   }
 
@@ -693,6 +704,13 @@
   }
   // breakthroughs: once a player is Epic, shards keep lifting every cap by 1, up to the Legendary 99
   // pucks into shards: a late-game sink that rises 10% per buy and resets each season
+  // shard swap: 20 shards of one kind for 14 of another (goalie shards are worth 1.5x, so 20 F or D give 9 G
+  // and 20 G give 21 F or D)
+  function swapShards(from, to) {
+    if (from === to || !st.shards[from] || st.shards[from] < 20) return 0;
+    const n = Math.round(14 * (from === 'G' ? D.GOALIE_SHARD_MULT : 1) / (to === 'G' ? D.GOALIE_SHARD_MULT : 1));
+    st.shards[from] -= 20; st.shards[to] += n; save(); return n;
+  }
   function shardPrice() { return Math.round(900 * payout() * Math.pow(1.1, st.shardBuys || 0)); }
   function buyShards(pool) { const c = shardPrice(); if (st.pucks < c) return false; st.pucks -= c; st.shards[pool] += 5; st.shardBuys = (st.shardBuys || 0) + 1; save(); return true; }
   // six breakthroughs of +3: the last one puts an Epic exactly on Legendary caps (base 78 + 18, capped at 95)
@@ -879,8 +897,10 @@
   function autoEquip(all) {
     // only the lineup wears gear: anything on bench players goes back to the locker first
     bench().forEach(p => Object.keys(p.gear).forEach(k => { if (p.gear[k]) { st.gear.push(p.gear[k]); p.gear[k] = null; } }));
-    const order = lineupIds().map(byId).filter(Boolean).sort((a, b) => M.trainedOverall(b) - M.trainedOverall(a));
-    if (all) order.forEach(p => Object.keys(p.gear).forEach(k => { if (p.gear[k]) { st.gear.push(p.gear[k]); p.gear[k] = null; } }));
+    // ranked by permanent ability only (attributes, trophy and Legacy bonuses), never by the gear they wear now;
+    // every piece is taken back and dealt out again so the best player always gets the best gear
+    const order = lineupIds().map(byId).filter(Boolean).sort((a, b) => M.permOverall(b) - M.permOverall(a));
+    order.forEach(p => Object.keys(p.gear).forEach(k => { if (p.gear[k]) { st.gear.push(p.gear[k]); p.gear[k] = null; } }));
     let moved = 0;
     order.forEach(p => {
       const kind = p.pos === 'G' ? 'goalie' : 'skater';
@@ -898,15 +918,15 @@
     save(); emit('roster');
     return moved;
   }
-  // tendency reroll: the late-game puck sink. Legendary and Hall of Fame players only; each reroll on the same
-  // player costs more (10 minutes of passive income, +10 per reroll)
+  // tendency reroll: Legendary and Hall of Fame players only, paid in the player's own shard type and expensive:
+  // 120 shards, +60 for every earlier reroll on him (goalies use the goalie multiplier)
   function canRerollTend(p) { return !!p && (p.rarity === 'legendary' || M.isGold(p)); }
-  function tendRerollCost(p) { return Math.round(Math.max(3000 * payout(), passiveRate() * 60 * (10 + 10 * (p.rerolls || 0)))); }
+  function tendRerollCost(p) { return Math.round((120 + 60 * (p.rerolls || 0)) * (p.pos === 'G' ? D.GOALIE_SHARD_MULT : 1)); }
   function rerollTend(pid, idx) {
     const p = byId(pid); if (!canRerollTend(p)) return null;
-    const c = tendRerollCost(p); if (st.pucks < c) return null;
+    const c = tendRerollCost(p), pool = poolOf(p); if (st.shards[pool] < c) return null;
     const old = p.tend[idx], k = M.rerollTendOne(p, idx); if (!k) return null;
-    st.pucks -= c; p.rerolls = (p.rerolls || 0) + 1;
+    st.shards[pool] -= c; p.rerolls = (p.rerolls || 0) + 1;
     toast(p.name + ': ' + D.TENDENCIES[old].n + ' → ' + D.TENDENCIES[k].n, D.TENDENCIES[k].good ? 'promo' : 'loss');
     save(); emit('roster'); return k;
   }
@@ -1364,6 +1384,7 @@
   // a Legacy player: Legendary caps, +2 to every attribute per franchise, but starting just above
   // the team he joins (about 5 Overall over its average, Legacy bonus included)
   function makeLegacy(p, teamAvg, how) {
+    p.frBase = { g: p.career.g || 0, p: p.career.p || 0, so: p.career.so || 0 };
     Object.keys(p.gear).forEach(k => { p.gear[k] = null; });
     p.xf = p.xf2 = null; p.capB = 0; p.locked = false;
     p.rarity = 'legendary';
@@ -1377,7 +1398,8 @@
   }
   // franchise history: bring a retired player back ($0.99 in the demo) as a Legacy player, onto the bench
   function bringBack(id) {
-    const i = (st.alumni || []).findIndex(p => p.id === id); if (i < 0) return false;
+    const i = (st.alumni || []).findIndex(p => p.id === id); if (i < 0 || (st.legendTokens || 0) < 1) return false;
+    st.legendTokens -= 1;   // costs one Legend token (earned by tapping, or bought)
     const p = st.alumni.splice(i, 1)[0], ls = lineupIds().map(byId).filter(Boolean);
     const avg = ls.reduce((s, q) => s + M.trainedOverall(q), 0) / Math.max(1, ls.length);
     makeLegacy(p, avg, 'Legacy player · brought back from Franchise ' + (p.fr || 1));
@@ -1553,6 +1575,8 @@
   function tapWeek() { const k = weekKey(); if (!st.tapWeek || st.tapWeek.k !== k) st.tapWeek = { k, n: 0, done: false }; return st.tapWeek; }
   function weekTap() {
     st.tapsAll = (st.tapsAll || 0) + 1;
+    // every 10,000 taps earns a Legend token, so nothing is locked behind a purchase
+    if (st.tapsAll % 10000 === 0) { st.legendTokens = (st.legendTokens || 0) + 1; toast(fmt(st.tapsAll) + " taps! +1 Legend token", "gold"); }
     const w = tapWeek(); w.n++;
     if (!w.done && w.n >= WEEK_GOAL) {
       w.done = true; addPick(2); st.legendTokens = (st.legendTokens || 0) + 1;
@@ -1691,7 +1715,7 @@
 
   // ---------------------------------------------------------------- save
   function save() {
-    try { st.lastSave = Date.now(); const s = Object.assign({}, st); delete s.toasts; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* quota or private mode */ }
+    try { st.lastSave = Date.now(); if (typeof document === 'undefined' || !document.hidden) st.lastSeen = st.lastSave; const s = Object.assign({}, st); delete s.toasts; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* quota or private mode */ }
   }
   function load() {
     try {
@@ -1708,6 +1732,8 @@
       (st.shop || []).forEach(it => lv(it.g)); st.gearV2 = true;
       if (!st.coach.name) Object.assign(st.coach, makeCoach(), { bench: st.coach.bench, skills: st.coach.skills, video: st.coach.video });
       st.coach.style = st.coach.style || 'bal';
+      // achievements now count per franchise: older Legacy players start from what they have now
+      st.team.roster.forEach(p => { if (p.legacyB && !p.frBase) p.frBase = { g: p.career.g || 0, p: p.career.p || 0, so: p.career.so || 0 }; });
       // breakthroughs went from 11 x +2 to 6 x +3: round old progress up to the new steps
       st.team.roster.forEach(p => { if (p.capB) p.capB = Math.min(BREAK_MAX * BREAK_STEP, Math.ceil(p.capB / BREAK_STEP) * BREAK_STEP); });
       if (st.team.pattern === 'sash' || st.team.pattern === 'barber') st.team.pattern = 'double';   // retired patterns
@@ -1735,7 +1761,8 @@
     if (!st) return { games: 0, pucks: 0 };
     const now = Date.now();
     let pucks = 0;
-    const awaySec = (now - (st.lastSave || now)) / 1000;
+    // measured from the last moment the app was on screen (background saves don't shorten your time away)
+    const awaySec = (now - (st.lastSeen || st.lastSave || now)) / 1000;
     // away earnings: a quarter of passive, for up to 2 hours (the bench boss stretches it to 4)
     // the away allowance is per calendar day, not per visit: checking in five times does not earn five allowances
     const today = new Date().toDateString();
@@ -1781,8 +1808,9 @@
     prepareGame, commitGame, playNextGame, enterPlayoffs, preparePlayoff, commitPlayoff, playPlayoffGame,
     sorted, teamById, offerPick, takePick, rerollPick, takeChampionPack,
     spendUpgrade, promote, promoCost, canPromote, promoCap, levelGear, gearLevelCost, TUNE_MAX, canRerollTend, tendRerollCost, rerollTend, equip, unequip, salvage, salvageAll, tradeUpGear, autoEquip, setXF,
+    swapShards,
     upgradeCoach, coachCost, setStyle, offlineCap, offlineHours, addPucks, breakCost, canBreak, breakthrough, buyLegend, buyTokens, LEGEND_COST, BREAK_MAX, shardPrice, buyShards,
-    teamOvr, clickValue, passiveRate, tickPassive, activeBoosts, buyBoost, activateBoost, boostCost,
+    teamOvr, clickValue, passiveRate, tickPassive, activeBoosts, buyBoost, activateBoost, boostCost, freeBoost, freeBoostLeft,
     fuseGroups, fuse, fuseCost, checkDaily, claimDaily, dailyState, DAILY, countTap, tapDay, tapWeek, WEEK_GOAL, TAP_GOALS, TAP_DROP_EVERY, noteCombo, alerts, setDemo, applySpeed, devGrant, claimAch,
     AWARDS, ROUND_ODDS, TRADES, pickOdds, maxRarity, addPick, pickCount, draft, rescout, scoutInfo, openBoard, rescoutBoard, chooseBoard, autoDraft, scoutPick, tradePlayers, combinePicks, tradeValue, tradeQuote, tradeIn, pickValue,
     refreshAgents, signAgent, faRescout, faRescoutLeft, lineupIds, bench, canSwap, lineupSwap, group, repairRoster, tradeable, toggleLock, batchTrade,

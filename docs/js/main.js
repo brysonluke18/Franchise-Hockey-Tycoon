@@ -62,6 +62,8 @@
   function startClock() { if (clock) clearInterval(clock); lastTick = Date.now(); clock = setInterval(step, 250); }
   function step() {
     const st = ST.get(); if (!st) return;
+    // hidden: everything waits for the away catch-up on return (browsers run background timers unevenly)
+    if (document.hidden) return;
     const now = Date.now();
     ST.tickPassive(Math.min(5, (now - lastTick) / 1000));
     lastTick = now;
@@ -195,7 +197,7 @@
     if ((x = el('[data-fa]'))) { if (ST.signAgent(+x.dataset.fa)) UI.render(); return; }
     if ((x = el('[data-salvall]'))) { ST.salvageAll(x.dataset.salvall); UI.render(); return; }
     if ((x = el('[data-tradeup]'))) { if (ST.tradeUpGear(x.dataset.tradeup)) UI.render(); return; }
-    if ((x = el('[data-buyboost]'))) { if (ST.buyBoost(x.dataset.buyboost)) UI.render(); return; }
+    if ((x = el('[data-freeboost]'))) { if (ST.freeBoost(x.dataset.freeboost)) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-boost]'))) { if (ST.activateBoost(x.dataset.boost)) UI.render(); return; }
     if ((x = el('[data-claim]'))) { ST.claimAch(+x.dataset.claim); UI.render(); return; }
     if ((x = el('[data-style]'))) { ST.setStyle(x.dataset.style); UI.coachSheet(); return; }
@@ -268,7 +270,9 @@
           UI.kitDraft = null; ST.save(); UI.closeModal(); UI.render(); return;
         }
         case 'reroll': ST.rerollPick(); UI.pendingSheet(); return;
-        case 'iap': if (!st.doubler) { st.doubler = true; ST.toast('Puck doubler active — 2× income forever', 'promo'); ST.save(); UI.render(); } return;
+        case 'supporter':
+          if (!x.dataset.sure) { x.dataset.sure = '1'; x.textContent = 'Tap again: $0.99 (demo)'; return; }
+          st.supporter = true; ST.save(); UI.render(); UI.header(); return;
         case 'wipe':
           if (x.dataset.sure) { ST.wipe(); location.reload(); }
           else { x.dataset.sure = '1'; x.textContent = 'Tap again to delete everything'; x.classList.add('danger'); }
@@ -290,7 +294,7 @@
     if ((x = el('[data-buyshard]'))) { if (ST.buyShards(x.dataset.buyshard)) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-bringback]'))) {
       if (x.dataset.sure) { const sc = $('#sheet').scrollTop; if (ST.bringBack(x.dataset.bringback)) { UI.historySheet(); $('#sheet').scrollTop = sc; UI.render(); } }
-      else { x.dataset.sure = '1'; x.textContent = 'Tap to confirm $0.99 (demo)'; }
+      else { if ((st.legendTokens || 0) < 1) { x.textContent = 'Needs a Legend token'; return; } x.dataset.sure = '1'; x.textContent = 'Tap again to use 1 Legend token'; }
       return;
     }
     if ((x = el('[data-holdbuy]'))) {
@@ -314,6 +318,8 @@
     if ((x = el('[data-equip]'))) { ST.equip(x.dataset.pid, x.dataset.equip); UI.playerSheet(x.dataset.pid); UI.render(); return; }
     if ((x = el('[data-unequip]'))) { ST.unequip(x.dataset.pid, x.dataset.unequip); UI.playerSheet(x.dataset.pid); UI.render(); return; }
     if ((x = el('[data-salv]'))) { ST.salvage(x.dataset.salv); UI.gearPicker(x.dataset.pid, x.dataset.slot); return; }
+    if ((x = el('[data-alum]'))) { UI.alumniSheet(x.dataset.alum); return; }
+    if ((x = el('[data-swap]'))) { if (ST.swapShards(x.dataset.swap[0], x.dataset.swap[1])) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-retend]'))) { if (ST.rerollTend(x.dataset.retend, +x.dataset.ti)) { UI.playerSheet(x.dataset.retend); UI.header(); } return; }
     if ((x = el('[data-glevel]'))) {
       const g = ST.findGear(x.dataset.glevel);
@@ -373,7 +379,7 @@
     }
     document.addEventListener('visibilitychange', () => {
       if (!ST.get()) return;
-      if (document.hidden) { UI.stopPractice(); ST.save(); }
+      if (document.hidden) { UI.stopPractice(); ST.get().lastSeen = Date.now(); ST.save(); }
       else { live = null; lastTick = Date.now(); away(ST.catchUp()); const dr = ST.checkDaily(); UI.render(); if (dr && !awayShown) setTimeout(() => { if (!UI.modalOpen()) UI.dailySheet(); }, 1200); }
     });
     if (ST.load()) { const r = ST.catchUp(); enterApp(); away(r); }
