@@ -52,7 +52,7 @@
   const LEGACY_UP = [
     { k: 'income', n: 'Deep Pockets', d: 'All puck income +4% per level', max: 10, base: 5 },
     { k: 'train', n: 'Training Staff', d: 'Player upgrades 3% cheaper per level', max: 8, base: 5 },
-    { k: 'scout', n: 'Scouting Network', d: 'Your scouts see one level further on draft boards', max: 5, base: 8 },
+    { k: 'scout', n: 'Scouting Network', d: 'Your scouts start three Scouting Dept levels ahead on draft boards', max: 5, base: 8 },
     { k: 'away', n: 'Road Trips', d: 'Away earnings last 1 hour longer per level', max: 4, base: 6 },
     { k: 'picks', n: 'Draft Head Start', d: 'One more 1st-round pick at the start of every new franchise', max: 3, base: 10 }
   ];
@@ -61,19 +61,32 @@
   // ---------------------------------------------------------------- mythicals
   // A Mythical pick (Franchise store) brings one random Mythical you don't have yet, as a Legendary about 8 above your
   // lineup. The collection never resets; owned Mythicals carry over to every new franchise.
-  function mythCost() { return 25 + 15 * Object.keys(st.myths || {}).length; }
-  function mythLeft() { return D.MYTHICALS.filter(m => !(st.myths && st.myths[m.k])); }
+  // Goldenboy is never in the pick pool: he unlocks at 1,000,000 taps and every attribute stays at 99.
+  const pickable = m => !m.unlock;
+  function mythCost() { return 25 + 15 * D.MYTHICALS.filter(m => pickable(m) && st.myths && st.myths[m.k]).length; }
+  function mythLeft() { return D.MYTHICALS.filter(m => pickable(m) && !(st.myths && st.myths[m.k])); }
+  function makeMyth(def, how) {
+    const ls = lineupIds().map(byId).filter(Boolean);
+    const avg = ls.reduce((s, q) => s + M.trainedOverall(q), 0) / Math.max(1, ls.length);
+    const p = M.makePlayer(def.pos, 'legendary', Math.round(avg + 8), def.nat, { type: def.type, avoid: nameSet() });
+    Object.assign(p, { name: def.n, ht: def.ht, wt: def.wt, tend: def.tend.slice(), tendV: 2, look: {}, myth: def.k });
+    M.maxGolden(p);
+    p.num = freeNumber(); p.how = how; p.acq = st.season;
+    p.frBase = { g: 0, p: 0, so: 0 };
+    st.team.roster.push(p); st.myths = st.myths || {}; st.myths[def.k] = 1;
+    return p;
+  }
   function buyMythPick() {
     const left = mythLeft(), c = mythCost(); if (!left.length || legacyPucks() < c) return null;
     st.legacy.pucks -= c;
-    const def = M.pick(left), ls = lineupIds().map(byId).filter(Boolean);
-    const avg = ls.reduce((s, q) => s + M.trainedOverall(q), 0) / Math.max(1, ls.length);
-    const p = M.makePlayer(def.pos, 'legendary', Math.round(avg + 8), def.nat, { type: def.type, avoid: nameSet() });
-    Object.assign(p, { name: def.n, ht: def.ht, wt: def.wt, tend: def.tend.slice(), tendV: 2, look: Object.assign({}, def.look), myth: def.k });
-    p.num = freeNumber(); p.how = 'Mythical · from ' + def.from; p.acq = st.season;
-    p.frBase = { g: 0, p: 0, so: 0 };
-    st.team.roster.push(p); st.myths = st.myths || {}; st.myths[def.k] = 1;
+    const def = M.pick(left), p = makeMyth(def, 'Mythical · from ' + def.from);
     toast('A Mythical joins your bench: ' + def.n + '!', 'gold');
+    save(); emit('roster'); return p;
+  }
+  function checkGoldenboy() {
+    if ((st.tapsAll || 0) < D.MYTH_TAPS || (st.myths && st.myths.goldenboy)) return null;
+    const p = makeMyth(D.MYTHICALS.find(m => m.k === 'goldenboy'), 'Mythical · unlocked with 1,000,000 taps');
+    toast('1,000,000 taps! Goldenboy joins your bench!', 'gold');
     save(); emit('roster'); return p;
   }
   function fpPreview() {
@@ -571,7 +584,7 @@
     st.life = st.life || {};
     if (new Set(st.team.roster.map(p => p.nat)).size >= 20) st.life.worldTitle = 1;
     const dressed = lineupIds().map(byId).filter(Boolean);
-    if (dressed.length && dressed.every(p => p.nat === dressed[0].nat)) st.life.homeTitle = 1;
+    { const real = dressed.filter(p => !p.myth); if (dressed.length && real.every(p => p.nat === (real[0] || {}).nat)) st.life.homeTitle = 1; }   // Mythicals count as every country
     if (st.div === 1) st.eliteTitles = (st.eliteTitles || 0) + 1;
     toast('🏆 ' + st.team.name + ' win the ' + div().n + ' championship!', 'cup');
     championshipRewards();
@@ -1122,44 +1135,56 @@
   }
   // one ad-funded second look per pick: the first player leaves, a fresh one is drafted at the same odds
   // ---------------------------------------------------------------- draft boards
-  // A pick opens a board of five prospects; you choose one. Country and position are always known; better
-  // scouting (the Scouting Dept) reveals type, then rarity, then an Overall range that narrows to the exact number.
+  // A pick opens a board of prospects (2 at first, up to 6 with better scouting); you choose one. Country and position
+  // are always known; better scouting (the Scouting Dept) reveals type, then rarity, then an Overall range that shrinks
+  // to the exact number. Each prospect's range has its own width (some reads are surer than others), and the true
+  // Overall sits anywhere inside it, not always in the middle.
+  const SCOUT_HALF = [8, 7, 6, 5, 4, 3.5, 3, 2.5, 2, 1.5, 1];   // base half-width from Lv 5 to Lv 15; exact from Lv 16
   function scoutInfo() {
     const L = facLvl('scout') + 3 * legacyLvl('scout');
-    return { lvl: L, type: L >= 1, rarity: L >= 3, range: L >= 11 ? 0 : L >= 8 ? 4 : L >= 5 ? 8 : null };
+    return { lvl: L, type: L >= 1, rarity: L >= 3, range: L < 5 ? null : L - 5 < SCOUT_HALF.length ? SCOUT_HALF[L - 5] : 0 };
+  }
+  function boardSize() { return Math.min(6, 2 + Math.floor((scoutInfo().lvl + 1) / 3)); }   // Lv 0: 2, Lv 2: 3, Lv 5: 4, Lv 8: 5, Lv 11: 6
+  // the Overall range the scouts show for a prospect: null (unknown), or [lo, hi] (lo === hi when exact)
+  function scoutRange(p) {
+    const si = scoutInfo(); if (si.range == null) return null;
+    const o = M.overall(p); if (!si.range) return [o, o];
+    const W = Math.max(1, Math.round(2 * si.range * (p.sf || 1))), lo = Math.max(1, o - Math.round(W * (p.off != null ? p.off : 0.5)));
+    return [lo, lo + W];
   }
   function prospect(round, used) {
     const odds = pickOdds(round), ri = M.weightedIndex(odds);
     const pos = M.rand() < 0.4 ? needPos() : M.pick(['LW', 'C', 'RW', 'LW', 'C', 'RW', 'D', 'D', 'D', 'G']);
     const p = M.makePlayer(pos, D.RARITY[ri].k, draftTarget(ri, round), null, { avoid: used });
-    p.est = M.overall(p) + M.ri(-3, 3);   // the scouts' read, centre of the shown range
+    p.sf = M.pick([0.35, 0.55, 0.75, 1, 1, 1.25, 1.5]);   // how sure the scouts are about him: narrow to wide
+    p.off = M.rand();                                          // where his real Overall sits in the range
     return p;
   }
   function openBoard(round) {
     if (st.board) return st.board;
     if (!st.picks || !st.picks[round]) return null;
     st.picks[round]--;
-    const used = nameSet(), list = [];
-    for (let i = 0; i < 5; i++) list.push(prospect(round, used));
+    const used = nameSet(), list = [], n = boardSize();
+    for (let i = 0; i < n; i++) list.push(prospect(round, used));
     st.board = { round, list, rescouted: false };
     save(); emit('roster'); return st.board;
   }
   function rescoutBoard() {
     const b = st.board; if (!b || b.rescouted) return null;
-    const used = nameSet(); b.list = []; for (let i = 0; i < 5; i++) b.list.push(prospect(b.round, used));
+    const used = nameSet(), n = boardSize(); b.list = []; for (let i = 0; i < n; i++) b.list.push(prospect(b.round, used));
     b.rescouted = true; save(); return b;
   }
-  // the pick the scouts would make with what they can see: exact or estimated Overall, else rarity, else the team's need
+  // the pick the scouts would make with what they can see: middle of the Overall range, else rarity, else the team's need
   function scoutPick(b) {
     const si = scoutInfo(), need = needPos();
-    const score = p => si.range != null ? p.est : si.rarity ? D.RIDX[p.rarity] * 10 + (p.pos === need ? 1 : 0) : (p.pos === need ? 1 : 0) + M.rand() * 0.5;
+    const score = p => { const r = scoutRange(p); return r ? (r[0] + r[1]) / 2 : si.rarity ? D.RIDX[p.rarity] * 10 + (p.pos === need ? 1 : 0) : (p.pos === need ? 1 : 0) + M.rand() * 0.5; };
     let best = 0; b.list.forEach((p, i) => { if (score(p) > score(b.list[best])) best = i; });
     return best;
   }
   function chooseBoard(i) {
     const b = st.board; if (!b || !b.list[i]) return null;
     const p = b.list[i], round = b.round, odds = pickOdds(round);
-    delete p.est;
+    delete p.est; delete p.sf; delete p.off;
     p.num = freeNumber(); p.how = 'Drafted · ' + ord(round) + ' round, season ' + st.season; p.acq = st.season;
     st.team.roster.push(p); st.board = null;
     // luck is judged on Overall against 200 possible picks from this round
@@ -1459,6 +1484,7 @@
       const f = target / Math.max(1, M.trainedOverall(p));
       Object.keys(p.a).forEach(k => { p.a[k] = Math.max(1, Math.min(M.attrCap(p, k), Math.round(p.a[k] * f))); });
     }
+    M.maxGolden(p);
     p.how = how; p.acq = null;
   }
   // franchise history: bring a retired player back ($0.99 in the demo) as a Legacy player, onto the bench
@@ -1532,15 +1558,16 @@
   // Each claim lets you pick one reward: a Hall of Fame gear piece or a trait.
   const FACH = [
     { k: 'franchises', n: 'Franchise Builder', d: 'Start a new franchise (pays every time)', repeat: true },
-    { k: 'points', n: 'Franchise Icon', d: 'One player reaches career points', tiers: [2500, 5000, 10000] },
-    { k: 'games', n: 'Iron Man', d: 'One player reaches career games played', tiers: [1000, 2000, 4000] },
-    { k: 'combo', n: 'Golden Touch', d: 'Reach a tap combo', tiers: [10000, 25000] },
-    { k: 'taps', n: 'Iron Fingers', d: 'Total taps, every franchise', tiers: [250000, 1000000, 5000000] },
-    { k: 'twins', n: 'Winning Culture', d: 'Team wins, every franchise', tiers: [1000, 2500, 5000] },
-    { k: 'euro', n: 'European Star', d: 'A European player reaches career points', tiers: [2500] },
+    // tiers aim for about 1 franchise, then about 3, then about 6-8 (a franchise is roughly 1,100 games)
+    { k: 'points', n: 'Franchise Icon', d: 'One player reaches career points', tiers: [1000, 3000, 7000] },
+    { k: 'games', n: 'Iron Man', d: 'One player reaches career games played', tiers: [800, 2000, 4500] },
+    { k: 'combo', n: 'Golden Touch', d: 'Reach a tap combo', tiers: [1000, 2500, 5000] },
+    { k: 'taps', n: 'Iron Fingers', d: 'Total taps, every franchise', tiers: [100000, 400000, 1000000, 3000000] },
+    { k: 'twins', n: 'Winning Culture', d: 'Team wins, every franchise', tiers: [500, 1500, 4000] },
+    { k: 'euro', n: 'European Star', d: 'A European player reaches career points', tiers: [1200] },
     { k: 'world', n: 'United Nations', d: 'Win a title with players from 20 countries on the roster', tiers: [1] },
     { k: 'home', n: 'Homegrown', d: 'Win a title with every dressed player from one country', tiers: [1] },
-    { k: 'line', n: 'Lifers', d: 'A line plays games together', tiers: [2000] },
+    { k: 'line', n: 'Lifers', d: 'A line plays games together', tiers: [1200] },
     { k: 'gg', n: 'Goalie Goal', d: 'One of your goalies scores a goal', tiers: [1] }
   ];
   const EURO = ['SE', 'RU', 'FI', 'CZ', 'CH', 'SK', 'DE', 'DK', 'LV', 'AT', 'NO', 'SI', 'FR', 'BY', 'UA', 'LT', 'PL', 'IT', 'GB', 'NL', 'HR', 'EE', 'HU', 'RO', 'RS', 'IS', 'ES', 'BE', 'IE'];
@@ -1646,6 +1673,7 @@
     st.tapsAll = (st.tapsAll || 0) + 1;
     // every 10,000 taps earns a Legend token, so nothing is locked behind a purchase
     if (st.tapsAll % 10000 === 0) { st.legendTokens = (st.legendTokens || 0) + 1; toast(fmt(st.tapsAll) + " taps! +1 Legend token", "gold"); }
+    if (st.tapsAll === D.MYTH_TAPS) checkGoldenboy();
     const w = tapWeek(); w.n++;
     if (!w.done && w.n >= WEEK_GOAL) {
       w.done = true; addPick(2); st.legendTokens = (st.legendTokens || 0) + 1;
@@ -1796,7 +1824,7 @@
       st.team.roster.forEach(M.migratePlayer);
       (st.fa || []).forEach(a => M.migratePlayer(a.p));
       // retired Mythicals become a new one at the same position; every Mythical takes its current signature look and tendencies
-      const MYTH_SWAP = { moose: 'yeti', gus: 'santa', ghost: 'grandma', ranger: 'nessie' };
+      const MYTH_SWAP = { moose: 'yeti', gus: 'santa', ghost: 'grandma', ranger: 'nessie', leviathan: 'wizard' };
       if (st.myths) Object.keys(MYTH_SWAP).forEach(k => { if (st.myths[k]) { delete st.myths[k]; st.myths[MYTH_SWAP[k]] = 1; } });
       st.team.roster.forEach(p => {
         if (!p.myth) return;
@@ -1804,6 +1832,7 @@
         const def = D.MYTHICALS.find(m => m.k === p.myth); if (!def) return;
         Object.assign(p, { name: def.n, nat: def.nat, ht: def.ht, wt: def.wt, type: def.type, tend: def.tend.slice(), tendV: 2, look: {} });
         if (/^Mythical · from /.test(p.how || '')) p.how = 'Mythical · from ' + def.from;
+        M.maxGolden(p);
       });
       st.gear.forEach(g => { if (g.kind === 'goalie' && !D.GEAR_SLOTS.goalie.some(s => s.k === g.slot)) g.slot = 'glove'; });
       const lv = g => { if (g && g.level) { g.p += g.level; g.level = 0; } if (g && !st.gearV2) { g.p = Math.max(1, Math.round(g.p * 0.47)); g.s = Math.round((g.s || 0) * 0.4); } };
@@ -1825,6 +1854,7 @@
       // the league went from 8 divisions to 15: old division d becomes 2d - 1 (Rec League stays the bottom, Elite the top)
       if (!st.div15) { st.div = 2 * st.div - 1; st.div15 = true; (st.history || []).forEach(h => { if (h.div && !h.d15) { h.div = 2 * h.div - 1; h.d15 = true; } }); }
       if (st.demo && !st.dev) st.demo = false;
+      checkGoldenboy();
       const fixed = repairRoster();
       if (fixed) setTimeout(() => toast('Fixed ' + fixed + ' lineup slot' + (fixed > 1 ? 's' : '') + ' that held the wrong player', 'promo'), 600);
       applySpeed();
@@ -1889,11 +1919,11 @@
     autoTrain,
     spendUpgrade, promote, promoCost, canPromote, promoCap, levelGear, gearLevelCost, TUNE_MAX, canRerollTend, tendRerollCost, rerollTend, equip, unequip, salvage, salvageAll, tradeUpGear, autoEquip, setXF,
     swapShards,
-    LEGACY_UP, legacyLvl, legacyCost, legacyPucks, buyLegacy, fpPreview, mythCost, mythLeft, buyMythPick,
+    LEGACY_UP, legacyLvl, legacyCost, legacyPucks, buyLegacy, fpPreview, mythCost, mythLeft, buyMythPick, checkGoldenboy,
     upgradeCoach, coachCost, setStyle, offlineCap, offlineHours, addPucks, breakCost, canBreak, breakthrough, buyLegend, buyTokens, LEGEND_COST, BREAK_MAX, shardPrice, buyShards,
     teamOvr, clickValue, passiveRate, tickPassive, activeBoosts, buyBoost, activateBoost, boostCost, freeBoost, freeBoostLeft,
     fuseGroups, fuse, fuseCost, checkDaily, claimDaily, dailyState, DAILY, countTap, tapDay, tapWeek, WEEK_GOAL, TAP_GOALS, TAP_DROP_EVERY, noteCombo, alerts, setDemo, applySpeed, devGrant, claimAch,
-    AWARDS, ROUND_ODDS, TRADES, pickOdds, maxRarity, addPick, pickCount, draft, rescout, scoutInfo, openBoard, rescoutBoard, chooseBoard, autoDraft, scoutPick, tradePlayers, combinePicks, tradeValue, tradeQuote, tradeIn, pickValue,
+    AWARDS, ROUND_ODDS, TRADES, pickOdds, maxRarity, addPick, pickCount, draft, rescout, scoutInfo, scoutRange, boardSize, openBoard, rescoutBoard, chooseBoard, autoDraft, scoutPick, tradePlayers, combinePicks, tradeValue, tradeQuote, tradeIn, pickValue,
     refreshAgents, signAgent, faRescout, faRescoutLeft, lineupIds, bench, canSwap, lineupSwap, group, repairRoster, tradeable, toggleLock, batchTrade,
     facLvl, facVal, facMax, facCost, buildFac, canPrestige, prestige, keepLimit, FACH, fachValue, fachNeed, offerFach, takeFach, setAutoScrap, setAutoUp,
     SLOTS, curSlot, slotInfo, useSlot, deleteSlot, bringBack,

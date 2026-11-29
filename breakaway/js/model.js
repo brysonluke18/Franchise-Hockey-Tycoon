@@ -98,7 +98,10 @@
     let s = 0; for (const a in w) s += w[a] * Math.min(99, Math.round(LEG_BASE * capShape(t, a) * sc));
     return (legCache[k] = 99 / s);
   }
+  // Goldenboy (the 1,000,000-tap Mythical): every attribute is 99, always
+  function maxGolden(p) { if (p && p.myth === 'goldenboy') Object.keys(p.a).forEach(k => { p.a[k] = 99; }); }
   function attrCap(p, key) {
+    if (p.myth === 'goldenboy') return 99;
     const cap = capOf(p), b = p.capB || 0;
     if (p.pos === 'G') return p.rarity === 'legendary' ? 99 : Math.min(99, Math.round(b ? cap + Math.min(1, b / BREAK_FULL) * (99 - cap) : cap));
     const LB = legBase(p);
@@ -272,8 +275,10 @@
     }
     // chemistry tendencies (Leader, and Mythicals like Jolly or Grandma hugs): the best one on the unit counts
     if (ps.length > 1) { let best = null; ps.forEach(p => (p.tend || []).forEach(k => { const t = D.TENDENCIES[k]; if (t && t.fx && t.fx.chem && (!best || t.fx.chem > best.fx.chem)) best = t; })); if (best) parts.push({ t: best.n.toLowerCase(), v: best.fx.chem }); }
-    const natSame = nats.length - new Set(nats).size;
-    if (ps.length > 1 && natSame && natSame === nats.length - 1) parts.push({ t: 'all ' + nationOf(ps[0]).n, v: 0.05 });
+    // Mythicals count as every country: they match anyone on their line or pair
+    const real = ps.filter(p => !p.myth), rn = new Set(real.map(p => p.nat)).size, wild = ps.length - real.length;
+    const natSame = real.length - rn + (wild && ps.length > 1 ? 1 : 0);
+    if (ps.length > 1 && rn <= 1) parts.push({ t: rn ? 'all ' + nationOf(real[0]).n : 'all Mythical', v: 0.05 });
     else if (natSame) parts.push({ t: 'shared country', v: 0.015 });
     return parts;
   }
@@ -323,6 +328,6 @@
     rollType, typeOf, makePlayer, migratePlayer, heightText, blankLine, attrCap,
     eff, effAll, overall, trainedOverall, permOverall, isGold, rarityOf, capOf, upgradeCost, xfSlots, hasXF, setBoostHook,
     chemMult, chemStars, pairKey, gamesChem, fitChem, unitChem, chemInfo, avgGames, CHEM_FADE,
-    makeRoster, defaultLineup, rollTend, tfx, rerollTendOne
+    makeRoster, defaultLineup, rollTend, tfx, rerollTendOne, maxGolden
   };
 })(window.BK = window.BK || {});

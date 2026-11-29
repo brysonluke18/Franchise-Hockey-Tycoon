@@ -451,8 +451,8 @@
       'Each player has three tendencies, good (green) or bad (red), such as Shoots first or Hothead. Legendary and Hall of Fame players can reroll a tendency for shards.',
       'Traits are superstar powers from franchise achievements. Legendary players wear one, Hall of Famers two. They carry over to every new franchise.']],
     ['Draft picks and scouting', [
-      'Each pick opens a board of five prospects; you choose one. Earlier rounds are better.',
-      'You always see position and country. The Scouting Dept (Office) reveals more: type, then rarity, then an Overall range, then the exact Overall.',
+      'Each pick opens a board of prospects; you choose one. Earlier rounds are better. You start with two to choose from; a better Scouting Dept adds more, up to six.',
+      'You always see position and country. The Scouting Dept (Office) reveals more: type, then rarity, then an Overall range. Some ranges are wide and some narrow, and they all shrink as your scouts improve until you see the exact Overall.',
       'Auto-draft lets your scouts choose for you.']],
     ['Free agents', [
       'Three free agents at a time, scouted for your team’s needs (a thin position, a chemistry fix, your country core).',
@@ -476,8 +476,9 @@
       'Everyone else retires to Franchise history, where you can bring one back for a Legend token.',
       'Franchise pucks are paid when you start a new franchise, based on how the one you finished went: titles, Elite titles (each repeat Elite title pays more) and franchise achievements. Spend them in the Franchise store on the Trophies tab for permanent upgrades and Mythical picks.']],
     ['Mythicals', [
-      'Ten one-of-a-kind players (Sasquatch, Santa, Grandma Rose and more). A Mythical pick in the Franchise store brings one you don’t have yet, at random. Each pick costs more than the last.',
-      'Mythicals arrive a little above your lineup with every cap at the top, so they never need promotions. Each has three signature tendencies that can’t be rerolled.',
+      'One-of-a-kind players (Sasquatch, Santa, Grandma Rose, Krampus and more). A Mythical pick in the Franchise store brings one you don’t have yet, at random. Each pick costs more than the last.',
+      'Mythicals arrive a little above your lineup with every cap at the top, so they never need promotions. Each has three signature tendencies that can’t be rerolled, and they count as every country for chemistry.',
+      'One Mythical can’t be picked: Goldenboy joins your team when you reach 1,000,000 taps in total. Every one of his attributes is 99.',
       'They never retire, can’t be traded and come back with you to every new franchise. The Collection shows the ones you’re still missing as silhouettes.']],
     ['Save files', [
       'You have three save slots (Saves on the Team page). Saves live on this device.']]
@@ -623,8 +624,9 @@
   function franchiseStoreHTML(st) {
     const fp = ST.legacyPucks();
     let h = sh(ic('star', 18) + ' Franchise store', '<span class="sec-note">' + fp + ' Franchise pucks</span>');
-    const left = ST.mythLeft().length, mc = ST.mythCost(), owned = D.MYTHICALS.length - left;
-    h += '<section class="panel tradein myth-pick"><div><b>Mythical draft pick</b><i>' + (left ? 'One random Mythical you don’t have yet joins your bench. They never retire and carry over to every franchise.' : 'You have every Mythical!') + ' (' + owned + ' / ' + D.MYTHICALS.length + ' collected)</i></div>' +
+    const left = ST.mythLeft().length, mc = ST.mythCost(), owned = Object.keys(st.myths || {}).length;
+    const gb = (st.myths || {}).goldenboy ? 'Goldenboy is yours.' : 'Goldenboy joins at 1,000,000 taps (' + fmt(Math.max(0, D.MYTH_TAPS - (st.tapsAll || 0))) + ' to go).';
+    h += '<section class="panel tradein myth-pick"><div><b>Mythical draft pick</b><i>' + (left ? 'One random Mythical you don’t have yet joins your bench. They never retire and carry over to every franchise.' : 'You have every Mythical you can pick!') + ' (' + owned + ' / ' + D.MYTHICALS.length + ' collected) ' + gb + '</i></div>' +
       '<span class="myth-b">' + (left ? '<button class="btn sm gold" data-mythpick="1"' + (fp < mc ? ' disabled' : '') + '>' + mc + ' FP</button>' : '') + '<button class="btn sm" data-act="myths">Collection</button></span></section>';
     h += '<section class="panel flush facs">' + ST.LEGACY_UP.map(u => { const lv = ST.legacyLvl(u.k), c = ST.legacyCost(u.k), top = lv >= u.max;
       return '<div class="fac"><span class="fac-ic">' + ic('star', 20) + '</span><span class="fac-t"><b>' + u.n + ' <em>Lv ' + lv + ' / ' + u.max + '</em></b><i>' + u.d + '</i>' +
@@ -644,7 +646,7 @@
       const got = own[m.k], show = got || MYTH_REVEAL, fake = { id: 'myth-' + m.k, myth: m.k, pos: m.pos, nat: m.nat, look: {}, type: m.type };
       return '<' + (show ? 'button data-mythview="' + m.k + '"' : 'div') + ' class="myth' + (show ? ' got' : '') + (got ? '' : ' missing') + '"><span class="myth-face">' + A.portrait(fake, st.team, 72, show ? D.MYTH_COLOR : '#222') + '</span>' +
         '<b>' + (show ? esc(m.n) : '???') + '</b><i>' + (show ? m.pos + ' · ' + flag(m.nat, 12) + ' ' + esc(m.from) : 'Not found yet') + '</i>' + (show ? '<em>' + esc(m.d) + '</em>' : '') +
-        (show && !got ? '<i class="myth-nf">Not collected yet</i>' : '') + '</' + (show ? 'button' : 'div') + '>';
+        (show && !got ? '<i class="myth-nf">' + (m.unlock ? 'Unlocks at 1,000,000 taps' : 'Not collected yet') + '</i>' : '') + '</' + (show ? 'button' : 'div') + '>';
     }).join('') + '</div>';
     openModal(h);
   }
@@ -660,7 +662,7 @@
     h += '<div class="tbonus myth-note">' + ic('star', 16) + '<span>' + esc(m.d) + '</span></div>';
     h += '<div class="tends">' + m.tend.map(t => D.TENDENCIES[t]).filter(Boolean).map(t => '<span class="tend up"><b>+</b>' + esc(t.n) + '<i>' + esc(t.d) + '</i></span>').join('') + '</div>' +
       '<div class="tend-lock myth-sig">' + ic('star', 12) + ' Signature tendencies: one of a kind, and they never change.</div>';
-    h += '<div class="note">Not collected yet. Mythical picks are in the Franchise store on the Trophies tab.</div><button class="btn" data-act="myths" style="margin-top:10px">Back to the collection</button>';
+    h += '<div class="note">' + (m.unlock ? 'Not unlocked yet: he joins your team at 1,000,000 taps in total (' + fmt(Math.max(0, D.MYTH_TAPS - (st.tapsAll || 0))) + ' to go).' : 'Not collected yet. Mythical picks are in the Franchise store on the Trophies tab.') + '</div><button class="btn" data-act="myths" style="margin-top:10px">Back to the collection</button>';
     openModal(h);
   }
   function renderTrophies() {
@@ -792,7 +794,7 @@
     const tb = Object.keys(p.tb || {}).filter(k => p.tb[k]);
     if (tb.length) h += '<div class="tbonus">' + ic('trophy', 16) + '<span><b>Trophy stats</b> (up to 5 wins per award count)<br>' + Object.keys(p.tbc || {}).filter(k => p.tbc[k]).map(k => { const aw = ST.AWARDS.find(x => x.k === k), b = D.TROPHY_BONUS[k] || {}; return esc(aw ? aw.n : k) + ' ×' + p.tbc[k] + ': ' + Object.keys(b).filter(a => p.a[a] != null).map(a => '+' + b[a] * p.tbc[k] + ' ' + D.ATTR_LABEL[a]).join(', '); }).join('<br>') + '</span></div>';
 
-    if (p.myth) h += '<div class="sec-h in"><h2>Mythical</h2><span class="sec-note">One of a kind</span></div><div class="tbonus myth-note">' + ic('star', 16) + '<span>' + esc((D.MYTHICALS.find(m => m.k === p.myth) || {}).d || '') + ' Mythicals need no promotions: every cap is already at the top. They never retire, can’t be traded, and come back to every new franchise a little above your roster.</span></div>';
+    if (p.myth) h += '<div class="sec-h in"><h2>Mythical</h2><span class="sec-note">One of a kind</span></div><div class="tbonus myth-note">' + ic('star', 16) + '<span>' + esc((D.MYTHICALS.find(m => m.k === p.myth) || {}).d || '') + ' Mythicals need no promotions: every cap is already at the top' + (p.myth === 'goldenboy' ? ', and every one of his attributes stays at 99' : '') + '. They count as every country for chemistry, never retire, can’t be traded, and come back to every new franchise a little above your roster.</span></div>';
     else h += '<div class="sec-h in"><h2>Rarity</h2><span class="sec-note">Promotion raises caps only</span></div><div class="ladder">' + D.RARITY.map((r, i) =>
       '<span class="lr' + (i < ri ? ' past' : i === ri ? ' cur' : '') + (i > ST.promoCap() ? ' locked' : '') + '" style="--rc:' + r.color + '"><i></i><b>' + r.n + '</b><em>' + (i === 4 && ri < 4 ? 'acquire' : r.cap) + '</em></span>').join('') + '</div>';
     if (p.myth) { /* no rarity ladder for Mythicals */ }
@@ -1091,19 +1093,20 @@
         '<em class="' + (hot ? 'hot' : '') + '">' + (r.topPct >= 50 ? 'Bottom ' + Math.max(1, Math.round(100 - r.topPct)) + '%' : 'Top ' + r.topPct + '%') + ' for the round</em></span>' +
         '<span class="dc-o"><span class="rpill" style="--rc:' + rc + '">' + rname(p) + '</span>' + ovr(p) + '</span></button>';
     }).join('') + '</div>';
-    h += '<div class="note">Auto-draft lets your scouts choose from each board of five using what they can see. Draft one at a time to choose yourself.</div>' +
+    h += '<div class="note">Auto-draft lets your scouts choose from each board using what they can see. Draft one at a time to choose yourself.</div>' +
       '<button class="btn primary" data-act="tobench">See the bench</button>';
     openModal(h);
   }
-  // draft board: five prospects, see what your scouts can see, take one
+  // draft board: 2 to 6 prospects, see what your scouts can see, take one
   function boardSheet() {
     const st = ST.get(), b = st.board; if (!b) return;
     const si = ST.scoutInfo(), q = '<b class="unk">?</b>';
-    const nextTip = !si.type ? 'Scouting Dept Lv 1 reveals player type.' : !si.rarity ? 'Scouting Dept Lv 3 reveals rarity.' : si.range == null ? 'Scouting Dept Lv 5 shows an Overall range.' : si.range ? 'Scouting Dept Lv ' + (si.range === 8 ? 8 : 11) + ' narrows the range' + (si.range === 4 ? ' to the exact Overall.' : '.') : 'Your scouts see everything.';
-    let h = sheetHead(ST.ord(b.round) + '-round pick', 'Choose one of five. Your scouts (Lv ' + si.lvl + ') can see ' + ['position', 'country'].concat(si.type ? ['type'] : [], si.rarity ? ['rarity'] : [], si.range != null ? [si.range ? 'an Overall range' : 'exact Overall'] : []).join(', ') + '.', 'data-act="close"');
+    const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'], nw = n => NUM[n] || String(n), bn = b.list.length, nextN = ST.boardSize() < 6 ? ' and adds prospects' : '';
+    const nextTip = !si.type ? 'Scouting Dept Lv 1 reveals player type.' : !si.rarity ? 'Scouting Dept Lv 3 reveals rarity.' : si.range == null ? 'Scouting Dept Lv 5 shows an Overall range.' : si.range ? 'Each Scouting Dept level shrinks the Overall ranges' + nextN + '.' : 'Your scouts see everything.';
+    let h = sheetHead(ST.ord(b.round) + '-round pick', 'Choose one of ' + nw(bn) + '. Your scouts (Lv ' + si.lvl + ') can see ' + ['position', 'country'].concat(si.type ? ['type'] : [], si.rarity ? ['rarity'] : [], si.range != null ? [si.range ? 'an Overall range' : 'exact Overall'] : []).join(', ') + '.', 'data-act="close"');
     h += '<div class="board">' + b.list.map((p, i) => {
       const rc = si.rarity ? rcol(p) : '#5d6b7d';
-      const ov = si.range == null ? q : si.range ? '<b>' + Math.max(1, p.est - si.range) + '–' + (p.est + si.range) + '</b>' : '<b>' + M.overall(p) + '</b>';
+      const r = ST.scoutRange(p), ov = !r ? q : r[0] === r[1] ? '<b>' + r[0] + '</b>' : '<b>' + r[0] + '–' + r[1] + '</b>';
       return '<div class="bd-r"><span class="bd-f">' + A.portrait(p, { c1: '#3c4a5e', c2: '#d6dde6', c3: '#111' }, 46, rc) + '</span>' +
         '<span class="bd-t"><b>' + esc(p.name) + '</b><i>' + p.pos + ' · ' + flag(p.nat, 13) + ' ' + esc(natOf(p).n) + '</i>' +
         '<span class="bd-tags">' + (si.type ? '<span class="tpill">' + esc(M.typeOf(p).n) + '</span>' : '<span class="tpill unk">Type ?</span>') +
@@ -1111,8 +1114,8 @@
         '<span class="bd-o">' + ov + '<i>ovr</i></span><button class="btn sm primary" data-board="' + i + '">Draft</button></div>';
     }).join('') + '</div>';
     h += '<div class="note">' + esc(nextTip) + ' Upgrade it on the Office tab.</div>';
-    h += b.rescouted ? '<div class="muted-c">Board rescouted. These five are final.</div>'
-      : '<button class="btn ghost wide" data-act="boardrescout">▶ Watch an ad for a new board of five</button>';
+    h += b.rescouted ? '<div class="muted-c">Board rescouted. These ' + nw(bn) + ' are final.</div>'
+      : '<button class="btn ghost wide" data-act="boardrescout">▶ Watch an ad for a new board</button>';
     openModal(h);
   }
   function draftReveal(res) {
