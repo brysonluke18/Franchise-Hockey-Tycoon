@@ -258,6 +258,7 @@
         case 'saves': UI.savesSheet(); return;
         case 'tradein': UI.tradeInSheet(); return;
         case 'help': UI.helpSheet(); return;
+        case 'myths': UI.mythSheet(); return;
         case 'coachedit': UI.coachEditSheet(); return;
         case 'coachsave': UI.coachSave(); return;
         case 'chemnotes': st.showChem = !st.showChem; ST.save(); UI.render(); return;
@@ -321,6 +322,7 @@
     if ((x = el('[data-equip]'))) { ST.equip(x.dataset.pid, x.dataset.equip); UI.playerSheet(x.dataset.pid); UI.render(); return; }
     if ((x = el('[data-unequip]'))) { ST.unequip(x.dataset.pid, x.dataset.unequip); UI.playerSheet(x.dataset.pid); UI.render(); return; }
     if ((x = el('[data-salv]'))) { ST.salvage(x.dataset.salv); UI.gearPicker(x.dataset.pid, x.dataset.slot); return; }
+    if ((x = el('[data-mythpick]'))) { if (!x.dataset.sure) { x.dataset.sure = '1'; x.textContent = 'Tap again'; return; } const p = ST.buyMythPick(); if (p) { UI.render(); UI.header(); UI.playerSheet(p.id); } return; }
     if ((x = el('[data-legacy]'))) { if (ST.buyLegacy(x.dataset.legacy)) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-alum]'))) { UI.alumniSheet(x.dataset.alum); return; }
     if ((x = el('[data-swap]'))) { if (ST.swapShards(x.dataset.swap[0], x.dataset.swap[1])) { UI.render(); UI.header(); } return; }

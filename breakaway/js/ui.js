@@ -10,8 +10,8 @@
 
   // ------------------------------------------------------------ helpers
   const fmt = n => ST.fmt(n);
-  const rcol = p => M.isGold(p) ? D.GOLD : M.rarityOf(p).color;
-  const rname = p => M.isGold(p) ? 'HoF' : M.rarityOf(p).n;
+  const rcol = p => p.myth ? D.MYTH_COLOR : M.isGold(p) ? D.GOLD : M.rarityOf(p).color;
+  const rname = p => p.myth ? 'Mythical' : M.isGold(p) ? 'HoF' : M.rarityOf(p).n;
   const natOf = p => M.nationOf(p);
   const flag = (code, w) => A.flag(code, w || 16);
   const last = p => { const s = p.name.split(' '); return s.length > 1 ? s.slice(1).join(' ') : p.name; };
@@ -474,7 +474,7 @@
     ['New franchise and Legacy', [
       'After winning the Elite title you can start a new franchise: back to the Rec League with a harder league, more income, a head start and some players carried over as Legacy players.',
       'Everyone else retires to Franchise history, where you can bring one back for a Legend token.',
-      'Legacy pucks are earned by results (playoffs, titles, new franchises, Hall of Fame achievements) and buy permanent upgrades in the Legacy store that never reset.']],
+      'Franchise pucks are paid when you start a new franchise, based on how the one you finished went: titles, Elite titles (each repeat Elite title pays more) and franchise achievements. Spend them in the Franchise store on the Trophies tab for permanent upgrades and Mythical picks.']],
     ['Save files', [
       'You have three save slots (Saves on the Team page). Saves live on this device.']]
   ];
@@ -489,13 +489,6 @@
     const st = ST.get(), bench = ST.bench();
     let h = '<div class="note top">The front office: build up the club, and turn spare players and gear into something useful.</div>';
     const fmax = ST.facMax();
-    // Legacy store: permanent upgrades bought with Legacy pucks earned from results (never reset, never sold)
-    h += sh(ic('trophy', 18) + ' Legacy store', '<span class="sec-note">' + ST.legacyPucks() + ' Legacy pucks</span>');
-    h += '<section class="panel flush facs">' + ST.LEGACY_UP.map(u => { const lv = ST.legacyLvl(u.k), c = ST.legacyCost(u.k), top = lv >= u.max;
-      return '<div class="fac"><span class="fac-ic">' + ic('star', 20) + '</span><span class="fac-t"><b>' + u.n + ' <em>Lv ' + lv + ' / ' + u.max + '</em></b><i>' + u.d + '</i>' +
-        '<span class="fac-bar">' + Array.from({ length: u.max }, (_, i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</span></span>' +
-        '<button class="buy" data-legacy="' + u.k + '"' + (top || ST.legacyPucks() < c ? ' disabled' : '') + '>' + (top ? 'Max' : c + ' LP') + '</button></div>'; }).join('') + '</section>' +
-      '<div class="note">Legacy pucks come from results: +1 for making the playoffs, +2 to +6 per title (Elite pays most), +5 per new franchise, +3 per Hall of Fame achievement. Upgrades are permanent across every franchise.</div>';
     h += sh(ic('office', 18) + ' Facilities', '<span class="sec-note">Max level ' + fmax + ' in Division ' + st.div + '</span>');
     h += '<section class="panel flush facs">' + D.FACILITIES.map(f => {
       const lv = ST.facLvl(f.k), cost = ST.facCost(f.k), top = lv >= fmax;
@@ -622,6 +615,31 @@
   }
 
   // ------------------------------------------------------------ TROPHIES
+  // Franchise store: permanent upgrades and Mythical picks, paid in Franchise pucks earned when a franchise ends
+  function franchiseStoreHTML(st) {
+    const fp = ST.legacyPucks();
+    let h = sh(ic('star', 18) + ' Franchise store', '<span class="sec-note">' + fp + ' Franchise pucks</span>');
+    const left = ST.mythLeft().length, mc = ST.mythCost(), owned = D.MYTHICALS.length - left;
+    h += '<section class="panel tradein myth-pick"><div><b>Mythical draft pick</b><i>' + (left ? 'One random Mythical you don’t have yet joins your bench. They never retire and carry over to every franchise.' : 'You have every Mythical!') + ' (' + owned + ' / ' + D.MYTHICALS.length + ' collected)</i></div>' +
+      '<span class="myth-b">' + (left ? '<button class="btn sm gold" data-mythpick="1"' + (fp < mc ? ' disabled' : '') + '>' + mc + ' FP</button>' : '') + '<button class="btn sm" data-act="myths">Collection</button></span></section>';
+    h += '<section class="panel flush facs">' + ST.LEGACY_UP.map(u => { const lv = ST.legacyLvl(u.k), c = ST.legacyCost(u.k), top = lv >= u.max;
+      return '<div class="fac"><span class="fac-ic">' + ic('star', 20) + '</span><span class="fac-t"><b>' + u.n + ' <em>Lv ' + lv + ' / ' + u.max + '</em></b><i>' + u.d + '</i>' +
+        '<span class="fac-bar">' + Array.from({ length: u.max }, (_, i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</span></span>' +
+        '<button class="buy" data-legacy="' + u.k + '"' + (top || fp < c ? ' disabled' : '') + '>' + (top ? 'Max' : c + ' FP') + '</button></div>'; }).join('') + '</section>' +
+      '<div class="note">Franchise pucks are paid when you start a new franchise: more for titles, and much more for every extra Elite title you win before moving on. Upgrades and Mythicals are permanent.</div>';
+    return h;
+  }
+  // the Mythical collection: owned ones in full, missing ones as a dark silhouette
+  function mythSheet() {
+    const st = ST.get(), own = st.myths || {};
+    let h = sheetHead('Mythicals', Object.keys(own).length + ' of ' + D.MYTHICALS.length + ' collected', 'data-act="close"');
+    h += '<div class="myth-grid">' + D.MYTHICALS.map(m => {
+      const got = own[m.k], fake = { id: 'myth-' + m.k, pos: m.pos, nat: m.nat, look: Object.assign({}, m.look), type: m.type };
+      return '<div class="myth' + (got ? ' got' : '') + '"><span class="myth-face">' + A.portrait(fake, st.team, 72, got ? D.MYTH_COLOR : '#222') + '</span>' +
+        '<b>' + (got ? esc(m.n) : '???') + '</b><i>' + (got ? m.pos + ' · ' + flag(m.nat, 12) + ' ' + esc(m.from) : 'Not found yet') + '</i>' + (got ? '<em>' + esc(m.d) + '</em>' : '') + '</div>';
+    }).join('') + '</div>';
+    openModal(h);
+  }
   function renderTrophies() {
     const st = ST.get();
     let h = '';
@@ -649,6 +667,7 @@
         '<span class="cg-bar"><i style="width:' + (done ? 100 : Math.min(100, 100 * v / need)) + '%"></i></span></span>' +
         (done ? '<span class="fa-done">' + ic('check', 16) + '</span>' : '<button class="buy' + (can ? ' primary' : '') + '" data-fach="' + a.k + '"' + (can ? '' : ' disabled') + '>Claim</button>') + '</div>';
     }).join('') + '</section>';
+    h += franchiseStoreHTML(st);
 
     const won = [];
     st.history.forEach(s => (s.awards || []).forEach(a => { if (a.winner.mine) won.push({ a, s }); }));
@@ -1193,8 +1212,8 @@
   let prestSel = [];
   function prestigeSheet(keep) {
     if (!keep) prestSel = [];
-    const st = ST.get(), list = st.team.roster.slice().sort((a, b) => M.overall(b) - M.overall(a));
-    let h = sheetHead('Franchise ' + ((st.prestige || 0) + 2), 'Pick up to ' + ST.keepLimit() + ' Legacy players. Everyone else retires.', 'data-act="close"');
+    const st = ST.get(), list = st.team.roster.filter(p => !p.myth).sort((a, b) => M.overall(b) - M.overall(a));
+    let h = sheetHead('Franchise ' + ((st.prestige || 0) + 2), 'Pick up to ' + ST.keepLimit() + ' Legacy players. Mythicals always come along. Everyone else retires. You earn ' + ST.fpPreview() + ' Franchise pucks for this franchise.', 'data-act="close"');
     h += '<div class="prest-list">' + list.map(p => {
       const on = prestSel.indexOf(p.id) >= 0;
       return '<button class="tsel-r' + (on ? ' on' : '') + '" data-psel="' + p.id + '">' + A.portrait(p, st.team, 40, rcol(p)) +
@@ -1387,7 +1406,7 @@
   G.UI = {
     render, setTab, header, toast, openModal, closeModal, playerSheet, gearPicker, xfPicker, pendingSheet, historySheet, coachSheet, tuneSheet, savesSheet, popHTML, placePop,
     jerseySVG, crestSVG, KIT_PRESETS, setLook, resetLook, get lookDraft() { return lookDraft; }, pushFeed, stopPractice, startRound, refreshShop, queueCard, maybeSheets, kitSheet, kitPreview, renameSheet,
-    coachEditSheet, coachEdit, coachSave, helpSheet,
+    coachEditSheet, coachEdit, coachSave, helpSheet, mythSheet,
     alumniSheet,
     tradeInSheet, tinToggle, tinAll, tinClear, tinKindSet, tinDo,
     boardSheet,

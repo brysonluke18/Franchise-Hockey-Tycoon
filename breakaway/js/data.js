@@ -18,7 +18,9 @@
     { c: 'RS', n: 'Serbia', w: 1 }, { c: 'IS', n: 'Iceland', w: 1 }, { c: 'ES', n: 'Spain', w: 1 },
     { c: 'BE', n: 'Belgium', w: 1 }, { c: 'IE', n: 'Ireland', w: 1 }, { c: 'CN', n: 'China', w: 1 },
     { c: 'NZ', n: 'New Zealand', w: 1 }, { c: 'BR', n: 'Brazil', w: 1 }, { c: 'MX', n: 'Mexico', w: 1 },
-    { c: 'ZA', n: 'South Africa', w: 1 }, { c: 'IL', n: 'Israel', w: 1 }
+    { c: 'ZA', n: 'South Africa', w: 1 }, { c: 'IL', n: 'Israel', w: 1 },
+    // Mythical-only homes (never rolled for regular players)
+    { c: 'VA', n: 'Vatican City', w: 0 }, { c: 'AN', n: 'Andromeda', w: 0 }
   ];
 
   // Name pools: common, believable names for each country (no famous NHL surnames)
@@ -277,6 +279,21 @@
     glovehand: { n: 'Quick glove', good: true, x: 'ggl', d: 'Lightning-quick glove hand (+.002 SV%)', g: true, fx: { sv: 0.002 } }
   };
 
+  // ---------------------------------------------------------------- mythicals
+  // One-of-a-kind players, only from the Mythical draft pick in the Franchise store. They carry over to every new
+  // franchise automatically. look: portrait overrides (skinHex, hairHex, hair, beard, mask)
+  const MYTHICALS = [
+    { k: 'sasquatch', n: 'Sasquatch', pos: 'D', type: 'dfd', nat: 'US', from: 'Pacific Northwest', ht: 98, wt: 500, tend: ['hitter', 'blocker', 'leader'], look: { skinHex: '#6b4a2b', hairHex: '#3b2414', hair: 'long', beard: 'full' }, d: 'Eight feet of Pacific Northwest legend. Nobody has ever filmed him clearly.' },
+    { k: 'visitor', n: 'The Visitor', pos: 'C', type: 'playmaker', nat: 'AN', from: 'Andromeda', ht: 73, wt: 150, tend: ['speedster', 'scorer', 'clutch'], look: { skinHex: '#7ed957', hairHex: '#7ed957', hair: 'buzz', beard: 'none' }, d: 'Arrived in a flash of light over the arena. Plays the game like he has seen it from above.' },
+    { k: 'pope', n: 'The Pope', pos: 'G', type: 'goalie', nat: 'VA', from: 'Vatican City', ht: 70, wt: 170, tend: ['biggame', 'calm', 'glovehand'], look: { mask: 'white', skinHex: '#f0d2b8' }, d: 'Blesses both posts before every game. Saves you swear were miracles.' },
+    { k: 'groque', n: 'Groque', pos: 'RW', type: 'power', nat: 'CA', from: 'Montreal, Quebec', ht: 76, wt: 260, tend: ['shooter', 'disciplined', 'grinder'], look: { skinHex: '#a7b2bd', hairHex: '#5d6b7d', hair: 'buzz', beard: 'none' }, d: 'A French-Canadian hockey robot. Answers every question with a slapshot.' },
+    { k: 'ranger', n: 'Ranger Bear', pos: 'D', type: 'twd', nat: 'US', from: 'the national forest', ht: 80, wt: 410, tend: ['backcheck', 'leader', 'disciplined'], look: { skinHex: '#8b5a2b', hairHex: '#5a3618', hair: 'curly', beard: 'full' }, d: 'Only you can prevent goals against. Wears the hat in the locker room.' },
+    { k: 'ghost', n: 'The Ghost of ’72', pos: 'LW', type: 'sniper', nat: 'CA', from: 'the old barn', ht: 71, wt: 175, tend: ['clutch', 'scorer', 'speedster'], look: { skinHex: '#dfe8f0', hairHex: '#c9d4de', hair: 'flow', beard: 'mustache' }, d: 'Scored the winner in a game nobody can find a record of. Glows faintly in the playoffs.' },
+    { k: 'moose', n: 'Moose', pos: 'LW', type: 'power', nat: 'CA', from: 'the Canadian backwoods', ht: 79, wt: 330, tend: ['netfront', 'hitter', 'disciplined'], look: { skinHex: '#7a5230', hairHex: '#4a2e18', hair: 'short', beard: 'full' }, d: 'Wandered onto the ice during a practice and never left.' },
+    { k: 'gus', n: 'Old-Timer Gus', pos: 'C', type: 'playmaker', nat: 'CA', from: 'the Tuesday beer league', ht: 69, wt: 215, tend: ['passer', 'scorer', 'lazy'], look: { hairHex: '#b9b9b9', hair: 'short', beard: 'full' }, d: 'Fifty-eight years old. Has not backchecked since 1991. Still has the best hands in the building.' }
+  ];
+  const MYTH_COLOR = '#ff4fd8';
+
   // ---------------------------------------------------------------- boosts
   const BOOSTS = [
     { k: 'sticks', n: 'Hot Sticks', d: '+6 Shooting for every skater', attr: 'shooting', amt: 6, mins: 5, cost: 900 },
@@ -357,7 +374,7 @@
   G.DATA = {
     NATIONS, NAMES, CITY_BY_NAT, CITIES, MASCOTS, EXTRA_CITIES, EXTRA_MASCOTS, RARITY, RIDX, GOLD, FACILITIES, GOALIE_SHARD_MULT, PROMO_CAP,
     SKATER_ATTRS, GOALIE_ATTRS, ATTR_LABEL, OVR_W, TYPES, TYPE_ODDS,
-    GEAR_SLOTS, GEAR_BANDS, XFACTORS, BOOSTS, DIVISIONS, TENDENCIES, CRESTS, PATTERNS,
+    GEAR_SLOTS, GEAR_BANDS, XFACTORS, BOOSTS, DIVISIONS, TENDENCIES, MYTHICALS, MYTH_COLOR, CRESTS, PATTERNS,
     ACHIEVEMENTS, TROPHY_BONUS, TUNING
   };
 })(window.BK = window.BK || {});

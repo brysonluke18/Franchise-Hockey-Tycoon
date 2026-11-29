@@ -203,7 +203,7 @@
 
   function portrait(p, team, size, ring) {
     const s = size || 56, lk = lookOf(p);
-    const skin = SKIN[lk.skin] || SKIN[1], hair = HAIR[lk.hc] || HAIR[1];
+    const skin = lk.skinHex || SKIN[lk.skin] || SKIN[1], hair = lk.hairHex || HAIR[lk.hc] || HAIR[1];   // Mythicals override colours
     const sk2 = shade(skin, 0.84), hairD = shade(hair, 0.75);
     const c1 = team.c1, c2 = team.c2, c3 = team.c3 || '#111';
     const bg = ring || '#3a4a60';
@@ -336,6 +336,8 @@
     ES: '<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>',
     BR: '<rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27 10 15 17.5 3 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4" fill="#002776"/>',
     ZA: '<rect width="30" height="20" fill="#fff"/><rect width="30" height="10" fill="#e03c31"/><rect y="10" width="30" height="10" fill="#001489"/><path d="M0 0l12 10L0 20" fill="#007749" stroke="#fff" stroke-width="2"/><path d="M12 10h18" stroke="#fff" stroke-width="6"/><path d="M12 10h18" stroke="#007749" stroke-width="3.6"/><path d="M0 2.5 9 10 0 17.5z" fill="#000" stroke="#ffb81c" stroke-width="1"/>',
+    VA: '<rect width="30" height="20" fill="#fff"/><rect width="15" height="20" fill="#ffe000"/>',
+    AN: '<rect width="30" height="20" fill="#120a2e"/><circle cx="9" cy="7" r="1" fill="#fff"/><circle cx="21" cy="13" r=".8" fill="#fff"/><circle cx="15" cy="10" r="3" fill="#7ed957"/><ellipse cx="15" cy="10" rx="7" ry="1.4" fill="none" stroke="#7ed957" stroke-width=".8"/>',
     IL: '<rect width="30" height="20" fill="#fff"/><rect y="2" width="30" height="2.5" fill="#0038b8"/><rect y="15.5" width="30" height="2.5" fill="#0038b8"/><path d="M15 6.5l3 5.2h-6zM15 13.5l-3-5.2h6z" fill="none" stroke="#0038b8" stroke-width=".9"/>'
   };
   function flag(code, w) {
