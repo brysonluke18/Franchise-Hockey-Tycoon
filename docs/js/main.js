@@ -223,6 +223,7 @@
         case 'history': UI.historySheet(); return;
         case 'coach': UI.coachSheet(); return;
         case 'editlines': UI.editMode = !UI.editMode; UI.render(); return;
+        case 'autotrain': { const r = ST.autoTrain(); UI.toast(r.n ? 'Auto-train: ' + r.n + ' upgrade' + (r.n > 1 ? 's' : '') + ' for ' + ST.fmt(r.spent) + ' pucks' : 'Nothing affordable to train right now'); UI.render(); UI.header(); return; }
         case 'autoequip': { const n = ST.autoEquip(UI.autoAll); UI.toast(n ? 'Equipped ' + n + ' piece' + (n > 1 ? 's' : '') + ', best gear to best players' : 'Nothing to change: everyone already has their best available gear'); UI.render(); return; }
         case 'swapmode': UI.closeModal(); UI.setTab('team'); UI.editMode = true; UI.selSwap = x.dataset.pid; UI.render(); return;
         case 'nextseason': ST.beginNextSeason(); UI.clearFeed(); UI.render(); return;
@@ -318,6 +319,7 @@
     if ((x = el('[data-equip]'))) { ST.equip(x.dataset.pid, x.dataset.equip); UI.playerSheet(x.dataset.pid); UI.render(); return; }
     if ((x = el('[data-unequip]'))) { ST.unequip(x.dataset.pid, x.dataset.unequip); UI.playerSheet(x.dataset.pid); UI.render(); return; }
     if ((x = el('[data-salv]'))) { ST.salvage(x.dataset.salv); UI.gearPicker(x.dataset.pid, x.dataset.slot); return; }
+    if ((x = el('[data-legacy]'))) { if (ST.buyLegacy(x.dataset.legacy)) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-alum]'))) { UI.alumniSheet(x.dataset.alum); return; }
     if ((x = el('[data-swap]'))) { if (ST.swapShards(x.dataset.swap[0], x.dataset.swap[1])) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-retend]'))) { if (ST.rerollTend(x.dataset.retend, +x.dataset.ti)) { UI.playerSheet(x.dataset.retend); UI.header(); } return; }

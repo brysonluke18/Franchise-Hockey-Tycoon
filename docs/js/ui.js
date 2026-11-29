@@ -60,7 +60,8 @@
 
     h += sh('Lineup', '<span class="sec-btns"><button class="btn sm chemtg' + (st.showChem ? ' primary' : '') + '" data-act="chemnotes">Chem details</button><button class="btn sm' + (editMode ? ' primary' : '') + '" data-act="editlines">' + ic(editMode ? 'check' : 'swap', 15) + (editMode ? ' Done' : ' Edit lines') + '</button></span>');
     h += '<div class="gearbar"><button class="btn sm' + (ST.alerts().gear ? ' alert' : '') + '" data-act="autoequip">' + ic('gear', 15) + ' Auto-equip gear</button>' +
-      '<span class="gb-note">Best gear to your best players, by attributes (not gear)</span></div>' +
+      '<label class="chk"><input type="checkbox" id="autoAll"' + (autoAll ? ' checked' : '') + '><span>' + ic('check', 12) + '</span>Re-fit all gear</label>' +
+      '<button class="btn sm" data-act="autotrain">' + ic('up', 15) + ' Auto-train</button></div>' +
       '<div class="mk-key"><span><i class="mk g">' + ic('gear', 9) + '</i>better gear</span><span><i class="mk t">' + ic('up', 9) + '</i>can train</span><span><i class="mk r">' + ic('star', 9) + '</i>can promote</span></div>';
     if (editMode) {
       const sp = selSwap && by[selSwap];
@@ -271,13 +272,13 @@
       if (ST.canPrestige()) h += '<section class="panel prest"><div class="eyebrow">Franchise ' + ((st.prestige || 0) + 2) + ' available</div><h3>Start a new franchise</h3>' +
         '<p>Back to the Rec League with up to ' + ST.keepLimit() + ' Legacy player' + (ST.keepLimit() > 1 ? 's' : '') + ' and +' + (((st.prestige || 0) + 1) * 10) + '% income for good. Legacy players come back Legendary, starting about 5 Overall above the new roster, and keep their trophies plus +2 to every attribute per franchise they carry. Coach skills, achievements and dailies start over. Hall of Fame gear, traits, chemistry and franchise achievements carry over.</p>' +
         '<div class="fr-deal"><div class="up"><b>You get</b><span>+' + (((st.prestige || 0) + 1) * 10) + '% income for good</span><span>' + ST.keepLimit() + ' Legacy slot' + (ST.keepLimit() > 1 ? 's' : '') + '</span><span>' + Math.min(5, (st.prestige || 0) + 1) + ' 1st-round pick' + (Math.min(5, (st.prestige || 0) + 1) > 1 ? 's' : '') + '</span><span>' + (60 * ((st.prestige || 0) + 1)) + ' shards of each kind</span><span>A Franchise Builder reward</span></div>' +
-        '<div class="down"><b>The league gets tougher</b><span>Every rival +' + Math.round((Math.min(1.35, 1 + 0.05 * ((st.prestige || 0) + 1)) - 1) * 100) + '% and +' + ((st.prestige || 0) + 1) + ' Overall</span><span>You will need a more maxed-out team to climb</span></div></div>' +
+        '<div class="down"><b>The league gets tougher</b><span>Every rival is stronger than last time</span><span>You will need a more maxed-out team to climb</span></div></div>' +
         '<button class="btn gold" data-act="prestige">' + ic('trophy', 16) + ' Choose Legacy players</button></section>';
     }
     if (feed.length) h += sh('Results') + '<div class="feed">' + feed.slice(0, 20).map(f => '<span class="fchip ' + (f.win ? 'w' : 'l') + '"><b>' + (f.win ? 'W' : 'L') + '</b>' + f.gf + '–' + f.ga + (f.ot ? '<i>' + (f.so ? 'SO' : 'OT') + '</i>' : '') + '<em>' + esc(f.oppAbbr) + '</em></span>').join('') + '</div>';
 
     const table = ST.sorted();
-    h += sh('Standings', '<span class="sec-note">Top ' + ST.poTeams() + ' make the playoffs' + (st.div === 1 && st.eliteSeasons ? ' · rivals +' + Math.min(6, 1.5 * st.eliteSeasons) + ' after ' + st.eliteSeasons + ' Elite season' + (st.eliteSeasons > 1 ? 's' : '') : '') + '</span>') +
+    h += sh('Standings', '<span class="sec-note">Top ' + ST.poTeams() + ' make the playoffs</span>') +
       '<section class="panel flush"><div class="scroll-x"><table class="stand"><thead><tr><th>#</th><th>Team</th><th>W</th><th>L</th><th>OT</th><th>PTS</th><th>DIFF</th></tr></thead><tbody>' +
       table.map((t, i) => (i === ST.poTeams() ? '<tr class="cut"><td colspan="7"><span>Playoff line</span></td></tr>' : '') +
         '<tr class="' + (t.id === 'me' ? 'me' : '') + '"><td>' + (i + 1) + '</td><td><span class="tn">' + badgeFor(t, 20) + '<span>' + esc(t.name) + '</span></span></td>' +
@@ -315,7 +316,7 @@
       '<div class="mu-score"><div class="mu-lbl">Series · <em>' + (po.w > po.l ? 'You lead' : po.w < po.l ? 'You trail' : 'Tied') + '</em></div><b>' + po.w + '–' + po.l + '</b><div class="series-dots">' +
       Array.from({ length: d.series }, (_, i) => { const g = po.log[i]; return '<i class="' + (g ? (g.win ? 'w' : 'l') : '') + '"></i>'; }).join('') + '</div></div>' +
       '<div class="mu-side">' + A.teamBadge(opp.name, 44) + '<b>' + esc(opp.abbr) + '</b><i>' + ST.ord(po.oppSeed || 0) + ' seed</i></div></div>' +
-      '<div class="mu-name">vs ' + esc(opp.name) + (po.bump ? ' · playing +' + po.bump + ' harder than in the season' : '') + '</div>';
+      '<div class="mu-name">vs ' + esc(opp.name) + '</div>';
     if (po.results && po.results.length) h += '<div class="mu-other">' + po.results.slice(-3).map(esc).join(' · ') + '</div>';
     const lv = G.CLOCK && G.CLOCK.current();
     if (lv && lv.pre.kind === 'playoff') {
@@ -415,6 +416,13 @@
     const st = ST.get(), bench = ST.bench();
     let h = '<div class="note top">The front office: build up the club, and turn spare players and gear into something useful.</div>';
     const fmax = ST.facMax();
+    // Legacy store: permanent upgrades bought with Legacy pucks earned from results (never reset, never sold)
+    h += sh(ic('trophy', 18) + ' Legacy store', '<span class="sec-note">' + ST.legacyPucks() + ' Legacy pucks</span>');
+    h += '<section class="panel flush facs">' + ST.LEGACY_UP.map(u => { const lv = ST.legacyLvl(u.k), c = ST.legacyCost(u.k), top = lv >= u.max;
+      return '<div class="fac"><span class="fac-ic">' + ic('star', 20) + '</span><span class="fac-t"><b>' + u.n + ' <em>Lv ' + lv + ' / ' + u.max + '</em></b><i>' + u.d + '</i>' +
+        '<span class="fac-bar">' + Array.from({ length: u.max }, (_, i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</span></span>' +
+        '<button class="buy" data-legacy="' + u.k + '"' + (top || ST.legacyPucks() < c ? ' disabled' : '') + '>' + (top ? 'Max' : c + ' LP') + '</button></div>'; }).join('') + '</section>' +
+      '<div class="note">Legacy pucks come from results: +1 for making the playoffs, +2 to +6 per title (Elite pays most), +5 per new franchise, +3 per Hall of Fame achievement. Upgrades are permanent across every franchise.</div>';
     h += sh(ic('office', 18) + ' Facilities', '<span class="sec-note">Max level ' + fmax + ' in Division ' + st.div + '</span>');
     h += '<section class="panel flush facs">' + D.FACILITIES.map(f => {
       const lv = ST.facLvl(f.k), cost = ST.facCost(f.k), top = lv >= fmax;
@@ -498,7 +506,7 @@
         '<span class="odds-l">' + odds.map((o, i) => o ? '<em style="color:' + D.RARITY[i].color + '">' + D.RARITY[i].n + ' ' + o + '%</em>' : '').join('') + '</span></span>' +
         '<span class="dp-a"><span class="dp-n">×' + n + '</span><button class="buy' + (n ? ' primary' : '') + '" data-draft="' + r + '"' + (n ? '' : ' disabled') + '>Draft</button>' +
         (r > 1 && n >= 2 ? '<button class="buy" data-combine="' + r + '">2 → ' + ST.ord(r - 1) + '</button>' : '') + '</span></div>';
-    }).join('') + '</section><div class="note">Prospects are rated against your team: a 1st-rounder is about 4 to 8 better than your average, a 7th-rounder about 8 to 12 worse, and nobody arrives far above your division’s top. Scouts lean toward your weakest starter’s position. Rarity odds improve each division you climb; a 1st-round pick always has a Legendary chance (1% in Division 15, up to 20% in Division 1).</div>';
+    }).join('') + '</section><div class="note">Prospects are rated against your team: early rounds can step straight into your lineup, late rounds are depth and projects. Scouts lean toward your weakest starter’s position. Rarity odds improve each division you climb; a 1st-round pick always has a Legendary chance (1% in Division 15, up to 20% in Division 1).</div>';
 
     h += sh(ic('bolt', 18) + ' Boosts', '<span class="sec-note">Free every 30 minutes, plus any you win</span>');
     h += '<section class="panel flush boosts">' + D.BOOSTS.map(b => {
@@ -1035,9 +1043,9 @@
     h += '<div class="sec-h in"><h2>Reward</h2></div><div class="chips">' + [['picks', 'Draft picks'], ['gear', 'Gear pack'], ['shards', 'Shards'], ['pucks', 'Pucks']].map(([k, n]) =>
       '<button class="chip' + (tinKind === k ? ' on' : '') + '" data-tinkind="' + k + '">' + n + '</button>').join('') + '</div>';
     const q = ST.tradeQuote(tinSel, tinKind);
-    h += '<div class="tin-q">' + (q.n ? (q.text ? 'You get <b>' + esc(q.text) + '</b> for ' + q.n + ' player' + (q.n > 1 ? 's' : '') + ' (worth ' + q.P.toFixed(1) + ')' : 'Worth ' + q.P.toFixed(1) + ': not enough for a pick in this division. Add players or choose another reward.') : 'Select players to see what they are worth.') + '</div>';
+    h += '<div class="tin-q">' + (q.n ? (q.text ? 'You get <b>' + esc(q.text) + '</b> for ' + q.n + ' player' + (q.n > 1 ? 's' : '') : 'Not enough for a pick in this division. Add players or choose another reward.') : 'Select players to see what you would get.') + '</div>';
     h += '<button class="btn primary" data-dotin="1"' + (q.n && q.text ? '' : ' disabled') + '>Trade ' + q.n + ' player' + (q.n === 1 ? '' : 's') + '</button>';
-    h += '<div class="note">Worth: 1 per common, 2.5 uncommon, 6 rare, 15 epic, scaled by Overall against this division. Picks are priced by the real draft odds in your division, so a trade never hands back more than it takes. Gear and traits go back to your locker.</div>';
+    h += '<div class="note">Rarer and better players fetch more. Picks are priced by what they usually produce in your division. Gear and traits go back to your locker.</div>';
     const sc = keep ? $('#sheet').scrollTop : 0;
     openModal(h); if (keep) $('#sheet').scrollTop = sc;
   }

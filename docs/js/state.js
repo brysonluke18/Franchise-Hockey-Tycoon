@@ -43,14 +43,33 @@
     const ps = L.lines.flat().concat(L.pairs.flat(), [L.goalies[0]]).map(byId).filter(Boolean);
     return ps.length ? ps.reduce((s, p) => s + M.overall(p), 0) / ps.length : 10;
   }
-  function incomeMult() { return (activeBoosts().some(b => b.k === 'rush') ? 2 : 1) * (1 + facVal('arena') / 100) * (1 + 0.1 * (st.prestige || 0)); }
+  // ---------------------------------------------------------------- legacy store
+  // Legacy pucks are earned by results (playoffs, titles, Elite titles, new franchises, Hall of Fame achievements)
+  // and buy permanent upgrades that never reset. Nothing here can be bought with money.
+  const LEGACY_UP = [
+    { k: 'income', n: 'Deep Pockets', d: 'All puck income +4% per level', max: 10, base: 5 },
+    { k: 'train', n: 'Training Staff', d: 'Player upgrades 3% cheaper per level', max: 8, base: 5 },
+    { k: 'scout', n: 'Scouting Network', d: 'Your scouts see one level further on draft boards', max: 5, base: 8 },
+    { k: 'away', n: 'Road Trips', d: 'Away earnings last 1 hour longer per level', max: 4, base: 6 },
+    { k: 'picks', n: 'Draft Head Start', d: 'One more 1st-round pick at the start of every new franchise', max: 3, base: 10 }
+  ];
+  function legacyLvl(k) { return (st.legacy && st.legacy.up && st.legacy.up[k]) || 0; }
+  function legacyCost(k) { const u = LEGACY_UP.find(x => x.k === k); return u.base * (legacyLvl(k) + 1); }
+  function legacyPucks() { return (st.legacy && st.legacy.pucks) || 0; }
+  function earnLegacy(n, why) { if (!n) return; st.legacy = st.legacy || { pucks: 0, up: {} }; st.legacy.pucks += n; st.legacy.earned = (st.legacy.earned || 0) + n; toast('+' + n + ' Legacy puck' + (n > 1 ? 's' : '') + ': ' + why, 'gold'); }
+  function buyLegacy(k) {
+    const u = LEGACY_UP.find(x => x.k === k); if (!u || legacyLvl(k) >= u.max) return false;
+    const c = legacyCost(k); if (legacyPucks() < c) return false;
+    st.legacy.pucks -= c; st.legacy.up[k] = legacyLvl(k) + 1; applyFac(); save(); emit('roster'); return true;
+  }
+  function incomeMult() { return (activeBoosts().some(b => b.k === 'rush') ? 2 : 1) * (1 + facVal('arena') / 100) * (1 + 0.1 * (st.prestige || 0)) * (1 + 0.04 * legacyLvl('income')); }
   // ---------------------------------------------------------------- facilities
   function facLvl(k) { return (st.fac && st.fac[k]) || 0; }
   function facVal(k) { const f = D.FACILITIES.find(x => x.k === k); return f ? f.per * facLvl(k) : 0; }
   function facMax() { return 2 + (15 - st.div); }
   // early levels used to cost almost nothing; now each level is a real decision (about 3x early, +40% late)
   function facCost(k) { return Math.round(1200 * Math.pow(2.0, facLvl(k)) * payout()); }
-  function applyFac() { D.TUNING.costMult = 1 - facVal('train') / 100; }
+  function applyFac() { D.TUNING.costMult = (1 - facVal('train') / 100) * (1 - 0.03 * (st ? legacyLvl('train') : 0)); }
   function buildFac(k) {
     st.fac = st.fac || {};
     if (facLvl(k) >= facMax()) return false;
@@ -424,6 +443,7 @@
       st.playoff = { round: 0, w: 0, l: 0, opp: null, log: [], seeds, alive: seeds.slice(), mySeed: seed + 1, pts: {}, gsv: {} };
       nextOpponent();
       toast('Playoffs! You are the ' + ord(seed + 1) + ' seed', 'promo');
+      earnLegacy(1, 'made the playoffs');
       emit('playoffs', st.playoff);
     }
     save();
@@ -518,6 +538,7 @@
 
   function champion() {
     st.totals.cups++;
+    earnLegacy(st.div === 1 ? 6 : st.div <= 5 ? 3 : 2, (st.div === 1 ? 'Elite' : div().n) + ' title');
     // franchise achievement checks: a world roster, or a one-country lineup
     st.life = st.life || {};
     if (new Set(st.team.roster.map(p => p.nat)).size >= 20) st.life.worldTitle = 1;
@@ -894,13 +915,25 @@
   }
   // best gear to the best players: highest trained overall picks first in every slot.
   // all=true strips every piece first so the whole roster is re-fitted.
+  // auto-train: spend every puck on the cheapest attribute upgrades across the lineup, so the whole team rises evenly
+  function autoTrain() {
+    const ps = lineupIds().map(byId).filter(Boolean); let n = 0, spent = 0;
+    for (let g = 0; g < 20000; g++) {
+      let best = null;
+      ps.forEach(p => Object.keys(p.a).forEach(k => { if (p.a[k] < M.attrCap(p, k)) { const c = M.upgradeCost(p.a[k]); if (!best || c < best.c) best = { p, k, c }; } }));
+      if (!best || st.pucks < best.c) break;
+      st.pucks -= best.c; best.p.a[best.k]++; n++; spent += best.c;
+    }
+    if (n) { st.team.roster.forEach(checkGold); save(); emit('roster'); }
+    return { n, spent };
+  }
   function autoEquip(all) {
     // only the lineup wears gear: anything on bench players goes back to the locker first
     bench().forEach(p => Object.keys(p.gear).forEach(k => { if (p.gear[k]) { st.gear.push(p.gear[k]); p.gear[k] = null; } }));
     // ranked by permanent ability only (attributes, trophy and Legacy bonuses), never by the gear they wear now;
-    // every piece is taken back and dealt out again so the best player always gets the best gear
+    // with all (the re-fit box), every piece is taken back and dealt out again so the best player gets the best gear
     const order = lineupIds().map(byId).filter(Boolean).sort((a, b) => M.permOverall(b) - M.permOverall(a));
-    order.forEach(p => Object.keys(p.gear).forEach(k => { if (p.gear[k]) { st.gear.push(p.gear[k]); p.gear[k] = null; } }));
+    if (all) order.forEach(p => Object.keys(p.gear).forEach(k => { if (p.gear[k]) { st.gear.push(p.gear[k]); p.gear[k] = null; } }));
     let moved = 0;
     order.forEach(p => {
       const kind = p.pos === 'G' ? 'goalie' : 'skater';
@@ -991,7 +1024,7 @@
   }
   function coachCost(track) { return Math.round(500 * Math.pow(1.45, st.coach[track]) * payout()); }
   function setStyle(s) { st.coach.style = s; save(); }
-  function offlineHours() { return 4 + 4 * (st.coach.bench / 20); }
+  function offlineHours() { return 4 + 4 * (st.coach.bench / 20) + legacyLvl('away'); }
   function offlineCap() { const T = D.TUNING; return Math.round(T.offlineCapBase + (T.offlineCapMax - T.offlineCapBase) * (st.coach.bench / 20)); }
 
   // ---------------------------------------------------------------- draft picks
@@ -1061,7 +1094,7 @@
   // A pick opens a board of five prospects; you choose one. Country and position are always known; better
   // scouting (the Scouting Dept) reveals type, then rarity, then an Overall range that narrows to the exact number.
   function scoutInfo() {
-    const L = facLvl('scout');
+    const L = facLvl('scout') + 3 * legacyLvl('scout');
     return { lvl: L, type: L >= 1, rarity: L >= 3, range: L >= 11 ? 0 : L >= 8 ? 4 : L >= 5 ? 8 : null };
   }
   function prospect(round, used) {
@@ -1225,8 +1258,8 @@
     toast('Two ' + ord(round) + '-rounders became a ' + ord(round - 1) + '-round pick', 'promo');
     save(); return true;
   }
-  const FA_MIN = [8, 16, 30, 60, 60];   // minutes of passive income per rarity
-  const FA_TAPS = [800, 2000, 4500, 10000, 10000];   // taps at a full 5x combo per rarity
+  const FA_MIN = [4, 8, 15, 30, 30];   // minutes of passive income per rarity
+  const FA_TAPS = [320, 800, 1800, 4000, 4000];   // taps at a full 5x combo per rarity
   // what the team seems to want: the weakest starter's position, a player who fixes a unit's bad fit
   // (two of one type, two OFDs or DFDs), and the country most of the lineup comes from
   // the position group that is weakest on average over the top three lines, top three pairs and the starter
@@ -1453,9 +1486,10 @@
     st.ach = {}; st.achClaim = []; st.season = 1;
     st.daily = { day: 1, claimed: 0, last: null, ready: true }; st.tapDay = null; st.tapNext = 0;
     // a head start that grows each franchise: 1st-round picks and shards
-    addPick(1, Math.min(5, st.prestige)); ['F', 'D', 'G'].forEach(k => { st.shards[k] += 60 * st.prestige; });
+    addPick(1, Math.min(5, st.prestige) + legacyLvl('picks'));
+    earnLegacy(5, 'a new franchise'); ['F', 'D', 'G'].forEach(k => { st.shards[k] += 60 * st.prestige; });
     startSeason();
-    toast('Franchise ' + (st.prestige + 1) + ' begins! Back to the Rec League with ' + keep.length + ' Legacy player' + (keep.length === 1 ? '' : 's') + ' and +' + (st.prestige * 10) + '% income, plus ' + Math.min(5, st.prestige) + ' 1st-round pick' + (Math.min(5, st.prestige) > 1 ? 's' : '') + ' and ' + (60 * st.prestige) + ' of each shard. The league is ' + Math.round((Math.min(1.35, 1 + 0.05 * st.prestige) - 1) * 100) + '% tougher.', 'gold');
+    toast('Franchise ' + (st.prestige + 1) + ' begins! Back to the Rec League with ' + keep.length + ' Legacy player' + (keep.length === 1 ? '' : 's') + ' and +' + (st.prestige * 10) + '% income, plus ' + Math.min(5, st.prestige) + ' 1st-round pick' + (Math.min(5, st.prestige) > 1 ? 's' : '') + ' and ' + (60 * st.prestige) + ' of each shard. The league is tougher this time.', 'gold');
     save(); emit('roster'); emit('newSeason', {});
     return true;
   }
@@ -1526,6 +1560,7 @@
     if (choice === 'gear') { st.gear.push(o.g); toast(a.n + ' ' + o.tier + ': ' + M.gearName(o.g), 'gold'); }
     else { st.xfs.push(o.x); toast(a.n + ' ' + o.tier + ': the ' + D.XFACTORS.find(x => x.k === o.x).n + ' trait', 'gold'); }
     st.fachOffer = null;
+    earnLegacy(3, 'Hall of Fame achievement');
     save(); emit('roster'); return true;
   }
   // what the player can act on right now, for the red dots on the tab bar
@@ -1807,8 +1842,10 @@
     on, emit, get, div, divRef, tier, tierIdx, leagueSize, poTeams, poRounds, roundNames, franchiseNo, payout, newGame, startSeason, beginNextSeason,
     prepareGame, commitGame, playNextGame, enterPlayoffs, preparePlayoff, commitPlayoff, playPlayoffGame,
     sorted, teamById, offerPick, takePick, rerollPick, takeChampionPack,
+    autoTrain,
     spendUpgrade, promote, promoCost, canPromote, promoCap, levelGear, gearLevelCost, TUNE_MAX, canRerollTend, tendRerollCost, rerollTend, equip, unequip, salvage, salvageAll, tradeUpGear, autoEquip, setXF,
     swapShards,
+    LEGACY_UP, legacyLvl, legacyCost, legacyPucks, buyLegacy,
     upgradeCoach, coachCost, setStyle, offlineCap, offlineHours, addPucks, breakCost, canBreak, breakthrough, buyLegend, buyTokens, LEGEND_COST, BREAK_MAX, shardPrice, buyShards,
     teamOvr, clickValue, passiveRate, tickPassive, activeBoosts, buyBoost, activateBoost, boostCost, freeBoost, freeBoostLeft,
     fuseGroups, fuse, fuseCost, checkDaily, claimDaily, dailyState, DAILY, countTap, tapDay, tapWeek, WEEK_GOAL, TAP_GOALS, TAP_DROP_EVERY, noteCombo, alerts, setDemo, applySpeed, devGrant, claimAch,
