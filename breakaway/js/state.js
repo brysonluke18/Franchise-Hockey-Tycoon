@@ -68,9 +68,10 @@
   function makeMyth(def, how) {
     const ls = lineupIds().map(byId).filter(Boolean);
     const avg = ls.reduce((s, q) => s + M.trainedOverall(q), 0) / Math.max(1, ls.length);
-    const p = M.makePlayer(def.pos, 'legendary', Math.round(avg + 8), def.nat, { type: def.type, avoid: nameSet() });
+    const p = M.makePlayer(def.pos, 'legendary', Math.round(avg + 8), def.nat, { type: 'myth', avoid: nameSet() });
     Object.assign(p, { name: def.n, ht: def.ht, wt: def.wt, tend: def.tend.slice(), tendV: 2, look: {}, myth: def.k });
-    M.maxGolden(p);
+    M.mythAttrs(p); M.maxGolden(p);
+    p.season = M.lineFor(p); p.career = M.lineFor(p); p.best = M.lineFor(p);
     p.num = freeNumber(); p.how = how; p.acq = st.season;
     p.frBase = { g: 0, p: 0, so: 0 };
     st.team.roster.push(p); st.myths = st.myths || {}; st.myths[def.k] = 1;
@@ -89,6 +90,14 @@
     toast('1,000,000 taps! Goldenboy joins your bench!', 'gold');
     save(); emit('roster'); return p;
   }
+  // what this franchise pays, line by line, for the reset screen
+  function fpParts() {
+    const cups = st.totals.cups || 0, fa = st.frFach || 0, el = st.eliteTitles || 0;
+    let elite = 0; for (let i = 0; i < el; i++) elite += 5 + 3 * i;
+    return [['Finishing the franchise', 10], ['Titles won (' + cups + ' × 2)', 2 * cups], ['Elite titles (' + el + ')', elite], ['Franchise achievements claimed (' + fa + ' × 2)', 2 * fa]].filter(x => x[1]);
+  }
+  // one more Elite title before resetting adds this much (plus 2 for the title itself)
+  function fpNextElite() { return 5 + 3 * (st.eliteTitles || 0) + 2; }
   function fpPreview() {
     let fp = 10 + 2 * (st.totals.cups || 0) + 2 * (st.frFach || 0);
     for (let i = 0; i < (st.eliteTitles || 0); i++) fp += 5 + 3 * i;
@@ -192,7 +201,7 @@
       streak: 0, phase: 'season', playoff: null,
       lastTick: Date.now(), pending: null, toasts: [],
       history: [], ach: {}, achClaim: [], fac: {}, gearV2: true,
-      totals: { wins: 0, cups: 0, gold: 0, hat: 0, fifty: 0, hundred: 0, awards: 0 },
+      totals: { wins: 0, cups: 0, gold: 0, hat: 0, fifty: 0, hundred: 0, awards: 0, sweeps: 0 },
       shopAt: 0, shop: [],
       dailyDay: new Date().toDateString(), dailyStreak: 1, bestPps: 0
     };
@@ -268,7 +277,7 @@
     for (let i = 0; i < d.games; i++) st.schedule.push(ai[i % ai.length].id);
     shuffle(st.schedule);
     st.gameIndex = 0; st.phase = 'season'; st.playoff = null; st.streak = 0; st.shardBuys = 0;
-    st.team.roster.forEach(p => { p.season = M.blankLine(p.pos === 'G'); p.startOvr = M.overall(p); });
+    st.team.roster.forEach(p => { p.season = M.lineFor(p); p.startOvr = M.overall(p); });
     st.lastTick = Date.now();
   }
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = M.ri(0, i); const t = a[i]; a[i] = a[j]; a[j] = t; } }
@@ -544,6 +553,7 @@
     const need = Math.ceil(div().series / 2);
     const seriesDone = po.w >= need || po.l >= need, advanced = po.w >= need;
     const out = { win, gf: res.a.goals, ga: res.b.goals, ot: res.ot, seriesDone, advanced, round: po.round };
+    if (seriesDone && advanced && po.l === 0) { st.totals.sweeps = (st.totals.sweeps || 0) + 1; out.sweep = true; toast('🧹 Sweep! Won the series ' + po.w + '–0', 'milestone'); bump('sweeps', st.totals.sweeps); }
     if (seriesDone && advanced) {
       if (po.round >= Math.log2(po.seeds.length) - 1) { champion(); out.champion = true; }
       else { resolveOtherSeries(); po.round++; nextOpponent(); offerPick('Round ' + po.round + ' won', 1 + po.round); }
@@ -1425,7 +1435,15 @@
     const a = byId(aId), b = byId(bId);
     if (!a || !b || aId === bId || !(slotOf(aId) || slotOf(bId))) return false;
     const sa = slotPos(aId), sb = slotPos(bId);
-    return (!sa || b.pos === sa) && (!sb || a.pos === sb);
+    // Mythicals can take any spot, goal included
+    return (!sa || !!b.myth || b.pos === sa) && (!sb || !!a.myth || a.pos === sb);
+  }
+  // a Mythical plays the position of the spot he is in; gear that doesn't fit the new spot (skater vs goalie) goes to the locker
+  function fitMyth(p) {
+    if (!p || !p.myth) return;
+    const sp = slotPos(p.id); if (sp) p.pos = sp;
+    const kind = p.pos === 'G' ? 'goalie' : 'skater';
+    Object.keys(p.gear || {}).forEach(k => { const g = p.gear[k]; if (g && g.kind !== kind) { st.gear.push(g); p.gear[k] = null; } });
   }
   function lineupSwap(aId, bId) {
     if (!canSwap(aId, bId)) return false;
@@ -1434,6 +1452,10 @@
     if (!a !== !b) { const pa = byId(aId), pb = byId(bId), g = pa.gear; pa.gear = pb.gear; pb.gear = g; }
     if (a) a.arr[a.j] = bId;
     if (b) b.arr[b.j] = aId;
+    [aId, bId].map(byId).forEach(p => {
+      if (p && p.myth) fitMyth(p);
+      else if (p) { const kind = p.pos === 'G' ? 'goalie' : 'skater'; Object.keys(p.gear || {}).forEach(k => { const g = p.gear[k]; if (g && g.kind !== kind) { st.gear.push(g); p.gear[k] = null; } }); }
+    });
     save(); emit('roster'); return true;
   }
   function repairRoster() {
@@ -1445,7 +1467,7 @@
     st.gear.forEach(fixG);
     const L = st.team.lineup, used = {};
     const FP = ['LW', 'C', 'RW'];
-    const ok = (id, pos) => { const p = byId(id); if (!p || p.pos !== pos || used[id]) return false; used[id] = 1; return true; };
+    const ok = (id, pos) => { const p = byId(id); if (!p || used[id]) return false; if (p.myth) p.pos = pos; else if (p.pos !== pos) return false; used[id] = 1; return true; };
     let holes = 0;
     L.lines.forEach(l => l.forEach((id, i) => { if (!ok(id, FP[i])) { l[i] = null; holes++; } }));
     L.pairs.forEach(l => l.forEach((id, i) => { if (!ok(id, 'D')) { l[i] = null; holes++; } }));
@@ -1495,7 +1517,7 @@
     const avg = ls.reduce((s, q) => s + M.trainedOverall(q), 0) / Math.max(1, ls.length);
     makeLegacy(p, avg, 'Legacy player · brought back from Franchise ' + (p.fr || 1));
     if (st.team.roster.some(q => q.num === p.num)) p.num = freeNumber();
-    p.season = M.blankLine(p.pos === 'G'); p.startOvr = M.overall(p);
+    p.season = M.lineFor(p); p.startOvr = M.overall(p);
     delete p.fr; delete p.peak;
     st.team.roster.push(p); st.backBuys = (st.backBuys || 0) + 1;
     toast(p.name + ' is back as a Legacy player (' + M.overall(p) + ' ovr). He is on your bench.', 'gold');
@@ -1830,9 +1852,10 @@
         if (!p.myth) return;
         if (MYTH_SWAP[p.myth]) p.myth = MYTH_SWAP[p.myth];
         const def = D.MYTHICALS.find(m => m.k === p.myth); if (!def) return;
-        Object.assign(p, { name: def.n, nat: def.nat, ht: def.ht, wt: def.wt, type: def.type, tend: def.tend.slice(), tendV: 2, look: {} });
+        Object.assign(p, { name: def.n, nat: def.nat, ht: def.ht, wt: def.wt, type: 'myth', tend: def.tend.slice(), tendV: 2, look: {} });
         if (/^Mythical · from /.test(p.how || '')) p.how = 'Mythical · from ' + def.from;
-        M.maxGolden(p);
+        M.mythAttrs(p); M.maxGolden(p);
+        ['season', 'career', 'best'].forEach(k => { p[k] = Object.assign(M.lineFor(p), p[k] || {}); });
       });
       st.gear.forEach(g => { if (g.kind === 'goalie' && !D.GEAR_SLOTS.goalie.some(s => s.k === g.slot)) g.slot = 'glove'; });
       const lv = g => { if (g && g.level) { g.p += g.level; g.level = 0; } if (g && !st.gearV2) { g.p = Math.max(1, Math.round(g.p * 0.47)); g.s = Math.round((g.s || 0) * 0.4); } };
@@ -1919,7 +1942,7 @@
     autoTrain,
     spendUpgrade, promote, promoCost, canPromote, promoCap, levelGear, gearLevelCost, TUNE_MAX, canRerollTend, tendRerollCost, rerollTend, equip, unequip, salvage, salvageAll, tradeUpGear, autoEquip, setXF,
     swapShards,
-    LEGACY_UP, legacyLvl, legacyCost, legacyPucks, buyLegacy, fpPreview, mythCost, mythLeft, buyMythPick, checkGoldenboy,
+    LEGACY_UP, legacyLvl, legacyCost, legacyPucks, buyLegacy, fpPreview, fpParts, fpNextElite, mythCost, mythLeft, buyMythPick, checkGoldenboy,
     upgradeCoach, coachCost, setStyle, offlineCap, offlineHours, addPucks, breakCost, canBreak, breakthrough, buyLegend, buyTokens, LEGEND_COST, BREAK_MAX, shardPrice, buyShards,
     teamOvr, clickValue, passiveRate, tickPassive, activeBoosts, buyBoost, activateBoost, boostCost, freeBoost, freeBoostLeft,
     fuseGroups, fuse, fuseCost, checkDaily, claimDaily, dailyState, DAILY, countTap, tapDay, tapWeek, WEEK_GOAL, TAP_GOALS, TAP_DROP_EVERY, noteCombo, alerts, setDemo, applySpeed, devGrant, claimAch,

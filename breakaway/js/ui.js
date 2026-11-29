@@ -271,7 +271,8 @@
         '<button class="btn primary big" data-act="nextseason">Start season ' + st.season + '</button></section>';
       if (ST.canPrestige()) h += '<section class="panel prest"><div class="eyebrow">Franchise ' + ((st.prestige || 0) + 2) + ' available</div><h3>Start a new franchise</h3>' +
         '<p>Back to the Rec League with up to ' + ST.keepLimit() + ' Legacy player' + (ST.keepLimit() > 1 ? 's' : '') + ' and +' + (((st.prestige || 0) + 1) * 10) + '% income for good. Legacy players come back Legendary, starting about 5 Overall above the new roster, and keep their trophies plus +2 to every attribute per franchise they carry. Coach skills, achievements and dailies start over. Hall of Fame gear, traits, chemistry and franchise achievements carry over.</p>' +
-        '<div class="fr-deal"><div class="up"><b>You get</b><span>+' + (((st.prestige || 0) + 1) * 10) + '% income for good</span><span>' + ST.keepLimit() + ' Legacy slot' + (ST.keepLimit() > 1 ? 's' : '') + '</span><span>' + Math.min(5, (st.prestige || 0) + 1) + ' 1st-round pick' + (Math.min(5, (st.prestige || 0) + 1) > 1 ? 's' : '') + '</span><span>' + (60 * ((st.prestige || 0) + 1)) + ' shards of each kind</span><span>A Franchise Builder reward</span></div>' +
+        fpBox() +
+        '<div class="fr-deal"><div class="up"><b>You get</b><span>+' + ST.fpPreview() + ' Franchise pucks</span><span>+' + (((st.prestige || 0) + 1) * 10) + '% income for good</span><span>' + ST.keepLimit() + ' Legacy slot' + (ST.keepLimit() > 1 ? 's' : '') + '</span><span>' + Math.min(5, (st.prestige || 0) + 1) + ' 1st-round pick' + (Math.min(5, (st.prestige || 0) + 1) > 1 ? 's' : '') + '</span><span>' + (60 * ((st.prestige || 0) + 1)) + ' shards of each kind</span><span>A Franchise Builder reward</span></div>' +
         '<div class="down"><b>The league gets tougher</b><span>Every rival is stronger than last time</span><span>You will need a more maxed-out team to climb</span></div></div>' +
         '<button class="btn gold" data-act="prestige">' + ic('trophy', 16) + ' Choose Legacy players</button></section>';
     }
@@ -477,7 +478,7 @@
       'Franchise pucks are paid when you start a new franchise, based on how the one you finished went: titles, Elite titles (each repeat Elite title pays more) and franchise achievements. Spend them in the Franchise store on the Trophies tab for permanent upgrades and Mythical picks.']],
     ['Mythicals', [
       'One-of-a-kind players (Sasquatch, Santa, Grandma Rose, Krampus and more). A Mythical pick in the Franchise store brings one you don’t have yet, at random. Each pick costs more than the last.',
-      'Mythicals arrive a little above your lineup with every cap at the top, so they never need promotions. Each has three signature tendencies that can’t be rerolled, and they count as every country for chemistry.',
+      'Mythicals arrive a little above your lineup with every cap at the top, so they never need promotions. Each has three signature tendencies that can’t be rerolled. Mythicals play any position, goal included: they have no player type, never hurt a line’s chemistry and count as every country. Train them for the spot you use them in (a goalie’s skills and a skater’s skills are trained separately).',
       'One Mythical can’t be picked: Goldenboy joins your team when you reach 1,000,000 taps in total. Every one of his attributes is 99.',
       'They never retire, can’t be traded and come back with you to every new franchise. The Collection shows the ones you’re still missing as silhouettes.']],
     ['Save files', [
@@ -643,9 +644,9 @@
     const st = ST.get(), own = st.myths || {};
     let h = sheetHead('Mythicals', Object.keys(own).length + ' of ' + D.MYTHICALS.length + ' collected', 'data-act="close"');
     h += '<div class="myth-grid">' + D.MYTHICALS.map(m => {
-      const got = own[m.k], show = got || MYTH_REVEAL, fake = { id: 'myth-' + m.k, myth: m.k, pos: m.pos, nat: m.nat, look: {}, type: m.type };
+      const got = own[m.k], show = got || MYTH_REVEAL, fake = { id: 'myth-' + m.k, myth: m.k, pos: m.pos, nat: m.nat, look: {}, type: 'myth' };
       return '<' + (show ? 'button data-mythview="' + m.k + '"' : 'div') + ' class="myth' + (show ? ' got' : '') + (got ? '' : ' missing') + '"><span class="myth-face">' + A.portrait(fake, st.team, 72, show ? D.MYTH_COLOR : '#222') + '</span>' +
-        '<b>' + (show ? esc(m.n) : '???') + '</b><i>' + (show ? m.pos + ' · ' + flag(m.nat, 12) + ' ' + esc(m.from) : 'Not found yet') + '</i>' + (show ? '<em>' + esc(m.d) + '</em>' : '') +
+        '<b>' + (show ? esc(m.n) : '???') + '</b><i>' + (show ? 'Any position · ' + flag(m.nat, 12) + ' ' + esc(m.from) : 'Not found yet') + '</i>' + (show ? '<em>' + esc(m.d) + '</em>' : '') +
         (show && !got ? '<i class="myth-nf">' + (m.unlock ? 'Unlocks at 1,000,000 taps' : 'Not collected yet') + '</i>' : '') + '</' + (show ? 'button' : 'div') + '>';
     }).join('') + '</div>';
     openModal(h);
@@ -654,11 +655,11 @@
   function mythView(k) {
     const st = ST.get(), m = D.MYTHICALS.find(x => x.k === k); if (!m) return;
     const own = st.team.roster.find(p => p.myth === k); if (own) { playerSheet(own.id); return; }
-    const fake = { id: 'myth-' + k, myth: k, pos: m.pos, nat: m.nat, look: {}, type: m.type }, ty = M.typeOf(fake);
+    const fake = { id: 'myth-' + k, myth: k, pos: m.pos, nat: m.nat, look: {}, type: 'myth' };
     let h = '<div class="phero" style="--rc:' + D.MYTH_COLOR + '"><button class="xbtn phero-x" data-act="myths" aria-label="Back">' + ic('close', 16) + '</button>' +
       '<div class="phero-face">' + A.portrait(fake, st.team, 104, D.MYTH_COLOR) + '</div>' +
-      '<div class="phero-main"><span class="rpill" style="--rc:' + D.MYTH_COLOR + '">Mythical</span> <span class="tpill">' + esc(ty.n) + '</span>' +
-      '<h2 class="phero-last">' + esc(m.n) + '</h2><div class="phero-meta">' + m.pos + ' · ' + flag(m.nat, 16) + ' ' + esc(m.from) + '</div><div class="phero-body">' + M.heightText(m.ht) + ' · ' + m.wt + ' lb</div></div></div>';
+      '<div class="phero-main"><span class="rpill" style="--rc:' + D.MYTH_COLOR + '">Mythical</span> <span class="tpill">Any position</span>' +
+      '<h2 class="phero-last">' + esc(m.n) + '</h2><div class="phero-meta">' + flag(m.nat, 16) + ' ' + esc(m.from) + '</div><div class="phero-body">' + M.heightText(m.ht) + ' · ' + m.wt + ' lb</div></div></div>';
     h += '<div class="tbonus myth-note">' + ic('star', 16) + '<span>' + esc(m.d) + '</span></div>';
     h += '<div class="tends">' + m.tend.map(t => D.TENDENCIES[t]).filter(Boolean).map(t => '<span class="tend up"><b>+</b>' + esc(t.n) + '<i>' + esc(t.d) + '</i></span>').join('') + '</div>' +
       '<div class="tend-lock myth-sig">' + ic('star', 12) + ' Signature tendencies: one of a kind, and they never change.</div>';
@@ -745,7 +746,7 @@
     const nat = natOf(p), ri = D.RIDX[p.rarity], next = D.RARITY[ri + 1], pool = poolOf(p), rc = rcol(p), ty = M.typeOf(p);
     let h = '<div class="phero" style="--rc:' + rc + '"><button class="xbtn phero-x" data-act="close" aria-label="Close">' + ic('close', 16) + '</button>' +
       '<div class="phero-face">' + A.portrait(p, st.team, 104, rc) + '</div>' +
-      '<div class="phero-main"><span class="rpill" style="--rc:' + rc + '">' + rname(p) + '</span> <span class="tpill">' + esc(ty.n) + '</span> <button class="lockbtn' + (p.locked ? ' on' : '') + '" data-lock="' + p.id + '" aria-label="Trade lock">' + ic('lock', 12) + '<span>' + (p.locked ? 'Locked' : 'Lock') + '</span></button>' +
+      '<div class="phero-main"><span class="rpill" style="--rc:' + rc + '">' + rname(p) + '</span> <span class="tpill">' + (p.myth ? 'Any position' : esc(ty.n)) + '</span> <button class="lockbtn' + (p.locked ? ' on' : '') + '" data-lock="' + p.id + '" aria-label="Trade lock">' + ic('lock', 12) + '<span>' + (p.locked ? 'Locked' : 'Lock') + '</span></button>' +
       '<div class="phero-first">' + esc(first(p)) + '</div><h2 class="phero-last">' + esc(last(p)) + '</h2>' +
       '<div class="phero-meta"><b>#' + p.num + '</b> · ' + p.pos + ' · ' + flag(p.nat, 16) + ' ' + nat.n + '</div><div class="phero-body">' + M.heightText(p.ht) + ' · ' + p.wt + ' lb</div></div>' +
       '<div class="phero-ovr">' + ovr(p, true) + '<i>overall</i></div></div>';
@@ -794,7 +795,7 @@
     const tb = Object.keys(p.tb || {}).filter(k => p.tb[k]);
     if (tb.length) h += '<div class="tbonus">' + ic('trophy', 16) + '<span><b>Trophy stats</b> (up to 5 wins per award count)<br>' + Object.keys(p.tbc || {}).filter(k => p.tbc[k]).map(k => { const aw = ST.AWARDS.find(x => x.k === k), b = D.TROPHY_BONUS[k] || {}; return esc(aw ? aw.n : k) + ' ×' + p.tbc[k] + ': ' + Object.keys(b).filter(a => p.a[a] != null).map(a => '+' + b[a] * p.tbc[k] + ' ' + D.ATTR_LABEL[a]).join(', '); }).join('<br>') + '</span></div>';
 
-    if (p.myth) h += '<div class="sec-h in"><h2>Mythical</h2><span class="sec-note">One of a kind</span></div><div class="tbonus myth-note">' + ic('star', 16) + '<span>' + esc((D.MYTHICALS.find(m => m.k === p.myth) || {}).d || '') + ' Mythicals need no promotions: every cap is already at the top' + (p.myth === 'goldenboy' ? ', and every one of his attributes stays at 99' : '') + '. They count as every country for chemistry, never retire, can’t be traded, and come back to every new franchise a little above your roster.</span></div>';
+    if (p.myth) h += '<div class="sec-h in"><h2>Mythical</h2><span class="sec-note">One of a kind</span></div><div class="tbonus myth-note">' + ic('star', 16) + '<span>' + esc((D.MYTHICALS.find(m => m.k === p.myth) || {}).d || '') + ' Mythicals need no promotions: every cap is already at the top' + (p.myth === 'goldenboy' ? ', and every one of his attributes stays at 99' : '') + '. They play any position, goal included, and have no player type, so they never hurt chemistry: they fit any role and count as every country. They never retire, can’t be traded, and come back to every new franchise a little above your roster.</span></div>';
     else h += '<div class="sec-h in"><h2>Rarity</h2><span class="sec-note">Promotion raises caps only</span></div><div class="ladder">' + D.RARITY.map((r, i) =>
       '<span class="lr' + (i < ri ? ' past' : i === ri ? ' cur' : '') + (i > ST.promoCap() ? ' locked' : '') + '" style="--rc:' + r.color + '"><i></i><b>' + r.n + '</b><em>' + (i === 4 && ri < 4 ? 'acquire' : r.cap) + '</em></span>').join('') + '</div>';
     if (p.myth) { /* no rarity ladder for Mythicals */ }
@@ -1237,11 +1238,19 @@
     openModal('<div class="result">' + h + '</div>');
   }
   // prestige: pick Legacy players (one more slot each franchise) to carry into the reset
+  // the Franchise pucks a reset pays right now, line by line, and what one more Elite title would add
+  function fpBox() {
+    const parts = ST.fpParts(), total = ST.fpPreview(), more = ST.fpNextElite();
+    return '<div class="fp-box"><div class="fp-tot"><b>+' + total + '</b><span>Franchise pucks if you start a new franchise now</span></div>' +
+      '<div class="fp-rows">' + parts.map(([n, v]) => '<span><i>' + esc(n) + '</i><b>+' + v + '</b></span>').join('') + '</div>' +
+      '<p class="fp-more">' + ic('trophy', 14) + '<span>Not in a hurry? Stay in Elite and win another title first: it adds <b>+' + more + ' FP</b>, and every Elite title after that pays even more. You can start the new franchise after any Elite title.</span></p></div>';
+  }
   let prestSel = [];
   function prestigeSheet(keep) {
     if (!keep) prestSel = [];
     const st = ST.get(), list = st.team.roster.filter(p => !p.myth).sort((a, b) => M.overall(b) - M.overall(a));
-    let h = sheetHead('Franchise ' + ((st.prestige || 0) + 2), 'Pick up to ' + ST.keepLimit() + ' Legacy players. Mythicals always come along. Everyone else retires. You earn ' + ST.fpPreview() + ' Franchise pucks for this franchise.', 'data-act="close"');
+    let h = sheetHead('Franchise ' + ((st.prestige || 0) + 2), 'Pick up to ' + ST.keepLimit() + ' Legacy players. Mythicals always come along. Everyone else retires.', 'data-act="close"');
+    h += fpBox();
     h += '<div class="prest-list">' + list.map(p => {
       const on = prestSel.indexOf(p.id) >= 0;
       return '<button class="tsel-r' + (on ? ' on' : '') + '" data-psel="' + p.id + '">' + A.portrait(p, st.team, 40, rcol(p)) +

@@ -1152,3 +1152,13 @@ em.leg{font-style:normal;font-size:10.5px;color:var(--gold);margin-left:4px}
 button.myth{font:inherit;color:inherit;cursor:pointer}
 .myth.missing{opacity:.8;border-style:dashed}
 .myth .myth-nf{color:var(--dim2);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em}
+/* franchise reset: Franchise pucks breakdown */
+.fp-box{margin:10px 0 12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--gold) 10%,var(--bg3));border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+.fp-tot{display:flex;align-items:baseline;gap:8px}
+.fp-tot b{font:800 30px/1 var(--fd);color:var(--gold)}
+.fp-tot span{font-size:12.5px;color:var(--dim)}
+.fp-rows{display:grid;gap:3px;margin:8px 0}
+.fp-rows span{display:flex;justify-content:space-between;font-size:12.5px}
+.fp-rows i{font-style:normal;color:var(--dim)}
+.fp-more{margin:0;font-size:12.5px;line-height:1.4;color:var(--fg,#e8edf3);display:flex;gap:6px;align-items:flex-start}
+.fp-more b{color:var(--gold)}

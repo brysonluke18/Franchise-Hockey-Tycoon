@@ -113,6 +113,13 @@
     return isG ? { gp: 0, w: 0, l: 0, ga: 0, sa: 0, so: 0, pim: 0 }
       : { gp: 0, g: 0, a: 0, p: 0, pm: 0, s: 0, hits: 0, blk: 0, ht: 0, pim: 0 };
   }
+  // Mythicals play any position, so their stat lines hold both skater and goalie numbers
+  function lineFor(p) { return p.myth ? Object.assign(blankLine(false), blankLine(true)) : blankLine(p.pos === 'G'); }
+  // ...and they carry both attribute sets (skater and goalie); a missing one starts at the average of the other
+  function mythAttrs(p) {
+    const vals = Object.keys(p.a).map(k => p.a[k]), avg = Math.round(vals.reduce((s, v) => s + v, 0) / Math.max(1, vals.length));
+    D.SKATER_ATTRS.concat(D.GOALIE_ATTRS).forEach(k => { if (p.a[k] == null) p.a[k] = avg; });
+  }
 
   function makePlayer(pos, rarityKey, targetOvr, nationCode, opts) {
     opts = opts || {};
@@ -261,11 +268,14 @@
   // fit parts, each { t: label, v: value }
   function fitParts(ps) {
     ps = ps.filter(Boolean);
-    const parts = [], types = ps.map(p => p.type), nats = ps.map(p => p.nat);
+    // Mythicals have no type: they fill whatever role the unit needs and never cause a negative fit
+    const parts = [], types = ps.filter(p => !p.myth).map(p => p.type), nats = ps.map(p => p.nat), anyMyth = ps.some(p => p.myth);
     if (ps.length === 3) {
       const dup = types.length - new Set(types).size;
       if (dup) parts.push({ t: dup === 2 ? 'three of one type' : 'two of one type', v: -0.04 * dup });
       else parts.push({ t: 'mixed roles', v: 0.02 });
+    } else if (ps.length === 2 && ps[0].pos === 'D' && anyMyth) {
+      parts.push({ t: 'Mythical fit', v: 0.04 });
     } else if (ps.length === 2 && ps[0].pos === 'D') {
       const s = types.slice().sort().join('+');
       if (s === 'dfd+ofd') parts.push({ t: 'OFD + DFD', v: 0.04 });
@@ -328,6 +338,6 @@
     rollType, typeOf, makePlayer, migratePlayer, heightText, blankLine, attrCap,
     eff, effAll, overall, trainedOverall, permOverall, isGold, rarityOf, capOf, upgradeCost, xfSlots, hasXF, setBoostHook,
     chemMult, chemStars, pairKey, gamesChem, fitChem, unitChem, chemInfo, avgGames, CHEM_FADE,
-    makeRoster, defaultLineup, rollTend, tfx, rerollTendOne, maxGolden
+    makeRoster, defaultLineup, rollTend, tfx, rerollTendOne, maxGolden, lineFor, mythAttrs
   };
 })(window.BK = window.BK || {});

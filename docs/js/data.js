@@ -203,7 +203,8 @@
     ofd: { n: 'Offensive Defenseman', ab: 'OFD', g: 'D', str: ['passing', 'shooting', 'skating'], weak: ['defense', 'grit'], goal: 1.7, ast: 1.45, pim: 0.7, hits: 0.7, blk: 0.8, d: 'Joins the rush. Points from the blue line.' },
     dfd: { n: 'Defensive Defenseman', ab: 'DFD', g: 'D', str: ['defense', 'grit'], weak: ['shooting', 'hands'], goal: 0.5, ast: 0.7, pim: 1.3, hits: 1.5, blk: 1.6, d: 'Shuts the door. Blocks shots, clears the crease.' },
     twd: { n: 'Two-Way Defenseman', ab: 'TWD', g: 'D', str: ['defense', 'passing'], weak: [], goal: 1.0, ast: 1.05, pim: 0.9, hits: 1.0, blk: 1.1, d: 'Balanced at both ends.' },
-    goalie: { n: 'Goaltender', ab: 'G', g: 'G', str: [], weak: [], goal: 0, ast: 0.05, pim: 0.1, hits: 0, blk: 0, d: 'Ten separate skills. Hard to max out; a great one carries a team.' }
+    goalie: { n: 'Goaltender', ab: 'G', g: 'G', str: [], weak: [], goal: 0, ast: 0.05, pim: 0.1, hits: 0, blk: 0, d: 'Ten separate skills. Hard to max out; a great one carries a team.' },
+    myth: { n: 'Mythical', ab: 'MYT', g: 'F', str: [], weak: [], goal: 1.0, ast: 1.0, pim: 0.8, hits: 1.0, blk: 1.0, d: 'No set role. Plays any position, including goal.' }
   };
   const TYPE_ODDS = { F: [['sniper', 22], ['playmaker', 22], ['power', 20], ['twoway', 22], ['enforcer', 14]], D: [['ofd', 33], ['dfd', 33], ['twd', 34]] };
 
@@ -284,25 +285,25 @@
   // One-of-a-kind players, only from the Mythical draft pick in the Franchise store. They carry over to every new
   // franchise automatically. each has its own portrait (art.js) and three signature tendencies that never reroll
   const MYTHICALS = [
-    { k: 'sasquatch', n: 'Sasquatch', pos: 'D', type: 'dfd', nat: 'US', from: 'The Pacific Northwest', ht: 98, wt: 500, tend: ['m_footprints', 'm_treeline', 'm_elusive'], d: 'Eight feet of Pacific Northwest legend. Nobody has ever filmed him clearly.' },
-    { k: 'visitor', n: 'The Visitor', pos: 'C', type: 'playmaker', nat: 'AN', from: 'Andromeda', ht: 73, wt: 150, tend: ['m_foresight', 'm_warp', 'm_abduct'], d: 'Arrived in a flash of light over the arena. Plays the game like he has seen it from above.' },
-    { k: 'pope', n: 'The Pope', pos: 'G', type: 'goalie', nat: 'VA', from: 'Vatican City', ht: 70, wt: 170, tend: ['m_blessing', 'm_miracle', 'm_infallible'], d: 'Blesses both posts before every game. Saves you would swear were miracles.' },
-    { k: 'groque', n: 'Groque', pos: 'RW', type: 'power', nat: 'CA', from: 'Montreal, Quebec', ht: 76, wt: 260, tend: ['m_algorithm', 'm_nocode', 'm_bonjour'], d: 'A French-Canadian hockey robot. Answers every question with a slapshot.' },
-    { k: 'wizard', n: 'The Wizard', pos: 'G', type: 'goalie', nat: 'GB', from: 'An Old Tower in Wales', ht: 74, wt: 160, tend: ['m_spell', 'm_crystal', 'm_staff'], d: 'Six hundred years old and still the best goalie in the realm. The puck simply refuses to go in.' },
-    { k: 'yeti', n: 'Yeti', pos: 'LW', type: 'enforcer', nat: 'NP', from: 'The Himalayas', ht: 94, wt: 450, tend: ['m_avalanche', 'm_icevein', 'm_abominable'], d: 'Sasquatch’s cousin from the top of the world. Brings his own snowstorm.' },
-    { k: 'chupacabra', n: 'Chupacabra', pos: 'RW', type: 'sniper', nat: 'MX', from: 'The Mexican Hills', ht: 66, wt: 140, tend: ['m_pest', 'm_nocturnal', 'm_quick'], d: 'Small, fast and nasty. Nobody knows what it is, but everybody hates playing against it.' },
-    { k: 'nessie', n: 'Nessie', pos: 'D', type: 'twd', nat: 'GB', from: 'Loch Ness, Scotland', ht: 90, wt: 900, tend: ['m_loch', 'm_neck', 'm_sightings'], d: 'Spends most games under the surface, then pops up exactly where the puck is.' },
-    { k: 'santa', n: 'Santa Claus', pos: 'C', type: 'playmaker', nat: 'XN', from: 'The North Pole', ht: 69, wt: 290, tend: ['m_gifts', 'm_list', 'm_jolly'], d: 'Knows when you’ve been sleeping on defense. Never misses a delivery to the slot.' },
-    { k: 'grandma', n: 'Grandma Rose', pos: 'LW', type: 'sniper', nat: 'CA', from: 'The House Down the Street', ht: 61, wt: 125, tend: ['m_cookies', 'm_knitting', 'm_hugs'], d: 'Eighty-two years old. Brings a tin of cookies to every game and puts up points like nobody else.' },
-    { k: 'rastaman', n: 'Rastaman', pos: 'D', type: 'ofd', nat: 'JM', from: 'Kingston, Jamaica', ht: 74, wt: 190, tend: ['m_onelove', 'm_irie', 'm_bobsled'], d: 'Learned to skate on a bobsled track and never stopped smiling. The calmest man in any building.' },
-    { k: 'raptor', n: 'Velociraptor', pos: 'LW', type: 'sniper', nat: 'MN', from: 'The Gobi Desert', ht: 30, wt: 33, tend: ['m_pack', 'm_claw', 'm_feathers'], d: 'Real velociraptors were about the size of a turkey. Nobody told him, and nobody wants to.' },
-    { k: 'krampus', n: 'Krampus', pos: 'D', type: 'dfd', nat: 'AT', from: 'The Austrian Alps', ht: 84, wt: 310, tend: ['m_naughty', 'm_chains', 'm_birch'], d: 'Santa’s other half. Handles the naughty list personally, mostly along the boards.' },
-    { k: 'leprechaun', n: 'Leprechaun', pos: 'RW', type: 'sniper', nat: 'IE', from: 'The End of the Rainbow', ht: 36, wt: 40, tend: ['m_luck', 'm_potgold', 'm_rainbow'], d: 'Two feet of pure luck. Every bounce goes his way, and he never lets you forget it.' },
-    { k: 'mummy', n: 'The Mummy', pos: 'D', type: 'dfd', nat: 'EG', from: 'The Valley of the Kings', ht: 72, wt: 120, tend: ['m_wrapped', 'm_ancient', 'm_curse'], d: 'Three thousand years old and still blocking shots. Slow to get going, impossible to get past.' },
-    { k: 'gnome', n: 'Garden Gnome', pos: 'RW', type: 'twoway', nat: 'DE', from: 'A Garden in Bavaria', ht: 28, wt: 30, tend: ['m_garden', 'm_lowcentre', 'm_redhat'], d: 'Stood perfectly still in a garden for forty years. Now he will not stop moving.' },
-    { k: 'odin', n: 'Odin', pos: 'C', type: 'power', nat: 'NO', from: 'Asgard', ht: 80, wt: 260, tend: ['m_ravens', 'm_allfather', 'm_spear'], d: 'The Allfather traded an eye for wisdom. He sees the whole ice with the other one.' },
+    { k: 'sasquatch', n: 'Sasquatch', pos: 'D', nat: 'US', from: 'The Pacific Northwest', ht: 98, wt: 500, tend: ['m_footprints', 'm_treeline', 'm_elusive'], d: 'Eight feet of Pacific Northwest legend. Nobody has ever filmed him clearly.' },
+    { k: 'visitor', n: 'The Visitor', pos: 'C', nat: 'AN', from: 'Andromeda', ht: 73, wt: 150, tend: ['m_foresight', 'm_warp', 'm_abduct'], d: 'Arrived in a flash of light over the arena. Plays the game like he has seen it from above.' },
+    { k: 'pope', n: 'The Pope', pos: 'G', nat: 'VA', from: 'Vatican City', ht: 70, wt: 170, tend: ['m_blessing', 'm_miracle', 'm_infallible'], d: 'Blesses both posts before every game. Saves you would swear were miracles.' },
+    { k: 'groque', n: 'Groque', pos: 'RW', nat: 'CA', from: 'Montreal, Quebec', ht: 76, wt: 260, tend: ['m_algorithm', 'm_nocode', 'm_bonjour'], d: 'A French-Canadian hockey robot. Answers every question with a slapshot.' },
+    { k: 'wizard', n: 'The Wizard', pos: 'G', nat: 'GB', from: 'An Old Tower in Wales', ht: 74, wt: 160, tend: ['m_spell', 'm_crystal', 'm_staff'], d: 'Six hundred years old and still the best goalie in the realm. The puck simply refuses to go in.' },
+    { k: 'yeti', n: 'Yeti', pos: 'LW', nat: 'NP', from: 'The Himalayas', ht: 94, wt: 450, tend: ['m_avalanche', 'm_icevein', 'm_abominable'], d: 'Sasquatch’s cousin from the top of the world. Brings his own snowstorm.' },
+    { k: 'chupacabra', n: 'Chupacabra', pos: 'RW', nat: 'MX', from: 'The Mexican Hills', ht: 66, wt: 140, tend: ['m_pest', 'm_nocturnal', 'm_quick'], d: 'Small, fast and nasty. Nobody knows what it is, but everybody hates playing against it.' },
+    { k: 'nessie', n: 'Nessie', pos: 'D', nat: 'GB', from: 'Loch Ness, Scotland', ht: 90, wt: 900, tend: ['m_loch', 'm_neck', 'm_sightings'], d: 'Spends most games under the surface, then pops up exactly where the puck is.' },
+    { k: 'santa', n: 'Santa Claus', pos: 'C', nat: 'XN', from: 'The North Pole', ht: 69, wt: 290, tend: ['m_gifts', 'm_list', 'm_jolly'], d: 'Knows when you’ve been sleeping on defense. Never misses a delivery to the slot.' },
+    { k: 'grandma', n: 'Grandma Rose', pos: 'LW', nat: 'CA', from: 'The House Down the Street', ht: 61, wt: 125, tend: ['m_cookies', 'm_knitting', 'm_hugs'], d: 'Eighty-two years old. Brings a tin of cookies to every game and puts up points like nobody else.' },
+    { k: 'rastaman', n: 'Rastaman', pos: 'D', nat: 'JM', from: 'Kingston, Jamaica', ht: 74, wt: 190, tend: ['m_onelove', 'm_irie', 'm_bobsled'], d: 'Learned to skate on a bobsled track and never stopped smiling. The calmest man in any building.' },
+    { k: 'raptor', n: 'Velociraptor', pos: 'LW', nat: 'MN', from: 'The Gobi Desert', ht: 30, wt: 33, tend: ['m_pack', 'm_claw', 'm_feathers'], d: 'Real velociraptors were about the size of a turkey. Nobody told him, and nobody wants to.' },
+    { k: 'krampus', n: 'Krampus', pos: 'D', nat: 'AT', from: 'The Austrian Alps', ht: 84, wt: 310, tend: ['m_naughty', 'm_chains', 'm_birch'], d: 'Santa’s other half. Handles the naughty list personally, mostly along the boards.' },
+    { k: 'leprechaun', n: 'Leprechaun', pos: 'RW', nat: 'IE', from: 'The End of the Rainbow', ht: 36, wt: 40, tend: ['m_luck', 'm_potgold', 'm_rainbow'], d: 'Two feet of pure luck. Every bounce goes his way, and he never lets you forget it.' },
+    { k: 'mummy', n: 'The Mummy', pos: 'D', nat: 'EG', from: 'The Valley of the Kings', ht: 72, wt: 120, tend: ['m_wrapped', 'm_ancient', 'm_curse'], d: 'Three thousand years old and still blocking shots. Slow to get going, impossible to get past.' },
+    { k: 'gnome', n: 'Garden Gnome', pos: 'RW', nat: 'DE', from: 'A Garden in Bavaria', ht: 28, wt: 30, tend: ['m_garden', 'm_lowcentre', 'm_redhat'], d: 'Stood perfectly still in a garden for forty years. Now he will not stop moving.' },
+    { k: 'odin', n: 'Odin', pos: 'C', nat: 'NO', from: 'Asgard', ht: 80, wt: 260, tend: ['m_ravens', 'm_allfather', 'm_spear'], d: 'The Allfather traded an eye for wisdom. He sees the whole ice with the other one.' },
     // unlocked by tapping, never from a pick: 1,000,000 taps in total
-    { k: 'goldenboy', n: 'Goldenboy', pos: 'C', type: 'playmaker', nat: 'CA', from: 'A Backyard Rink in Ontario', ht: 72, wt: 195, tend: ['m_golden', 'm_vision', 'm_captain'], unlock: 'taps', d: 'The best player who ever lived, and he knows it. Every attribute 99, every night.' }
+    { k: 'goldenboy', n: 'Goldenboy', pos: 'C', nat: 'CA', from: 'A Backyard Rink in Ontario', ht: 72, wt: 195, tend: ['m_golden', 'm_vision', 'm_captain'], unlock: 'taps', d: 'The best player who ever lived, and he knows it. Every attribute 99, every night.' }
   ];
   const MYTH_TAPS = 1000000;   // taps that unlock Goldenboy
   const MYTH_COLOR = '#f4f6fb';
@@ -410,6 +411,7 @@
     { k: 'fifty', n: '50-goal seasons', tiers: [1, 3, 5, 10], theme: { slot: 'stick', pool: 'F' } },
     { k: 'hundred', n: '100-point seasons', tiers: [1, 3, 5, 10], theme: { slot: 'gloves', pool: 'F' } },
     { k: 'cups', n: 'Championships', tiers: [1, 3, 5, 10, 15], theme: { slot: 'helmet', pool: 'D' } },
+    { k: 'sweeps', n: 'Playoff sweeps', tiers: [1, 5, 10, 25, 50], theme: { slot: 'skates', pool: 'G' } },
     { k: 'awards', n: 'Season awards won', tiers: [1, 5, 15, 40, 80], theme: { slot: 'gloves', pool: 'D' } },
     { k: 'gold', n: 'Hall of Famers made', tiers: [1, 3, 5, 10], theme: { slot: 'skates', pool: 'F' } },
     { k: 'seasons', n: 'Seasons played', tiers: [1, 5, 10, 20, 30], theme: { slot: 'skates', pool: 'D' } },
