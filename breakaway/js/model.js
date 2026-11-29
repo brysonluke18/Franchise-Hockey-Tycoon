@@ -150,7 +150,7 @@
 
   // three tendencies, never two from the same group; about half good, half bad
   function rollTend(p, rnd) {
-    const r = rnd || rand, pool = Object.keys(D.TENDENCIES).filter(k => !!D.TENDENCIES[k].g === (p.pos === 'G'));
+    const r = rnd || rand, pool = Object.keys(D.TENDENCIES).filter(k => !D.TENDENCIES[k].myth && !!D.TENDENCIES[k].g === (p.pos === 'G'));
     const out = [], used = {};
     // weighted by the player's type: Snipers lean Shoots First and Natural Scorer, Enforcers lean Big Hitter and Hothead
     const wt = k => { const t = D.TENDENCIES[k]; return t.w && t.w[p.type] != null ? t.w[p.type] : 1; };
@@ -166,7 +166,7 @@
   function rerollTendOne(p, idx) {
     const cur = (p.tend || [])[idx]; if (!cur) return null;
     const used = {}; p.tend.forEach((k, i) => { if (i !== idx && D.TENDENCIES[k]) used[D.TENDENCIES[k].x] = 1; });
-    const pool = Object.keys(D.TENDENCIES).filter(k => !!D.TENDENCIES[k].g === (p.pos === 'G') && k !== cur && !used[D.TENDENCIES[k].x]);
+    const pool = Object.keys(D.TENDENCIES).filter(k => !D.TENDENCIES[k].myth && !!D.TENDENCIES[k].g === (p.pos === 'G') && k !== cur && !used[D.TENDENCIES[k].x]);
     if (!pool.length) return null;
     const ws = pool.map(k => { const t = D.TENDENCIES[k]; return t.w && t.w[p.type] != null ? t.w[p.type] : 1; }), tot = ws.reduce((s, x) => s + x, 0);
     let x = rand() * tot, j = 0; while (j < pool.length - 1 && x >= ws[j]) { x -= ws[j]; j++; }
@@ -270,7 +270,8 @@
       else if (s === 'ofd+ofd') parts.push({ t: 'two OFDs', v: -0.04 });
       else if (s === 'dfd+dfd') parts.push({ t: 'two DFDs', v: -0.02 });
     }
-    if (ps.length > 1 && ps.some(p => (p.tend || []).indexOf('leader') >= 0)) parts.push({ t: 'leader', v: 0.02 });
+    // chemistry tendencies (Leader, and Mythicals like Jolly or Grandma hugs): the best one on the unit counts
+    if (ps.length > 1) { let best = null; ps.forEach(p => (p.tend || []).forEach(k => { const t = D.TENDENCIES[k]; if (t && t.fx && t.fx.chem && (!best || t.fx.chem > best.fx.chem)) best = t; })); if (best) parts.push({ t: best.n.toLowerCase(), v: best.fx.chem }); }
     const natSame = nats.length - new Set(nats).size;
     if (ps.length > 1 && natSame && natSame === nats.length - 1) parts.push({ t: 'all ' + nationOf(ps[0]).n, v: 0.05 });
     else if (natSame) parts.push({ t: 'shared country', v: 0.015 });

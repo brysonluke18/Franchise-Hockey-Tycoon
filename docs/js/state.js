@@ -594,11 +594,13 @@
     for (let n = 0; n < c.gear[0]; n++) { const g = M.makeGear(c.gear[1], M.rand() < 0.1 ? 'goalie' : 'skater'); st.gear.push(g); got.push(M.gearName(g)); }
     const round = Math.max(1, Math.min(5, Math.ceil(tier() / 1.6)));
     addPick(round); got.push(ord(round) + '-round draft pick');
-    const posName = { F: 'forward', D: 'defenseman', G: 'goalie', S: 'skater', A: 'player' }[c.player[1]];
+    // the position follows the lineup's shape: 12 forwards, 6 defensemen, 2 goalies (a goalie 1 time in 10)
+    const grp = M.pick(['F', 'F', 'F', 'F', 'F', 'F', 'D', 'D', 'D', 'G']);
+    const posName = { F: 'forward', D: 'defenseman', G: 'goalie' }[grp];
     const pack = {
       kind: 'champion', title: 'Championship pack',
       sub: 'Also in the pack: ' + got.join(', ') + '. Now sign a ' + D.RARITY[D.RIDX[rarity]].n.toLowerCase() + ' ' + posName + ' who beats your team average. You choose his country.',
-      rarity, posGroup: c.player[1], div: st.div, target: Math.round(teamOvr() + 5)
+      rarity, posGroup: grp, div: st.div, target: Math.round(teamOvr() + 5)
     };
     if (st.pending) { st.pickQueue = st.pickQueue || []; st.pickQueue.unshift({ pending: pack }); } else st.pending = pack;
   }
@@ -982,7 +984,7 @@
   }
   // tendency reroll: Legendary and Hall of Fame players only, paid in the player's own shard type and expensive:
   // 120 shards, +60 for every earlier reroll on him (goalies use the goalie multiplier)
-  function canRerollTend(p) { return !!p && (p.rarity === 'legendary' || M.isGold(p)); }
+  function canRerollTend(p) { return !!p && !p.myth && (p.rarity === 'legendary' || M.isGold(p)); }   // Mythical tendencies are their signature: fixed
   function tendRerollCost(p) { return Math.round((120 + 60 * (p.rerolls || 0)) * (p.pos === 'G' ? D.GOALIE_SHARD_MULT : 1)); }
   function rerollTend(pid, idx) {
     const p = byId(pid); if (!canRerollTend(p)) return null;
@@ -1793,6 +1795,16 @@
       M.setFavorite(st.fav || null);
       st.team.roster.forEach(M.migratePlayer);
       (st.fa || []).forEach(a => M.migratePlayer(a.p));
+      // retired Mythicals become a new one at the same position; every Mythical takes its current signature look and tendencies
+      const MYTH_SWAP = { moose: 'yeti', gus: 'santa', ghost: 'grandma', ranger: 'nessie' };
+      if (st.myths) Object.keys(MYTH_SWAP).forEach(k => { if (st.myths[k]) { delete st.myths[k]; st.myths[MYTH_SWAP[k]] = 1; } });
+      st.team.roster.forEach(p => {
+        if (!p.myth) return;
+        if (MYTH_SWAP[p.myth]) p.myth = MYTH_SWAP[p.myth];
+        const def = D.MYTHICALS.find(m => m.k === p.myth); if (!def) return;
+        Object.assign(p, { name: def.n, nat: def.nat, ht: def.ht, wt: def.wt, type: def.type, tend: def.tend.slice(), tendV: 2, look: {} });
+        if (/^Mythical · from /.test(p.how || '')) p.how = 'Mythical · from ' + def.from;
+      });
       st.gear.forEach(g => { if (g.kind === 'goalie' && !D.GEAR_SLOTS.goalie.some(s => s.k === g.slot)) g.slot = 'glove'; });
       const lv = g => { if (g && g.level) { g.p += g.level; g.level = 0; } if (g && !st.gearV2) { g.p = Math.max(1, Math.round(g.p * 0.47)); g.s = Math.round((g.s || 0) * 0.4); } };
       st.gear.forEach(lv); st.team.roster.forEach(p => Object.keys(p.gear).forEach(k => lv(p.gear[k])));

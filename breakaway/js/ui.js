@@ -475,6 +475,10 @@
       'After winning the Elite title you can start a new franchise: back to the Rec League with a harder league, more income, a head start and some players carried over as Legacy players.',
       'Everyone else retires to Franchise history, where you can bring one back for a Legend token.',
       'Franchise pucks are paid when you start a new franchise, based on how the one you finished went: titles, Elite titles (each repeat Elite title pays more) and franchise achievements. Spend them in the Franchise store on the Trophies tab for permanent upgrades and Mythical picks.']],
+    ['Mythicals', [
+      'Ten one-of-a-kind players (Sasquatch, Santa, Grandma Rose and more). A Mythical pick in the Franchise store brings one you don’t have yet, at random. Each pick costs more than the last.',
+      'Mythicals arrive a little above your lineup with every cap at the top, so they never need promotions. Each has three signature tendencies that can’t be rerolled.',
+      'They never retire, can’t be traded and come back with you to every new franchise. The Collection shows the ones you’re still missing as silhouettes.']],
     ['Save files', [
       'You have three save slots (Saves on the Team page). Saves live on this device.']]
   ];
@@ -634,7 +638,7 @@
     const st = ST.get(), own = st.myths || {};
     let h = sheetHead('Mythicals', Object.keys(own).length + ' of ' + D.MYTHICALS.length + ' collected', 'data-act="close"');
     h += '<div class="myth-grid">' + D.MYTHICALS.map(m => {
-      const got = own[m.k], fake = { id: 'myth-' + m.k, pos: m.pos, nat: m.nat, look: Object.assign({}, m.look), type: m.type };
+      const got = own[m.k], fake = { id: 'myth-' + m.k, myth: m.k, pos: m.pos, nat: m.nat, look: {}, type: m.type };
       return '<div class="myth' + (got ? ' got' : '') + '"><span class="myth-face">' + A.portrait(fake, st.team, 72, got ? D.MYTH_COLOR : '#222') + '</span>' +
         '<b>' + (got ? esc(m.n) : '???') + '</b><i>' + (got ? m.pos + ' · ' + flag(m.nat, 12) + ' ' + esc(m.from) : 'Not found yet') + '</i>' + (got ? '<em>' + esc(m.d) + '</em>' : '') + '</div>';
     }).join('') + '</div>';
@@ -740,7 +744,7 @@
     const canRr = ST.canRerollTend(p), rrCost = canRr ? ST.tendRerollCost(p) : 0;
     if ((p.tend || []).length) h += '<div class="tends">' + p.tend.map((k, i) => { const t = D.TENDENCIES[k]; return t ? '<span class="tend ' + (t.good ? 'up' : 'down') + '" title="' + esc(t.d) + '"><b>' + (t.good ? '+' : '−') + '</b>' + esc(t.n) + '<i>' + esc(t.d) + '</i>' +
       (canRr ? '<button class="tend-rr" data-retend="' + p.id + '" data-ti="' + i + '"' + (st.shards[poolOf(p)] < rrCost ? ' disabled' : '') + '>' + ic('swap', 11) + ' ' + rrCost + ' ' + poolOf(p) + '</button>' : '') + '</span>' : ''; }).join('') + '</div>' +
-      (canRr ? '' : '<div class="tend-lock">' + ic('lock', 12) + ' Rerolling tendencies unlocks at Legendary.</div>');
+      (p.myth ? '<div class="tend-lock myth-sig">' + ic('star', 12) + ' Signature tendencies: one of a kind, and they never change.</div>' : canRr ? '' : '<div class="tend-lock">' + ic('lock', 12) + ' Rerolling tendencies unlocks at Legendary.</div>');
     const sv = l => l.sa ? (1 - l.ga / l.sa).toFixed(3).slice(1) : '—', pmf = v => (v > 0 ? '+' : '') + (v || 0);
     const cols = isG ? [['GP', l => l.gp || 0], ['W', l => l.w || 0], ['L', l => l.l || 0], ['SO', l => l.so || 0], ['SV%', sv], ['G', l => l.g || 0]]
       : [['GP', l => l.gp || 0], ['G', l => l.g || 0], ['A', l => l.a || 0], ['P', l => l.p || 0], ['+/-', l => pmf(l.pm)], ['PIM', l => l.pim || 0]];
@@ -765,13 +769,15 @@
     if (allCost) h += '<button class="btn primary" data-trainall="' + p.id + '"' + (st.pucks < allCost ? ' disabled' : '') + '>' + ic('dumbbell', 16) + ' Train every attribute +1 · ' + fmt(allCost) + '</button>';
     if (allCost) h += '<button class="btn" data-trainmax="' + p.id + '" style="margin-top:6px">' + ic('up', 16) + ' Spend all pucks on ' + esc(last(p)) + '</button>';
     h += '<div class="legend"><span><i class="lg-t"></i>trained</span><span><i class="lg-g"></i>gear, boosts</span><span><i class="lg-tr"></i>trophies, legacy</span><span><i class="lg-c"></i>cap</span><span><sup class="str">▲</sup> strength</span><span><sup class="weak">▼</sup> weakness</span></div>';
-    if (p.legacyB) h += '<div class="tbonus">' + ic('trophy', 16) + '<span><b>Legacy +' + p.legacyB + '</b> to every attribute, earned by carrying him into a new franchise. Legacy players come back Legendary, so they can grow all the way.</span></div>';
+    if (p.legacyB) h += '<div class="tbonus">' + ic('trophy', 16) + '<span><b>Legacy +' + p.legacyB + '</b> to every attribute, earned by carrying ' + (p.myth ? 'this Mythical' : 'him') + ' into a new franchise.' + (p.myth ? '' : ' Legacy players come back Legendary, so they can grow all the way.') + '</span></div>';
     const tb = Object.keys(p.tb || {}).filter(k => p.tb[k]);
     if (tb.length) h += '<div class="tbonus">' + ic('trophy', 16) + '<span><b>Trophy stats</b> (up to 5 wins per award count)<br>' + Object.keys(p.tbc || {}).filter(k => p.tbc[k]).map(k => { const aw = ST.AWARDS.find(x => x.k === k), b = D.TROPHY_BONUS[k] || {}; return esc(aw ? aw.n : k) + ' ×' + p.tbc[k] + ': ' + Object.keys(b).filter(a => p.a[a] != null).map(a => '+' + b[a] * p.tbc[k] + ' ' + D.ATTR_LABEL[a]).join(', '); }).join('<br>') + '</span></div>';
 
-    h += '<div class="sec-h in"><h2>Rarity</h2><span class="sec-note">Promotion raises caps only</span></div><div class="ladder">' + D.RARITY.map((r, i) =>
+    if (p.myth) h += '<div class="sec-h in"><h2>Mythical</h2><span class="sec-note">One of a kind</span></div><div class="tbonus myth-note">' + ic('star', 16) + '<span>' + esc((D.MYTHICALS.find(m => m.k === p.myth) || {}).d || '') + ' Mythicals need no promotions: every cap is already at the top. They never retire, can’t be traded, and come back to every new franchise a little above your roster.</span></div>';
+    else h += '<div class="sec-h in"><h2>Rarity</h2><span class="sec-note">Promotion raises caps only</span></div><div class="ladder">' + D.RARITY.map((r, i) =>
       '<span class="lr' + (i < ri ? ' past' : i === ri ? ' cur' : '') + (i > ST.promoCap() ? ' locked' : '') + '" style="--rc:' + r.color + '"><i></i><b>' + r.n + '</b><em>' + (i === 4 && ri < 4 ? 'acquire' : r.cap) + '</em></span>').join('') + '</div>';
-    if (next && ST.canPromote(p)) {
+    if (p.myth) { /* no rarity ladder for Mythicals */ }
+    else if (next && ST.canPromote(p)) {
       const have = st.shards[pool], need = ST.promoCost(p), can = have >= need;
       h += '<div class="promo"><div class="promo-bar"><i style="width:' + Math.min(100, 100 * have / need) + '%;background:' + POOLC[pool] + '"></i></div>' +
         '<div class="promo-row"><span>' + shardIc(pool, 14) + ' ' + have + ' / ' + need + ' ' + POOLN[pool].toLowerCase() + ' shards</span>' +
@@ -792,7 +798,7 @@
         '<button class="btn sm" data-tokbuy="1">Buy 5 · $0.99</button><span class="legtok">You have ' + (st.legendTokens || 0) + ' Legend token' + ((st.legendTokens || 0) === 1 ? '' : 's') + '</span></div></div></div>';
     }
     else if (next) h += '<div class="note">Division ' + st.div + ' allows promotions up to ' + D.RARITY[ST.promoCap()].n + '. Move up a division to go further.</div>';
-    else h += '<div class="note">Top tier. Train to 99 and gear past it to reach <b style="color:var(--gold)">HoF</b>.</div>';
+    else if (!p.myth) h += '<div class="note">Top tier. Train to 99 and gear past it to reach <b style="color:var(--gold)">HoF</b>.</div>';
 
     h += '<div class="sec-h in"><h2>Equipment</h2><span class="sec-note">Gear stacks on top of the cap</span></div><div class="slots">';
     D.GEAR_SLOTS[isG ? 'goalie' : 'skater'].forEach(s => {

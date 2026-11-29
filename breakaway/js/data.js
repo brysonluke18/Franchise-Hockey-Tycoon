@@ -20,7 +20,8 @@
     { c: 'NZ', n: 'New Zealand', w: 1 }, { c: 'BR', n: 'Brazil', w: 1 }, { c: 'MX', n: 'Mexico', w: 1 },
     { c: 'ZA', n: 'South Africa', w: 1 }, { c: 'IL', n: 'Israel', w: 1 },
     // Mythical-only homes (never rolled for regular players)
-    { c: 'VA', n: 'Vatican City', w: 0 }, { c: 'AN', n: 'Andromeda', w: 0 }
+    { c: 'VA', n: 'Vatican City', w: 0 }, { c: 'AN', n: 'Andromeda', w: 0 }, { c: 'NP', n: 'Nepal', w: 0 },
+    { c: 'XD', n: 'The Deep', w: 0 }, { c: 'XN', n: 'North Pole', w: 0 }
   ];
 
   // Name pools: common, believable names for each country (no famous NHL surnames)
@@ -281,18 +282,54 @@
 
   // ---------------------------------------------------------------- mythicals
   // One-of-a-kind players, only from the Mythical draft pick in the Franchise store. They carry over to every new
-  // franchise automatically. look: portrait overrides (skinHex, hairHex, hair, beard, mask)
+  // franchise automatically. each has its own portrait (art.js) and three signature tendencies that never reroll
   const MYTHICALS = [
-    { k: 'sasquatch', n: 'Sasquatch', pos: 'D', type: 'dfd', nat: 'US', from: 'Pacific Northwest', ht: 98, wt: 500, tend: ['hitter', 'blocker', 'leader'], look: { skinHex: '#6b4a2b', hairHex: '#3b2414', hair: 'long', beard: 'full' }, d: 'Eight feet of Pacific Northwest legend. Nobody has ever filmed him clearly.' },
-    { k: 'visitor', n: 'The Visitor', pos: 'C', type: 'playmaker', nat: 'AN', from: 'Andromeda', ht: 73, wt: 150, tend: ['speedster', 'scorer', 'clutch'], look: { skinHex: '#7ed957', hairHex: '#7ed957', hair: 'buzz', beard: 'none' }, d: 'Arrived in a flash of light over the arena. Plays the game like he has seen it from above.' },
-    { k: 'pope', n: 'The Pope', pos: 'G', type: 'goalie', nat: 'VA', from: 'Vatican City', ht: 70, wt: 170, tend: ['biggame', 'calm', 'glovehand'], look: { mask: 'white', skinHex: '#f0d2b8' }, d: 'Blesses both posts before every game. Saves you swear were miracles.' },
-    { k: 'groque', n: 'Groque', pos: 'RW', type: 'power', nat: 'CA', from: 'Montreal, Quebec', ht: 76, wt: 260, tend: ['shooter', 'disciplined', 'grinder'], look: { skinHex: '#a7b2bd', hairHex: '#5d6b7d', hair: 'buzz', beard: 'none' }, d: 'A French-Canadian hockey robot. Answers every question with a slapshot.' },
-    { k: 'ranger', n: 'Ranger Bear', pos: 'D', type: 'twd', nat: 'US', from: 'the national forest', ht: 80, wt: 410, tend: ['backcheck', 'leader', 'disciplined'], look: { skinHex: '#8b5a2b', hairHex: '#5a3618', hair: 'curly', beard: 'full' }, d: 'Only you can prevent goals against. Wears the hat in the locker room.' },
-    { k: 'ghost', n: 'The Ghost of ’72', pos: 'LW', type: 'sniper', nat: 'CA', from: 'the old barn', ht: 71, wt: 175, tend: ['clutch', 'scorer', 'speedster'], look: { skinHex: '#dfe8f0', hairHex: '#c9d4de', hair: 'flow', beard: 'mustache' }, d: 'Scored the winner in a game nobody can find a record of. Glows faintly in the playoffs.' },
-    { k: 'moose', n: 'Moose', pos: 'LW', type: 'power', nat: 'CA', from: 'the Canadian backwoods', ht: 79, wt: 330, tend: ['netfront', 'hitter', 'disciplined'], look: { skinHex: '#7a5230', hairHex: '#4a2e18', hair: 'short', beard: 'full' }, d: 'Wandered onto the ice during a practice and never left.' },
-    { k: 'gus', n: 'Old-Timer Gus', pos: 'C', type: 'playmaker', nat: 'CA', from: 'the Tuesday beer league', ht: 69, wt: 215, tend: ['passer', 'scorer', 'lazy'], look: { hairHex: '#b9b9b9', hair: 'short', beard: 'full' }, d: 'Fifty-eight years old. Has not backchecked since 1991. Still has the best hands in the building.' }
+    { k: 'sasquatch', n: 'Sasquatch', pos: 'D', type: 'dfd', nat: 'US', from: 'the Pacific Northwest', ht: 98, wt: 500, tend: ['m_footprints', 'm_treeline', 'm_elusive'], d: 'Eight feet of Pacific Northwest legend. Nobody has ever filmed him clearly.' },
+    { k: 'visitor', n: 'The Visitor', pos: 'C', type: 'playmaker', nat: 'AN', from: 'Andromeda', ht: 73, wt: 150, tend: ['m_foresight', 'm_warp', 'm_abduct'], d: 'Arrived in a flash of light over the arena. Plays the game like he has seen it from above.' },
+    { k: 'pope', n: 'The Pope', pos: 'G', type: 'goalie', nat: 'VA', from: 'Vatican City', ht: 70, wt: 170, tend: ['m_blessing', 'm_miracle', 'm_infallible'], d: 'Blesses both posts before every game. Saves you would swear were miracles.' },
+    { k: 'groque', n: 'Groque', pos: 'RW', type: 'power', nat: 'CA', from: 'Montreal, Quebec', ht: 76, wt: 260, tend: ['m_algorithm', 'm_nocode', 'm_bonjour'], d: 'A French-Canadian hockey robot. Answers every question with a slapshot.' },
+    { k: 'leviathan', n: 'Leviathan', pos: 'G', type: 'goalie', nat: 'XD', from: 'the deep ocean', ht: 84, wt: 620, tend: ['m_tentacles', 'm_ink', 'm_depths'], d: 'Rose from the deep and wrapped all eight arms around the net. Nothing gets through.' },
+    { k: 'yeti', n: 'Yeti', pos: 'LW', type: 'enforcer', nat: 'NP', from: 'the Himalayas', ht: 94, wt: 450, tend: ['m_avalanche', 'm_icevein', 'm_abominable'], d: 'Sasquatch’s cousin from the top of the world. Brings his own snowstorm.' },
+    { k: 'chupacabra', n: 'Chupacabra', pos: 'RW', type: 'sniper', nat: 'MX', from: 'the Mexican hills', ht: 66, wt: 140, tend: ['m_pest', 'm_nocturnal', 'm_quick'], d: 'Small, fast and nasty. Nobody knows what it is, but everybody hates playing against it.' },
+    { k: 'nessie', n: 'Nessie', pos: 'D', type: 'twd', nat: 'GB', from: 'Loch Ness, Scotland', ht: 90, wt: 900, tend: ['m_loch', 'm_neck', 'm_sightings'], d: 'Spends most games under the surface, then pops up exactly where the puck is.' },
+    { k: 'santa', n: 'Santa Claus', pos: 'C', type: 'playmaker', nat: 'XN', from: 'the North Pole', ht: 69, wt: 290, tend: ['m_gifts', 'm_list', 'm_jolly'], d: 'Knows when you’ve been sleeping on defense. Never misses a delivery to the slot.' },
+    { k: 'grandma', n: 'Grandma Rose', pos: 'LW', type: 'sniper', nat: 'CA', from: 'the house down the street', ht: 61, wt: 125, tend: ['m_cookies', 'm_knitting', 'm_hugs'], d: 'Eighty-two years old. Brings a tin of cookies to every game and puts up points like nobody else.' }
   ];
-  const MYTH_COLOR = '#ff4fd8';
+  const MYTH_COLOR = '#f4f6fb';
+  // signature tendencies: Mythicals only, never rolled, never rerolled
+  const MYTH_TEND = {
+    m_footprints: { n: 'Big footprints', good: true, d: 'Flattens anyone in the crease (+80% hits)', fx: { hits: 1.8 } },
+    m_treeline: { n: 'Blocks out the sun', good: true, d: 'Gets in front of everything (+80% blocks)', fx: { blk: 1.8 } },
+    m_elusive: { n: 'Never caught on camera', good: true, d: 'Referees never quite see him do it (−60% penalties)', fx: { pim: 0.4 } },
+    m_foresight: { n: 'Seen it from above', good: true, d: 'Reads every play before it happens (+35% assists)', fx: { ast: 1.35 } },
+    m_warp: { n: 'Warp speed', good: true, d: 'Faster than the eye can follow (+25% shots, +10% goals)', fx: { shot: 1.25, goal: 1.1 } },
+    m_abduct: { n: 'Puck abduction', good: true, d: 'Pucks just vanish off opponents’ sticks (+20% defensive work)', fx: { back: 1.2 } },
+    m_blessing: { n: 'Blessed posts', good: true, d: 'Blesses both posts before every game (+.005 SV%)', g: true, fx: { sv: 0.005 } },
+    m_miracle: { n: 'Miracle worker', good: true, d: 'Rises to the biggest occasions (+.006 SV% in the playoffs)', g: true, fx: { po_sv: 0.006 } },
+    m_infallible: { n: 'Infallible', good: true, d: 'Never lets in a soft one (+.003 SV%)', g: true, fx: { sv: 0.003 } },
+    m_algorithm: { n: 'Shot algorithm', good: true, d: 'Calculates the perfect shot every time (+25% goal share)', fx: { goal: 1.25 } },
+    m_nocode: { n: 'Penalties not in his code', good: true, d: 'Cannot break a rule he was never programmed with (−90% penalties)', fx: { pim: 0.1 } },
+    m_bonjour: { n: 'Bonjour, hello', good: true, d: 'Greets every defender with a bodycheck (+50% hits)', fx: { hits: 1.5 } },
+    m_tentacles: { n: 'Eight arms', good: true, d: 'Covers every corner of the net at once (+.006 SV%)', g: true, fx: { sv: 0.006 } },
+    m_ink: { n: 'Ink cloud', good: true, d: 'Shooters lose the net in a cloud of ink (+.003 SV%)', g: true, fx: { sv: 0.003 } },
+    m_depths: { n: 'From the depths', good: true, d: 'Drags the other team under in big games (+.006 SV% in the playoffs)', g: true, fx: { po_sv: 0.006 } },
+    m_avalanche: { n: 'Avalanche', good: true, d: 'Buries anyone in his path (+60% hits, +10% defensive work)', fx: { hits: 1.6, back: 1.1 } },
+    m_icevein: { n: 'Ice in his veins', good: true, d: 'Gets colder as the stakes rise (+25% goal share in the playoffs)', fx: { po_goal: 1.25 } },
+    m_abominable: { n: 'Abominable', good: true, d: 'Opponents would rather not go near him (+50% blocks)', fx: { blk: 1.5 } },
+    m_pest: { n: 'Pest', good: true, d: 'Gets under everyone’s skin, and sometimes his own (+40% hits, +50% penalties)', fx: { hits: 1.4, pim: 1.5 } },
+    m_nocturnal: { n: 'Nocturnal', good: true, d: 'Strikes when nobody is looking (+15% goal share)', fx: { goal: 1.15 } },
+    m_quick: { n: 'Gone in a flash', good: true, d: 'Darts in and out of the slot (+25% shots)', fx: { shot: 1.25 } },
+    m_loch: { n: 'Home waters', good: true, d: 'Patrols the blue line like it is her loch (+60% blocks)', fx: { blk: 1.6 } },
+    m_neck: { n: 'Long reach', good: true, d: 'That neck gets to pucks nobody else can (+20% defensive work, +15% assists)', fx: { back: 1.2, ast: 1.15 } },
+    m_sightings: { n: 'Rare sightings', good: true, d: 'Pops up at the perfect moment (+20% goal share in the playoffs)', fx: { po_goal: 1.2 } },
+    m_gifts: { n: 'Gifts for everyone', good: true, d: 'Every linemate gets something under the tree (+45% assists)', fx: { ast: 1.45 } },
+    m_list: { n: 'Checking it twice', good: true, d: 'Knows exactly who has been naughty on defense (+15% defensive work)', fx: { back: 1.15 } },
+    m_jolly: { n: 'Jolly', good: true, d: 'Keeps the whole bench smiling (+3% chemistry for his line or pair)', fx: { chem: 0.03 } },
+    m_cookies: { n: 'A cookie for every point', good: true, d: 'Bakes a cookie for every point she scores, and she bakes a lot (+40% goal share, +35% assists)', fx: { goal: 1.4, ast: 1.35 } },
+    m_knitting: { n: 'Knitting between periods', good: true, d: 'Calm, patient, never rattled (−60% penalties)', fx: { pim: 0.4 } },
+    m_hugs: { n: 'Grandma hugs', good: true, d: 'Nobody fights on her line (+3% chemistry for her line)', fx: { chem: 0.03 } }
+  };
+  Object.keys(MYTH_TEND).forEach(k => { TENDENCIES[k] = Object.assign({ myth: true, x: k }, MYTH_TEND[k]); });
 
   // ---------------------------------------------------------------- boosts
   const BOOSTS = [
