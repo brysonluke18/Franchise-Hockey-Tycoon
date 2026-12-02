@@ -4,10 +4,10 @@
   "version": "1.0.0",
   "description": "iOS app wrapper (Capacitor) for Franchise Hockey Tycoon. The game itself lives in ../breakaway.",
   "dependencies": {
-    "@capacitor/core": "^7.0.0",
-    "@capacitor/ios": "^7.0.0"
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.0.0"
+    "@capacitor/cli": "8.6.2"
   }
 }

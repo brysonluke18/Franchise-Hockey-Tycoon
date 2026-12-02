@@ -60,7 +60,7 @@ The iPhone app is the same game wrapped in a native shell with [Capacitor](https
 - This is a test build: Developer mode and the Mythical previews are still on (see the checklist below).
 - Purchases in the Store tab are placeholders that never charge. That's fine for internal TestFlight testing. External TestFlight testing goes through Beta App Review, and both it and the App Store require real In-App Purchases (or no purchase buttons).
 - The game's fonts load from Google Fonts. Offline, it falls back to the system font.
-- To regenerate the project from scratch (Node 20+): `cd mobile`, `npm install`, then `npx cap sync ios`.
+- To regenerate the project from scratch (Node 22+): `cd mobile`, `npm install`, then `npx cap sync ios`.
 
 ## Before the final app build
 
