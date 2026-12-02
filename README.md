@@ -36,6 +36,32 @@ Found a bug or have feedback? Open an issue.
 
 To ship an update: bump `CACHE` in `breakaway/sw.js`, run `./build-web.ps1`, then commit and push.
 
+## iOS app (TestFlight)
+
+The iPhone app is the same game wrapped in a native shell with [Capacitor](https://capacitorjs.com). The Xcode project is committed, game files included, so building it needs only a Mac with Xcode; Node is not required.
+
+- `mobile/ios/App/App.xcodeproj` — the Xcode project. Its `App/public/` folder is a copy of the game; don't edit it by hand.
+- `build-ios.ps1` — copies the current game from `breakaway/` into the Xcode project. `build-web.ps1` runs it too.
+- `mobile/capacitor.config.json` — app name, bundle ID, background colour.
+- `.github/workflows/ios.yml` — on pushes to the GeuseBox Studios repo that touch `mobile/`, builds the app on a GitHub Mac as a compile check. Each run's **Artifacts** hold an unsigned `.ipa` and a Simulator build (`HockeyTycoon-simulator.zip`).
+
+**Upload to TestFlight**
+
+1. You need a Mac with the latest Xcode (App Store Connect rejects uploads from older Xcode versions) and an Apple Developer Program team.
+2. In App Store Connect, create the app with bundle ID `com.geuseboxstudios.hockeytycoon`. If that ID is taken or you want another, change it in Xcode and in `mobile/capacitor.config.json`, and do it before the first release.
+3. Open `mobile/ios/App/App.xcodeproj`. Select the **App** target, then **Signing & Capabilities**: pick your team and leave "Automatically manage signing" on.
+4. Under **General**, set **Version** (starts at 1.0). Raise **Build** for every upload; TestFlight rejects a build number it has already seen.
+5. Choose **Any iOS Device (arm64)** as the destination, then **Product → Archive**. In the Organizer, choose **Distribute App → App Store Connect → Upload**. The build appears in TestFlight after processing, usually 10–30 minutes.
+
+**Good to know**
+
+- Settings already made: iPhone only and portrait only (on iPad it runs in iPhone mode, so no iPad screenshots are needed), a dark launch screen, light status bar text, the app icon from `breakaway/icon.svg`, and `ITSAppUsesNonExemptEncryption = NO` so TestFlight doesn't ask about encryption on each upload.
+- Saves live in the app's web storage for `capacitor://localhost`. Don't set `ios.scheme` or `server.hostname` in `capacitor.config.json` after testers have saves, or their progress won't load.
+- This is a test build: Developer mode and the Mythical previews are still on (see the checklist below).
+- Purchases in the Store tab are placeholders that never charge. That's fine for internal TestFlight testing. External TestFlight testing goes through Beta App Review, and both it and the App Store require real In-App Purchases (or no purchase buttons).
+- The game's fonts load from Google Fonts. Offline, it falls back to the system font.
+- To regenerate the project from scratch (Node 20+): `cd mobile`, `npm install`, then `npx cap sync ios`.
+
 ## Before the final app build
 
 Temporary dev settings to undo before the store build:

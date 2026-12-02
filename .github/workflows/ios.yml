@@ -1,0 +1,135 @@
+# Builds the iOS app on a GitHub-hosted Mac.
+# First run: generates the Capacitor Xcode project (icon, launch screen, iPhone-only portrait settings)
+# and pushes it to the `ios-project` branch to be merged into main.
+# Every run: compile check of the iPhone build (unsigned) plus two downloads under the run's Artifacts:
+#   HockeyTycoon-unsigned.ipa  (not installable until signed; TestFlight builds are archived in Xcode)
+#   HockeyTycoon-simulator.zip (runs in the iOS Simulator, or upload it to a browser simulator service)
+name: iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'build-ios.ps1'
+      - '.github/workflows/ios.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    # The iOS app is built from the GeuseBox Studios repo only; skip on other copies of this repo.
+    if: github.repository_owner == 'GeuseBoxStudios'
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the game's web files
+        shell: pwsh
+        run: ./build-ios.ps1
+
+      - name: Install Capacitor
+        working-directory: mobile
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Generate the Xcode project (first run only)
+        id: scaffold
+        working-directory: mobile
+        run: |
+          if [ -d ios ]; then echo "new=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          npx cap add ios --packagemanager SPM
+          echo "new=true" >> "$GITHUB_OUTPUT"
+
+      - name: App icon, launch screen and iPhone settings (first run only)
+        if: steps.scaffold.outputs.new == 'true'
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          # Art is rendered with sharp in a scratch folder so it never touches package.json.
+          IMG="$RUNNER_TEMP/img"; mkdir -p "$IMG"
+          (cd "$IMG" && npm init -y >/dev/null && npm install --silent sharp@0.33.5)
+          cat > "$IMG/render.js" <<'JS'
+          const sharp = require('sharp');
+          const [kind, w, h, out, svg] = process.argv.slice(2);
+          const W = parseInt(w, 10), H = parseInt(h, 10), bg = '#0b1219';
+          const img = kind === 'icon'
+            ? sharp(svg, { density: 72 * W / 512 }).resize(W, H).flatten({ background: bg })
+            : sharp({ create: { width: W, height: H, channels: 3, background: bg } });
+          img.removeAlpha().png().toFile(out).then(() => console.log('wrote', out, W + 'x' + H));
+          JS
+          dims() { sips -g pixelWidth -g pixelHeight "$1" | awk '/pixelWidth/{w=$2} /pixelHeight/{h=$2} END{print w, h}'; }
+          # App icon from breakaway/icon.svg (opaque, as the App Store requires); plain dark launch screen.
+          find ios/App/App/Assets.xcassets -path '*AppIcon*' -name '*.png' | while read -r f; do
+            read -r w h < <(dims "$f"); node "$IMG/render.js" icon "$w" "$h" "$f" "$GITHUB_WORKSPACE/breakaway/icon.svg"; done
+          find ios/App/App/Assets.xcassets -path '*Splash*' -name '*.png' | while read -r f; do
+            read -r w h < <(dims "$f"); node "$IMG/render.js" solid "$w" "$h" "$f"; done
+
+          P=ios/App/App/Info.plist
+          pb() { /usr/libexec/PlistBuddy -c "Delete :$1" "$P" 2>/dev/null || true; /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$P"; }
+          # Portrait only, iPhone only (runs in iPhone mode on iPad, so no iPad screenshots needed).
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" "$P" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" "$P"
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations~ipad" "$P" 2>/dev/null || true
+          sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' ios/App/App.xcodeproj/project.pbxproj
+          # Light status bar text over the dark game, and skip TestFlight's encryption question on every upload.
+          pb UIUserInterfaceStyle string Dark
+          pb UIViewControllerBasedStatusBarAppearance bool false
+          pb UIStatusBarStyle string UIStatusBarStyleLightContent
+          pb ITSAppUsesNonExemptEncryption bool false
+
+          # Commit the copied game and Capacitor config too, so Xcode builds without Node.
+          sed -i '' '/App\/App\/public/d; /capacitor.config.json/d; /config.xml/d' ios/.gitignore
+
+          echo "--- Info.plist"; cat "$P"
+          echo "--- ios/.gitignore"; cat ios/.gitignore
+          echo "--- build settings"; grep -E "TARGETED_DEVICE_FAMILY|PRODUCT_BUNDLE_IDENTIFIER|MARKETING_VERSION|CURRENT_PROJECT_VERSION|IPHONEOS_DEPLOYMENT_TARGET" ios/App/App.xcodeproj/project.pbxproj | sort | uniq -c
+          echo "--- Package.swift"; cat ios/App/CapApp-SPM/Package.swift 2>/dev/null || true
+
+      - name: Copy the game into the Xcode project
+        working-directory: mobile
+        run: npx cap sync ios
+
+      - name: Build for iPhone (unsigned compile check)
+        run: |
+          xcodebuild -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd-device" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet build
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/dd-device/Build/Products/Release-iphoneos/App.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/HockeyTycoon-unsigned.ipa" Payload)
+
+      - name: Build for the iOS Simulator
+        run: |
+          xcodebuild -project mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd-sim" -quiet build
+          (cd "$RUNNER_TEMP/dd-sim/Build/Products/Release-iphonesimulator" && zip -qry "$RUNNER_TEMP/HockeyTycoon-simulator.zip" App.app)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HockeyTycoon-ios-${{ github.run_number }}
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/HockeyTycoon-unsigned.ipa
+            ${{ runner.temp }}/HockeyTycoon-simulator.zip
+
+      - name: Save the generated Xcode project to the ios-project branch (first run only)
+        if: steps.scaffold.outputs.new == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git checkout -b ios-project
+          git add mobile/ios mobile/package-lock.json
+          git status --short | head -60
+          git commit -q -m "Add the Capacitor iOS Xcode project (generated by the iOS build workflow)"
+          git push -f origin ios-project

@@ -26,3 +26,5 @@ $html = $html.Replace('</body>', $tail + '</body>')
 [IO.File]::WriteAllText((Join-Path $out 'index.html'), $html, (New-Object Text.UTF8Encoding $false))
 New-Item -ItemType File -Force (Join-Path $out '.nojekyll') | Out-Null
 Get-ChildItem -Recurse $out | Measure-Object -Property Length -Sum | ForEach-Object { "web build: $($_.Count) files, $([math]::Round($_.Sum/1KB)) KB" }
+# Keep the iOS app's copy of the game in step with the web build.
+& (Join-Path $here 'build-ios.ps1')
