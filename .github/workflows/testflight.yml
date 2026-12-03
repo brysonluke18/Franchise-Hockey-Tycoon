@@ -43,7 +43,7 @@ jobs:
 
       - name: Copy the game into the Xcode project
         working-directory: mobile
-        run: npm ci && npx cap sync ios
+        run: npm install && npx cap sync ios
 
       - name: API key
         env:

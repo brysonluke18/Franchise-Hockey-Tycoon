@@ -13,7 +13,15 @@
   const rcol = p => p.myth ? D.MYTH_COLOR : M.isGold(p) ? D.GOLD : M.rarityOf(p).color;
   const rname = p => p.myth ? 'Mythical' : M.isGold(p) ? 'HoF' : M.rarityOf(p).n;
   const natOf = p => M.nationOf(p);
-  const flag = (code, w) => A.flag(code, w || 16);
+  // Mythical lands (Andromeda, the North Pole...) only show on a Mythical's own card and in the collection;
+  // everywhere else a Mythical gets a star instead of a flag
+  const MYTHLAND = {}; D.NATIONS.forEach(n => { if (!n.w) MYTHLAND[n.c] = 1; });
+  const REAL_NATIONS = () => D.NATIONS.filter(n => n.w > 0);
+  const flag = (code, w) => MYTHLAND[code] ? '<span class="mstar" title="Mythical">' + ic('star', Math.round((w || 16) * 0.8)) + '</span>' : A.flag(code, w || 16);
+  const landFlag = (code, w) => A.flag(code, w || 16);
+  // captain and alternate letters
+  const leadBadge = p => p && p.lead ? '<span class="lead ' + (p.lead === 'C' ? 'c' : 'a') + '" title="' + (p.lead === 'C' ? 'Captain: +2 to every attribute' : 'Alternate captain: +1 to every attribute') + '">' + p.lead + '</span>' : '';
+  const AU = k => { if (G.AUDIO) G.AUDIO.play(k); };
   const last = p => { const s = p.name.split(' '); return s.length > 1 ? s.slice(1).join(' ') : p.name; };
   const first = p => p.name.split(' ')[0];
   const team = () => ST.get().team;
@@ -105,11 +113,11 @@
   }
   function gtile(p, slot, better) {
     if (!p) return '<span class="gt empty"></span>';
-    const al = !editMode && gtilePromo, onBench = better !== undefined, marks = al ? (al.gearP[p.id] && !onBench ? '<i class="mk g" title="Better gear in the locker">' + ic('gear', 9) + '</i>' : '') + (al.train[p.id] ? '<i class="mk t" title="Can train an attribute">' + ic('up', 9) + '</i>' : '') + (al.promo[p.id] ? '<i class="mk r" title="Can promote or break through">' + ic('star', 9) + '</i>' : '') : '';
+    const al = !editMode && gtilePromo, onBench = better !== undefined, marks = al ? (al.gearP[p.id] && !onBench ? '<i class="mk g" title="Better gear in the locker">' + ic('gear', 9) + '</i>' : '') + (al.train[p.id] ? '<i class="mk t" title="Can train an attribute">' + ic('up', 9) + '</i>' : '') + (al.promo[p.id] ? '<i class="mk r" title="Can promote">' + ic('star', 9) + '</i>' : '') : '';
     const sel = selSwap === p.id, can = editMode && selSwap && !sel && ST.canSwap(selSwap, p.id);
     const off = ['LW', 'C', 'RW'].indexOf(slot) >= 0 && p.pos !== slot;
     return '<button class="gt' + (sel ? ' sel' : '') + (can ? ' can' : '') + (editMode && selSwap && !sel && !can ? ' dim' : '') + '" data-p="' + p.id + '">' +
-      (marks ? '<span class="gt-mk">' + marks + '</span>' : '') + (better ? '<span class="gt-better" title="Better than a ' + p.pos + ' in your lineup">' + ic('up', 11) + '</span>' : '') + (p.locked ? '<span class="lk">' + ic('lock', 11) + '</span>' : '') + '<span class="gt-slot' + (off ? ' off' : '') + '">' + (p.myth && onBench ? 'ANY' : off ? slot + '·' + p.pos : slot) + '</span>' +
+      (marks ? '<span class="gt-mk">' + marks + '</span>' : '') + leadBadge(p) + (better ? '<span class="gt-better" title="Better than a ' + p.pos + ' in your lineup">' + ic('up', 11) + '</span>' : '') + (p.locked ? '<span class="lk">' + ic('lock', 11) + '</span>' : '') + '<span class="gt-slot' + (off ? ' off' : '') + '">' + (p.myth && onBench ? 'ANY' : off ? slot + '·' + p.pos : slot) + '</span>' +
       '<span class="pt-face">' + A.portrait(p, team(), 44, rcol(p)) + ovr(p) + '</span>' +
       '<span class="gt-n">' + flag(p.nat, 12) + esc(last(p)) + '</span>' +
       '<span class="gt-m">' + typeTag(p) + gearMini(p) + '</span></button>';
@@ -193,6 +201,7 @@
     const r = ar.getBoundingClientRect();
     const out = isGolden ? P.tapGolden() : P.tap(!!held);
     if (!out.v) return;
+    AU(isGolden ? 'golden' : 'tap');
     const cg = $('#ckGoal'); if (cg) cg.innerHTML = goalHTML();
     const cw = $('#ckWeek'); if (cw) cw.innerHTML = weekHTML();
     if (isGolden && golden) { golden.remove(); golden = null; goldenAt = performance.now() + 18000 + Math.random() * 14000; }
@@ -258,10 +267,12 @@
       h += '<section class="panel"><div class="ss-top"><div><div class="eyebrow">Regular season · ' + esc(d.n) + '</div>' +
         '<div class="ss-rec"><b>' + me.w + '-' + me.l + '-' + me.otl + '</b><span class="pill ' + (seed <= ST.poTeams() ? 'good' : 'bad') + '">' + ST.ord(seed) + (seed <= ST.poTeams() ? ' · in' : ' · out') + '</span></div></div>' +
         '<div class="ss-prog"><b>' + done + '<small>/' + total + '</small></b><i>games</i></div></div>' +
+        (st.held ? '<p class="sub">Your first season is ready. Look around first if you like: no games are played until you start.</p>' +
+          '<button class="btn primary big" data-act="startseason">Start season ' + st.season + '</button></section>' :
         livePanel('Game ' + (done + 1)) +
         '<div class="tick"><span>Next result</span><span class="tickbar"><i id="tickBar"></i></span><span id="tickTxt" class="num"></span></div>' +
         (st.dev ? '<div class="ss-tools"><button class="toggle' + (st.demo ? ' on' : '') + '" data-act="demo"><span class="tg-dot"></span>Demo clock ' + (st.demo ? 'on · 8s' : 'off · 30s') + '</button>' +
-        '<button class="btn sm devb" data-act="skip">' + ic('skip', 14) + ' Skip game (dev)</button></div>' : '') + '</section>';
+        '<button class="btn sm devb" data-act="skip">' + ic('skip', 14) + ' Skip game (dev)</button></div>' : '') + '</section>');
     } else if (st.phase === 'playoffs') h += playoffPanel();
     else {
       const lastS = st.history[0], champ = lastS && lastS.result === 'Champion';
@@ -403,6 +414,7 @@
         }
         const pk = hl ? hl.k + hl.t : '';
         if (pk !== popKey) {
+          if (hl && hl.k === 'goal' && hl.tag !== 'gg') AU('goal');
           popKey = pk; const el = $('#lvPop');
           if (el) { el.innerHTML = hl ? popHTML(hl) : ''; if (hl && an) placePop(el, an, hl.k === 'goal' ? an.net : hl.k === 'save' ? an.g : an.hit || an.pk); }
         }
@@ -423,24 +435,26 @@
       'Pucks are the main currency. You earn them by tapping on the Train tab, passively while the app is open, and from away earnings while it is closed.',
       'Tapping fast builds a combo that multiplies every tap (up to 5×). Notifications and pop-ups pause the combo so they never cost you one.',
       'The Shooting Drill is a 30-second mini-game: hit the lit targets fast and accurately for a big payout.',
-      'Daily tap goals pay shards and a pick; after them, every 500 taps drops a bonus. A weekly goal of 15,000 taps pays a 2nd-round pick, shards, gear and a Legend token. Every 10,000 taps in total also earns a Legend token.']],
+      'Daily tap goals pay shards and a pick; after them, every 500 taps drops a bonus. A weekly goal of 15,000 taps pays a 2nd-round pick, shards, gear and a Legend token. Tap milestones pay a Legend token too: 25,000, 75,000, 150,000, 300,000 and 500,000 taps in total, then every 250,000.']],
     ['Training players', [
-      'Spend pucks on a player’s attributes from his card. Each attribute stops at its cap.',
+      'Spend pucks on a player’s attributes from their card. Each attribute stops at its cap.',
+      'Your captain (C) gets +2 to every attribute and the two alternates (A) +1. Hand the letters to anyone from the player card.',
+      'Tap the pencil next to a player’s name to change the name, number, look, or whether the player is a man or a woman.',
       'Caps come from rarity (Common up to Legendary) and player type: a Sniper’s shooting reaches the top, his grit stays lower.',
       'Auto-train on the Team page spends all your pucks evenly across the lineup. “Spend all pucks” on a player card pours them into one player.',
       'Green up-arrows on a tile mean you can afford a training upgrade.']],
-    ['Rarity, promotions and breakthroughs', [
+    ['Rarity and promotions', [
       'Promoting a player to the next rarity raises his caps. It costs shards of his type (forward, defense or goalie). How high you can promote depends on your division.',
-      'Epic is as far as promotion goes. Six breakthroughs (also shards) lift an Epic all the way to Legendary-level caps, or a Legend token makes him Legendary at once.',
+      'Epic is as far as promotion goes. A Legend token makes an Epic player Legendary; otherwise Legendaries come from the draft, free agency, title packs and the three-for-one trade.',
       'A Legendary player who is fully trained reads 99 Overall. Gear, trophies and Legacy bonuses can push him past 99: that makes him a Hall of Famer.']],
     ['Shards', [
-      'Shards (F, D, G) pay for promotions, breakthroughs and tendency rerolls.',
+      'Shards (F, D, G) pay for promotions and tendency rerolls.',
       'You get them from rewards, daily goals, season awards, trade-ins and the shard exchange in the Office (tape or pucks).',
-      'You can swap one kind for another in the Office: 20 for 14 (goalie shards are worth more).']],
+      'You can swap one kind for another in the Office: 20 for 14 (goalie shards are worth more). Spare shards can also become a 3rd-round pick.']],
     ['Gear', [
       'Each player wears a helmet, gloves, stick and skates (goalies: glove, blocker, stick, pads). Gear adds attributes on top of the caps.',
       'Auto-equip gives the best gear to your best players by their own ability, not the gear they already wear. Tick “Re-fit all gear” to deal everything out again.',
-      'Spare gear can be salvaged for tape or fused: any 5 of a rarity become 1 of the next, or 3 of the same slot (plus tape) keep that slot.',
+      'Spare gear can be salvaged for tape or fused: any 5 of a rarity become 1 of the next, or 3 of the same slot (plus tape) keep that slot. Clean up locker (Office) keeps the two best of every slot and salvages the rest.',
       'Hall of Fame gear comes from franchise achievements and survives every new franchise.']],
     ['Lines and chemistry', [
       'You dress 4 forward lines, 3 defense pairs and 2 goalies. Better lines play more; the starter plays most nights.',
@@ -452,12 +466,12 @@
       'Each player has three tendencies, good (green) or bad (red), such as Shoots first or Hothead. Legendary and Hall of Fame players can reroll a tendency for shards.',
       'Traits are superstar powers from franchise achievements. Legendary players wear one, Hall of Famers two. They carry over to every new franchise.']],
     ['Draft picks and scouting', [
-      'Each pick opens a board of prospects; you choose one. Earlier rounds are better. You start with two to choose from; a better Scouting Dept adds more, up to six.',
+      'Each pick opens a board of prospects; you choose one. Earlier rounds are better. You start with two to choose from; a better Scouting Dept adds more, up to six. Rounds 5 to 7 sometimes turn up a late-round steal who rates like a 2nd-rounder.',
       'You always see position and country. The Scouting Dept (Office) reveals more: type, then rarity, then an Overall range. Some ranges are wide and some narrow, and they all shrink as your scouts improve until you see the exact Overall.',
-      'Auto-draft lets your scouts choose for you.']],
+      'Auto-draft lets your scouts choose for you. The Store also sells extra picks for pucks, a little pricier each time within a season.']],
     ['Free agents', [
       'Three free agents at a time, scouted for your team’s needs (a thin position, a chemistry fix, your country core).',
-      'They are solid role players, not stars. Watch an ad every 30 minutes or use a rescout token for a new set.']],
+      'They are rated against your team, so a good one can step into the lineup. Watch an ad every 30 minutes or use a rescout token for a new set.']],
     ['Trade-ins', [
       'On the Office tab, pick any bench players and trade them for draft picks, a gear pack, shards or pucks. Rarer and better players fetch more.',
       'Lock a player on his card to keep him off the trade desk. Three Legendaries can be traded for a Legendary of the country and position you choose.']],
@@ -466,14 +480,16 @@
       'Your coach sets the team’s style and has staff to upgrade: more away time and banked games, more puck income, faster chemistry.',
       'Boosts give a short burst (double income, extra skating, and more). Each one is free every 30 minutes.']],
     ['Away from the app', [
-      'While you are away you earn a share of your passive income for a few hours a day, and some regular-season games play.',
-      'Playoff games only play while the app is open.']],
+      'While you are away you earn 30% of your passive income for a few hours a day, and some regular-season games play.',
+      'Away for most of a day? You get a welcome-back bonus: an hour of income and a Puck Rush, plus a pick after three days.',
+      'Playoff games never play without you. In the iPhone app you can get a notification when they are waiting.']],
     ['Achievements and rewards', [
       'Achievements (Trophies tab) count what you do in this franchise and pay a reward pick when claimed.',
+      'Legend tokens are scarce on purpose but always earnable: your first title in each of the top five divisions (Pro to Elite), the weekly tap goal and tap milestones. Most Legendaries come from the draft, title rewards and trades. Buying tokens is only a shortcut.',
       'Franchise achievements never reset. Each one pays Hall of Fame gear or a trait.',
       'Season awards give the winner a small permanent stat bonus.']],
     ['New franchise and Legacy', [
-      'Once you have won the Elite title, you can start a new franchise at the end of any season (you don’t have to win it again first): back to the Rec League with a harder league, more income, a head start and some players carried over as Legacy players.',
+      'Once you have won the Elite title, or played ' + 3 + ' seasons in Elite, you can start a new franchise at the end of any season: back to the Rec League with a harder league, more income, a head start and some players carried over as Legacy players.',
       'Everyone else retires to Franchise history, where you can bring one back for a Legend token.',
       'Franchise pucks are paid when you start a new franchise, based on how the one you finished went: titles, Elite titles (each repeat Elite title pays more) and franchise achievements. Spend them in the Franchise store on the Trophies tab for permanent upgrades and Mythical picks.']],
     ['Mythicals', [
@@ -512,15 +528,17 @@
       '<button class="btn sm" data-trade="' + li + '"' + (lHave >= 3 ? '' : ' disabled') + '>Choose 3</button></section><div class="note">Only bench players can be traded; lock a player on his card to keep him off the desk. Gear and traits go back to your locker.</div>';
 
     h += sh(A.gearIcon('stick', 'currentColor', 18) + ' Spare gear: salvage and fuse', '<span class="sec-note">' + st.gear.length + ' spare pieces</span>');
+    h += '<section class="panel tradein"><div><b>Clean up locker</b><i>Keeps the two best spares for every slot (and all Hall of Fame gear) and salvages the rest for tape. One tap instead of sorting by hand.</i></div>' +
+      '<button class="btn sm primary" data-act="cleanlocker"' + (st.gear.length > 2 ? '' : ' disabled') + '>Clean up</button></section>';
     const as = st.autoScrap == null ? -1 : st.autoScrap;
     h += '<section class="panel autoscrap"><div class="as-h"><b>Auto-scrap new drops</b><i>' + (st.scrapped ? st.scrapped + ' scrapped so far' : 'Turned into tape the moment they drop') + '</i></div>' +
       '<div class="chips">' + [[-1, 'Off'], [0, 'Common'], [1, 'Uncommon & below'], [2, 'Rare & below']].map(([v, n]) =>
         '<button class="chip' + (as === v ? ' on' : '') + '" data-ascrap="' + v + '">' + n + '</button>').join('') + '</div>' +
       '<label class="chk"><input type="checkbox" id="autoUp"' + (st.autoUp ? ' checked' : '') + '><span>' + ic('check', 12) + '</span>Auto-fuse: every 5 spares of a rarity fuse into 1 of the next</label></section>';
     h += '<section class="panel flush bulk">' + D.RARITY.map((r, i) => {
-      const list = st.gear.filter(g => g.rarity === r.k);
+      const list = st.gear.filter(g => g.rarity === r.k && !g.hof);   // Hall of Fame gear is never salvaged or fused
       if (!list.length) return '';
-      const tape = list.reduce((s, g) => s + (i + 1) * 5 + (g.level || 0) * 3, 0);
+      const tape = list.reduce((s, g) => s + ST.salvageValue(g), 0);
       return '<div class="bk-row"><span class="dot" style="background:' + r.color + '"></span><span class="bk-t"><b>' + list.length + ' ' + r.n.toLowerCase() + '</b><i>' + tape + ' tape if salvaged</i></span>' +
         '<button class="buy" data-salvall="' + r.k + '">Salvage all</button>' +
         (i < 4 ? '<button class="buy" data-tradeup="' + r.k + '"' + (list.length >= 5 ? '' : ' disabled') + '>5 → 1 ' + D.RARITY[i + 1].n.toLowerCase() + '</button>' : '') + '</div>';
@@ -544,9 +562,10 @@
       const swaps = ['F', 'D', 'G'].filter(a => a !== k).map(a => { const n = Math.round(14 * (a === 'G' ? D.GOALIE_SHARD_MULT : 1) / (k === 'G' ? D.GOALIE_SHARD_MULT : 1)); return '<button class="xopt" data-swap="' + a + k + '"' + (st.shards[a] < 20 ? ' disabled' : '') + '><span>' + shardIc(a, 14) + '20</span><b>+' + n + '</b></button>'; }).join('');
       return '<div class="xgroup" style="--pc:' + POOLC[k] + '"><div class="xg-h">' + shardIc(k, 18) + '<b>' + POOLN[k] + ' shards</b><i>you have ' + fmt(st.shards[k]) + '</i></div><div class="xg-opts">' +
         '<button class="xopt" data-tape="' + k + '"' + (st.tape < 40 ? ' disabled' : '') + '><span>' + ic('tape', 14) + '40</span><b>+5</b></button>' +
-        '<button class="xopt" data-buyshard="' + k + '"' + (st.pucks < sc ? ' disabled' : '') + '><span>' + ic('puck', 14) + fmt(sc) + '</span><b>+5</b></button>' + swaps + '</div></div>';
+        '<button class="xopt" data-buyshard="' + k + '"' + (st.pucks < sc ? ' disabled' : '') + '><span>' + ic('puck', 14) + fmt(sc) + '</span><b>+5</b></button>' + swaps +
+        '<button class="xopt topick" data-s2p="' + k + '"' + (st.shards[k] < ST.shardPickCost() ? ' disabled' : '') + '><span>' + shardIc(k, 14) + ST.shardPickCost() + '</span><b>3rd-rd pick</b></button></div></div>';
     }).join('') + '</div>' +
-      '<div class="note">Buying shards with pucks gets 5% pricier with each purchase; the price resets every season.</div>';
+      '<div class="note">Buying shards with pucks gets 5% pricier with each purchase; the price resets every season. Got more shards than you can use? ' + ST.shardPickCost() + ' of one kind become a 3rd-round pick (more in higher divisions).</div>';
     return h;
   }
 
@@ -571,7 +590,7 @@
     h += '<div class="fa-rs"><span>' + ic('swap', 14) + ' New free agents: ' + (rl ? 'ad rescout in ' + Math.ceil(rl / 60e3) + ' min' : 'ad rescout ready') + (tk ? ' · ' + tk + ' token' + (tk > 1 ? 's' : '') : '') + '</span>' +
       '<button class="btn sm" data-farescout="ad"' + (rl ? ' disabled' : '') + '>Watch ad</button>' + (tk ? '<button class="btn sm primary" data-farescout="token">Use token</button>' : '') + '</div>';
 
-    h += '<div class="fa-rs"><span>' + ic('star', 14) + ' Legend tokens: ' + (st.legendTokens || 0) + ' · earn one every 10,000 taps (' + fmt(10000 - ((st.tapsAll || 0) % 10000)) + ' to go). Use them to make an Epic Legendary or bring back a retired player</span>' +
+    h += '<div class="fa-rs"><span>' + ic('star', 14) + ' Legend tokens: ' + (st.legendTokens || 0) + '. They are rare on purpose: most Legendaries come from the draft, title rewards and trades. Earned for free at tap milestones (next at ' + fmt(ST.nextTapToken()) + ' taps, ' + fmt(ST.nextTapToken() - (st.tapsAll || 0)) + ' to go), from the weekly tap goal, and from your first title in each of the top five divisions (Pro to Elite). Use them to make an Epic Legendary or bring back a retired player. Buying is only a shortcut.</span>' +
       '<button class="btn sm gold" data-tokbuy="1">Buy 5 · $0.99</button></div>';
     const cap = ST.maxRarity();
     h += sh(ic('token', 18) + ' Draft picks', ST.pickCount() > 1 ? '<button class="btn sm primary" data-act="draftall">' + ic('token', 14) + ' Auto-draft ' + ST.pickCount() + '</button>' : '<span class="sec-note">1st-round Legendary chance: ' + ST.pickOdds(1)[4] + '%</span>');
@@ -581,9 +600,13 @@
       return '<div class="dp' + (n ? '' : ' none') + '"><span class="dp-r"><b>' + r + '</b><i>' + ST.ord(r).replace(/\d+/, '') + '</i></span>' +
         '<span class="dp-m"><span class="odds">' + odds.map((o, i) => o ? '<i style="width:' + o + '%;background:' + D.RARITY[i].color + '"></i>' : '').join('') + '</span>' +
         '<span class="odds-l">' + odds.map((o, i) => o ? '<em style="color:' + D.RARITY[i].color + '">' + D.RARITY[i].n + ' ' + o + '%</em>' : '').join('') + '</span></span>' +
-        '<span class="dp-a"><span class="dp-n">×' + n + '</span><button class="buy' + (n ? ' primary' : '') + '" data-draft="' + r + '"' + (n ? '' : ' disabled') + '>Draft</button>' +
-        (r > 1 && n >= 2 ? '<button class="buy" data-combine="' + r + '">2 → ' + ST.ord(r - 1) + '</button>' : '') + '</span></div>';
-    }).join('') + '</section><div class="note">Prospects are rated against your team: early rounds can step straight into your lineup, late rounds are depth and projects. Scouts lean toward your weakest starter’s position. Rarity odds improve each division you climb; a 1st-round pick always has a Legendary chance (1% in Division 15, up to 20% in Division 1).</div>';
+        '<span class="dp-a"><span class="dp-n">×' + n + '</span><button class="buy' + (n ? ' primary' : '') + '" data-draft="' + r + '"' + (n ? '' : ' disabled') + '>Draft</button></span></div>';
+    }).join('') + '</section>' +
+      '<div class="sec-h in"><h2>Buy extra picks</h2><span class="sec-note">Prices rise 25% with each buy, reset every season</span></div><section class="panel flush draft">' + [1, 2, 3].map(r => {
+        const c = ST.pickBuyCost(r);
+        return '<div class="dp"><span class="dp-r"><b>' + r + '</b><i>' + ST.ord(r).replace(/\d+/, '') + '</i></span><span class="dp-m"><span class="odds-l">A ' + ST.ord(r) + '-round pick for pucks</span></span>' +
+          '<span class="dp-a"><button class="buy" data-buypick="' + r + '"' + (st.pucks < c ? ' disabled' : '') + '>' + ic('puck', 12) + fmt(c) + '</button></span></div>';
+      }).join('') + '</section><div class="note">Prospects are rated against your team: early rounds can step straight into your lineup, late rounds are depth, with an 8% chance of a late-round steal who rates like a 2nd-rounder. Scouts lean toward your weakest starter’s position. Rarity odds improve each division you climb; a 1st-round pick always has a Legendary chance (1% in Division 15, up to 20% in Division 1).</div>';
 
     h += sh(ic('bolt', 18) + ' Boosts', '<span class="sec-note">Free every 30 minutes, plus any you win</span>');
     h += '<section class="panel flush boosts">' + D.BOOSTS.map(b => {
@@ -604,7 +627,7 @@
 
     if (st.dev) h += sh(ic('wrench', 18) + ' Developer') + '<section class="panel dev"><p>Testing tools. Not part of the real game.</p>' +
       '<button class="btn" data-act="devgrant">' + ic('plus', 15) + ' Add currencies</button></section>';
-    h += sh(ic('heart', 18) + ' Support the game') + '<section class="panel support"><p>Nothing here changes a result: no progression is for sale.</p>' +
+    h += sh(ic('heart', 18) + ' Support the game') + '<section class="panel support"><p>Everything that helps your team can be earned by playing. Buying only gets it sooner, and this badge is just for show.</p>' +
       (st.doubler ? '<div class="note">' + ic('check', 14) + ' You own the old Puck doubler, and it stays active.</div>' : '') +
       '<button class="btn" data-act="supporter"' + (st.supporter ? ' disabled' : '') + '>' + (st.supporter ? ic('check', 16) + ' Supporter badge on your club' : ic('star', 16) + ' Supporter badge · cosmetic gold star by your club name') + '</button></section>';
     return h;
@@ -665,7 +688,7 @@
     h += '<div class="myth-grid">' + D.MYTHICALS.map(m => {
       const got = own[m.k], show = got || MYTH_REVEAL, fake = { id: 'myth-' + m.k, myth: m.k, pos: m.pos, nat: m.nat, look: {}, type: 'myth' };
       return '<' + (show ? 'button data-mythview="' + m.k + '"' : 'div') + ' class="myth' + (show ? ' got' : '') + (got ? '' : ' missing') + '"><span class="myth-face">' + A.portrait(fake, st.team, 72, show ? D.MYTH_COLOR : '#222') + '</span>' +
-        '<b>' + (show ? esc(m.n) : '???') + '</b><i>' + (show ? 'Any position · ' + flag(m.nat, 12) + ' ' + esc(m.from) : 'Not found yet') + '</i>' + (show ? '<em>' + esc(m.d) + '</em>' : '') +
+        '<b>' + (show ? esc(m.n) : '???') + '</b><i>' + (show ? 'Any position · ' + landFlag(m.nat, 12) + ' ' + esc(m.from) : 'Not found yet') + '</i>' + (show ? '<em>' + esc(m.d) + '</em>' : '') +
         (show && !got ? '<i class="myth-nf">' + (m.unlock ? 'Unlocks at 1,000,000 taps' : 'Not collected yet') + '</i>' : '') + '</' + (show ? 'button' : 'div') + '>';
     }).join('') + '</div>';
     openModal(h);
@@ -678,7 +701,7 @@
     let h = '<div class="phero" style="--rc:' + D.MYTH_COLOR + '"><button class="xbtn phero-x" data-act="myths" aria-label="Back">' + ic('close', 16) + '</button>' +
       '<div class="phero-face">' + A.portrait(fake, st.team, 104, D.MYTH_COLOR) + '</div>' +
       '<div class="phero-main"><span class="rpill" style="--rc:' + D.MYTH_COLOR + '">Mythical</span> <span class="tpill">Any position</span>' +
-      '<h2 class="phero-last">' + esc(m.n) + '</h2><div class="phero-meta">' + flag(m.nat, 16) + ' ' + esc(m.from) + '</div><div class="phero-body">' + M.heightText(m.ht) + ' · ' + m.wt + ' lb</div></div></div>';
+      '<h2 class="phero-last">' + esc(m.n) + '</h2><div class="phero-meta">' + landFlag(m.nat, 16) + ' ' + esc(m.from) + '</div><div class="phero-body">' + M.heightText(m.ht) + ' · ' + m.wt + ' lb</div></div></div>';
     h += '<div class="tbonus myth-note">' + ic('star', 16) + '<span>' + esc(m.d) + '</span></div>';
     h += '<div class="tends">' + m.tend.map(t => D.TENDENCIES[t]).filter(Boolean).map(t => '<span class="tend up"><b>+</b>' + esc(t.n) + '<i>' + esc(t.d) + '</i></span>').join('') + '</div>' +
       '<div class="tend-lock myth-sig">' + ic('star', 12) + ' Signature tendencies: one of a kind, and they never change.</div>';
@@ -764,12 +787,17 @@
     const isG = p.pos === 'G', keys = isG ? D.GOALIE_ATTRS : D.SKATER_ATTRS;
     const nat = natOf(p), ri = D.RIDX[p.rarity], next = D.RARITY[ri + 1], pool = poolOf(p), rc = rcol(p), ty = M.typeOf(p);
     let h = '<div class="phero" style="--rc:' + rc + '"><button class="xbtn phero-x" data-act="close" aria-label="Close">' + ic('close', 16) + '</button>' +
-      '<div class="phero-face">' + A.portrait(p, st.team, 104, rc) + '</div>' +
+      '<div class="phero-face">' + A.portrait(p, st.team, 104, rc) + leadBadge(p) +
+      (p.myth ? '' : '<button class="pencil face" data-rename="' + p.id + '" data-focus="look" aria-label="Change appearance">' + ic('edit', 14) + '</button>') + '</div>' +
       '<div class="phero-main"><span class="rpill" style="--rc:' + rc + '">' + rname(p) + '</span> <span class="tpill">' + (p.myth ? 'Any position' : esc(ty.n)) + '</span> <button class="lockbtn' + (p.locked ? ' on' : '') + '" data-lock="' + p.id + '" aria-label="Trade lock">' + ic('lock', 12) + '<span>' + (p.locked ? 'Locked' : 'Lock') + '</span></button>' +
-      '<div class="phero-first">' + esc(first(p)) + '</div><h2 class="phero-last">' + esc(last(p)) + '</h2>' +
-      '<div class="phero-meta"><b>#' + p.num + '</b> · ' + (p.myth ? (ST.lineupIds().indexOf(p.id) >= 0 ? 'playing ' + p.pos : 'on the bench') : p.pos) + ' · ' + flag(p.nat, 16) + ' ' + nat.n + '</div><div class="phero-body">' + M.heightText(p.ht) + ' · ' + p.wt + ' lb</div></div>' +
+      '<div class="phero-first">' + esc(first(p)) + '</div><h2 class="phero-last">' + esc(last(p)) + '<button class="pencil" data-rename="' + p.id + '" data-focus="name" aria-label="Change name and number">' + ic('edit', 14) + '</button></h2>' +
+      '<div class="phero-meta"><b>#' + p.num + '</b> · ' + (p.myth ? (ST.lineupIds().indexOf(p.id) >= 0 ? 'playing ' + p.pos : 'on the bench') : p.pos) + ' · ' + (p.myth ? landFlag(p.nat, 16) : flag(p.nat, 16)) + ' ' + nat.n + '</div><div class="phero-body">' + M.heightText(p.ht) + ' · ' + p.wt + ' lb</div></div>' +
       '<div class="phero-ovr">' + ovr(p, true) + '<i>overall</i></div></div>';
     h += '<div class="note how">' + ic('team', 14) + ' ' + esc(p.how || 'Founding roster, season 1') + '</div>';
+    // leadership: one captain (+2 to every attribute), two alternates (+1)
+    h += '<div class="leadrow"><span class="lead-l">' + (p.lead === 'C' ? '<b>Captain</b> · +2 to every attribute' : p.lead === 'A' ? '<b>Alternate captain</b> · +1 to every attribute' : '<b>Leadership</b> · captain +2, alternates +1') + '</span>' +
+      (p.lead === 'C' ? '' : '<button class="btn sm" data-lead="C" data-pid="' + p.id + '">Make captain</button>') +
+      (p.lead ? '' : '<button class="btn sm" data-lead="A" data-pid="' + p.id + '">Make alternate</button>') + '</div>';
     if (p.awards && p.awards.length) {
       // one chip per award, with how many times he won it
       const grp = {};
@@ -810,7 +838,7 @@
     if (allCost) h += '<button class="btn primary" data-trainall="' + p.id + '"' + (st.pucks < allCost ? ' disabled' : '') + '>' + ic('dumbbell', 16) + ' Train every attribute +1 · ' + fmt(allCost) + '</button>';
     if (allCost) h += '<button class="btn" data-trainmax="' + p.id + '" style="margin-top:6px">' + ic('up', 16) + ' Spend all pucks on ' + esc(last(p)) + '</button>';
     h += '<div class="legend"><span><i class="lg-t"></i>trained</span><span><i class="lg-g"></i>gear, boosts</span><span><i class="lg-tr"></i>trophies, legacy</span><span><i class="lg-c"></i>cap</span><span><sup class="str">▲</sup> strength</span><span><sup class="weak">▼</sup> weakness</span></div>';
-    if (p.legacyB) h += '<div class="tbonus">' + ic('trophy', 16) + '<span><b>Legacy +' + p.legacyB + '</b> to every attribute, earned by carrying ' + (p.myth ? 'this Mythical' : 'him') + ' into a new franchise.' + (p.myth ? '' : ' Legacy players come back Legendary, so they can grow all the way.') + '</span></div>';
+    if (p.legacyB) h += '<div class="tbonus">' + ic('trophy', 16) + '<span><b>Legacy +' + p.legacyB + '</b> to every attribute, earned by carrying ' + (p.myth ? 'this Mythical' : M.him(p)) + ' into a new franchise.' + (p.myth ? '' : ' Legacy players come back Legendary, so they can grow all the way.') + '</span></div>';
     const tb = Object.keys(p.tb || {}).filter(k => p.tb[k]);
     if (tb.length) h += '<div class="tbonus">' + ic('trophy', 16) + '<span><b>Trophy stats</b> (up to 5 wins per award count)<br>' + Object.keys(p.tbc || {}).filter(k => p.tbc[k]).map(k => { const aw = ST.AWARDS.find(x => x.k === k), b = D.TROPHY_BONUS[k] || {}; return esc(aw ? aw.n : k) + ' ×' + p.tbc[k] + ': ' + Object.keys(b).filter(a => p.a[a] != null).map(a => '+' + b[a] * p.tbc[k] + ' ' + D.ATTR_LABEL[a]).join(', '); }).join('<br>') + '</span></div>';
 
@@ -825,18 +853,10 @@
         '<button class="btn sm' + (can ? ' primary' : '') + '" data-promote="' + p.id + '"' + (can ? '' : ' disabled') + '>Promote to ' + next.n + '</button></div>' +
         '<div class="note">Caps rise to ' + next.cap + ' for strengths. Stats stay where they are.' + (isG ? ' Goalies cost 1.5× shards.' : '') + '</div></div>';
     } else if (next && ri >= 3) {
-      const b = (p.capB || 0) / 2, have = st.shards[pool];
-      h += '<div class="promo brk"><div class="brk-h"><b>Breakthroughs ' + b + ' / ' + ST.BREAK_MAX + '</b><i>Each one raises every cap by about 3. All six put him on Legendary caps (strengths up to 99, weaker skills lower by type).</i></div>' +
-        '<div class="fac-bar">' + Array.from({ length: ST.BREAK_MAX }, (_, i) => '<i class="' + (i < b ? 'on' : '') + '"></i>').join('') + '</div>';
-      if (ST.canBreak(p)) {
-        const need = ST.breakCost(p), can = have >= need;
-        h += '<div class="promo-row"><span>' + shardIc(pool, 14) + ' ' + have + ' / ' + need + ' ' + POOLN[pool].toLowerCase() + ' shards</span>' +
-          '<button class="btn sm' + (can ? ' primary' : '') + '" data-break="' + p.id + '"' + (can ? '' : ' disabled') + '>Break through</button></div>';
-      }
-      h += '<div class="note">Epic is as far as promotion goes. Breakthroughs let a player you love keep climbing. <b style="color:' + D.RARITY[4].color + '">Legendary</b> players come from the draft, free agency, title packs and the three-for-one trade.</div>' +
+      h += '<div class="promo brk"><div class="note">Epic is as far as promotion goes. A Legend token takes him further; otherwise <b style="color:' + D.RARITY[4].color + '">Legendary</b> players come from the draft, free agency, title packs and the three-for-one trade.</div>' +
         '<div class="legbuy"><div><b>Legend upgrade</b><i>Make ' + esc(last(p)) + ' Legendary right now: Legendary caps (strengths up to 99, weaker skills lower by type) and a trait slot.</i></div>' +
         '<div class="legbtns"><button class="btn sm gold" data-legbuy="' + p.id + '"' + ((st.legendTokens || 0) >= ST.LEGEND_COST ? '' : ' disabled') + '>Use ' + ST.LEGEND_COST + ' token' + (ST.LEGEND_COST > 1 ? 's' : '') + '</button>' +
-        '<button class="btn sm" data-tokbuy="1">Buy 5 · $0.99</button><span class="legtok">You have ' + (st.legendTokens || 0) + ' Legend token' + ((st.legendTokens || 0) === 1 ? '' : 's') + '</span></div></div></div>';
+        '<button class="btn sm" data-tokbuy="1">Buy 5 · $0.99</button><span class="legtok">You have ' + (st.legendTokens || 0) + ' Legend token' + ((st.legendTokens || 0) === 1 ? '' : 's') + '. Earn them free from your first title in each of the top five divisions, the weekly tap goal and tap milestones.</span></div></div></div>';
     }
     else if (next) h += '<div class="note">Division ' + st.div + ' allows promotions up to ' + D.RARITY[ST.promoCap()].n + '. Move up a division to go further.</div>';
     else if (!p.myth) h += '<div class="note">Top tier. Train to 99 and gear past it to reach <b style="color:var(--gold)">HoF</b>.</div>';
@@ -872,13 +892,14 @@
   }
 
   let lookDraft = null, lookPid = null;
-  function renameSheet(pid) {
+  function renameSheet(pid, focus) {
     const p = ST.get().team.roster.find(x => x.id === pid); if (!p) return;
     lookPid = pid; lookDraft = Object.assign({}, A.lookOf(p));
     const isG = p.pos === 'G';
     const sw = (key, cols) => '<div class="lk-sw">' + cols.map((c, i) => '<button class="lk-c' + (lookDraft[key] === i ? ' on' : '') + '" data-look="' + key + '" data-val="' + i + '" style="background:' + c + '" aria-label="' + key + ' ' + (i + 1) + '"></button>').join('') + '</div>';
     const chips = (key, list, names) => '<div class="chips lk-ch">' + list.map(v => '<button class="chip' + (lookDraft[key] === v ? ' on' : '') + '" data-look="' + key + '" data-val="' + v + '">' + names[v] + '</button>').join('') + '</div>';
-    let look = '<div class="sec-h in"><h2>Look</h2><span class="sec-note">' + (isG ? 'Goalies show off the mask' : 'Every skater wears the team helmet') + '</span></div>';
+    let look = '<div class="sec-h in" id="lkSec"><h2>Look</h2><span class="sec-note">' + (isG ? 'Goalies show off the mask' : 'Every skater wears the team helmet') + '</span></div>';
+    look += '<div class="fld"><span>Player</span><div class="chips">' + [['m', 'Man'], ['f', 'Woman']].map(([g, n]) => '<button class="chip' + ((p.g || 'm') === g ? ' on' : '') + '" data-gender="' + g + '" data-pid="' + p.id + '">' + n + '</button>').join('') + '</div></div>';
     if (isG) look += '<div class="fld"><span>Mask</span>' + chips('mask', A.MASKS, A.MASK_N) + '</div>';
     else {
       look += '<div class="fld"><span>Hair</span>' + chips('hair', A.HAIR_STYLES, A.HAIR_N) + '</div>' +
@@ -886,7 +907,7 @@
         '<div class="fld"><span>Beard</span>' + chips('beard', A.BEARDS, A.BEARD_N) + '</div>';
     }
     look += '<div class="fld"><span>Skin</span>' + sw('skin', A.SKIN) + '</div>' +
-      '<button class="btn ghost sm" data-act="lookreset">Back to his original look</button>';
+      '<button class="btn ghost sm" data-act="lookreset">Back to the original look</button>';
     // Mythicals are drawn one of a kind (their jersey still takes your team colours), so there is no look to edit
     if (p.myth) look = '<div class="sec-h in"><h2>Look</h2></div><div class="note">' + ic('star', 14) + ' Mythicals keep their own one-of-a-kind look. Their jersey always wears your team colours.</div>';
     openModal(sheetHead(p.myth ? 'Name &amp; number' : 'Name, number &amp; look', 'Free, any time. Records keep whatever you call them.', 'data-act="back" data-pid="' + pid + '"') +
@@ -895,6 +916,8 @@
       '<label class="fld"><span>Jersey number (1–99)</span><input id="rnNum" class="txt" type="number" min="1" max="99" inputmode="numeric" value="' + p.num + '"></label>' +
       '<div class="note">Taking a number someone else wears swaps the two.</div>' + look +
       '<button class="btn primary" data-act="savename" data-pid="' + pid + '">Save</button>');
+    if (focus === 'look') { const s = $('#lkSec'); if (s) setTimeout(() => s.scrollIntoView({ block: 'start' }), 30); }
+    else if (focus === 'name') { const n = $('#rnName'); if (n) setTimeout(() => n.focus(), 60); }
   }
   function lookPreview() {
     const p = ST.get().team.roster.find(x => x.id === lookPid); if (!p) return '';
@@ -924,7 +947,7 @@
     let h = sheetHead(slot.n, 'for ' + esc(p.name), 'data-act="back" data-pid="' + pid + '"');
     if (p.gear[slotKey]) h += '<div class="cur-gear">' + gearCard(p.gear[slotKey], '<button class="buy wide" data-unequip="' + slotKey + '" data-pid="' + pid + '">Unequip</button>') + '<div class="cur-l">Equipped now</div></div>';
     if (!list.length) h += '<div class="empty">' + A.gearIcon(slotKey, 'var(--dim2)', 30) + '<span>No spare ' + slot.n.toLowerCase() + ' in the locker. Win games or check the Store.</span></div>';
-    else h += '<div class="ggrid">' + list.map(g => gearCard(g, '<div class="gc-btns"><button class="buy" data-salv="' + g.id + '" data-pid="' + pid + '" data-slot="' + slotKey + '">Salvage</button><button class="buy primary" data-equip="' + g.id + '" data-pid="' + pid + '">Equip</button></div>')).join('') + '</div>';
+    else h += '<div class="ggrid">' + list.map(g => gearCard(g, '<div class="gc-btns">' + (g.hof ? '' : '<button class="buy" data-salv="' + g.id + '" data-pid="' + pid + '" data-gs="' + slotKey + '">Salvage</button>') + '<button class="buy primary" data-equip="' + g.id + '" data-pid="' + pid + '">Equip</button></div>')).join('') + '</div>';
     openModal(h);
   }
   function xfPicker(pid, slot) {
@@ -942,7 +965,7 @@
     if (!pd) return;
     if (pd.kind === 'champion') {
       const favN = st.fav && D.NATIONS.find(n => n.c === st.fav);
-      const list = (favN ? [favN] : []).concat(D.NATIONS.filter(n => n !== favN).slice(0, 23));
+      const list = (favN && favN.w ? [favN] : []).concat(REAL_NATIONS().filter(n => n !== favN).slice(0, 23));
       openModal('<div class="result"><div class="cup-art">' + ic('trophy', 56) + '</div><h2 class="big-title">' + pd.title + '</h2><p class="sub">' + esc(pd.sub) + '</p></div>' +
         '<div class="nations">' + list.map(n => '<button class="nat" data-nat="' + n.c + '">' + flag(n.c, 22) + n.n + '</button>').join('') + '</div>', true);
       return;
@@ -988,7 +1011,7 @@
       h += '<div class="rec al"><button class="al-open" data-alum="' + p.id + '">' + A.portrait(p, st.team, 34, rcol(p)) + '<span class="rec-l">' + flag(p.nat, 13) + ' ' + esc(p.name) + ' <em class="al-f">F' + (p.fr || 1) + '</em><i>' + p.pos + ' · ' + M.typeOf(p).ab + ' · peak ' + (p.peak || M.overall(p)) + ' ovr · ' + line + ((p.awards || []).length ? ' · ' + p.awards.length + ' award' + (p.awards.length > 1 ? 's' : '') : '') + '</i></span></button>' +
         '<button class="btn sm gold" data-bringback="' + p.id + '">Bring back · 1 token</button></div>';
     });
-    return h + '<div class="note">Bringing a player back costs one Legend token (earned every 10,000 taps). He returns the same way as a carried-over Legacy player: Legendary, +2 to every attribute, starting about 5 Overall above your current lineup average. He joins your bench.</div>';
+    return h + '<div class="note">Bringing a player back costs one Legend token (earned from first titles in the top five divisions, the weekly tap goal and tap milestones). He returns the same way as a carried-over Legacy player: Legendary, +2 to every attribute, starting about 5 Overall above your current lineup average. He joins your bench.</div>';
   }
   function historySheet() {
     const st = ST.get();
@@ -1025,7 +1048,7 @@
     let h = sheetHead('Head coach', 'Free, any time.', 'data-act="coach"');
     h += '<div class="coach-hero">' + A.coachPortrait(prev, st.team, 96) + '<div><h2 class="sheet-t">' + esc(d.name) + '</h2><div class="sub">' + flag(d.nat, 16) + ' ' + M.nationOf({ nat: d.nat }).n + '</div></div></div>';
     h += '<label class="fld"><span>Name</span><input id="cName" class="txt" maxlength="24" value="' + esc(d.name) + '"></label>';
-    h += '<div class="fld"><span>Country</span><div class="favrow"><span>' + flag(d.nat, 24) + '</span><select id="cNat" class="txt">' + D.NATIONS.slice().sort((a, b) => a.n.localeCompare(b.n)).map(n => '<option value="' + n.c + '"' + (n.c === d.nat ? ' selected' : '') + '>' + n.n + '</option>').join('') + '</select></div></div>';
+    h += '<div class="fld"><span>Country</span><div class="favrow"><span>' + flag(d.nat, 24) + '</span><select id="cNat" class="txt">' + REAL_NATIONS().sort((a, b) => a.n.localeCompare(b.n)).map(n => '<option value="' + n.c + '"' + (n.c === d.nat ? ' selected' : '') + '>' + n.n + '</option>').join('') + '</select></div></div>';
     h += '<div class="sec-h in"><h2>Skin</h2></div>' + sw('skin', A.SKIN);
     h += '<div class="sec-h in"><h2>Hair</h2></div>' + chips('hair', A.COACH_HAIR, A.COACH_HAIR_N) + sw('hc', A.COACH_HAIRC);
     h += '<div class="sec-h in"><h2>Face</h2></div>' + chips('face', A.COACH_FACE, A.COACH_FACE_N) +
@@ -1098,8 +1121,200 @@
       });
       h += '<button class="btn" data-act="devgrant" style="margin-top:12px">' + ic('wrench', 15) + ' Add currencies (dev)</button>';
     }
+    h += settingsHTML();
     h += '<button class="btn danger-ghost" data-act="wipe">Delete save and start over</button>';
     openModal(h);
+  }
+  // ------------------------------------------------------------ settings: sound, text, players, language, notices
+  const TEXT_SIZES = [['s', 'Small', 0.9], ['m', 'Normal', 1], ['l', 'Large', 1.15], ['xl', 'Extra large', 1.3]];
+  function applyTextSize() {
+    let k = 'm'; try { k = localStorage.getItem('breakaway.text') || 'm'; } catch (e) { /* default */ }
+    const z = (TEXT_SIZES.find(t => t[0] === k) || TEXT_SIZES[1])[2];
+    document.documentElement.style.setProperty('--tz', z);
+    document.documentElement.classList.toggle('tz', z !== 1);
+    return k;
+  }
+  function setTextSize(k) { try { localStorage.setItem('breakaway.text', k); } catch (e) { /* ignore */ } applyTextSize(); }
+  function settingsHTML() {
+    const st = ST.get(), AUD = G.AUDIO, I = G.I18N, tz = applyTextSize();
+    const chip = (attr, v, n, on) => '<button class="chip' + (on ? ' on' : '') + '" ' + attr + '="' + v + '">' + n + '</button>';
+    const tog = (act, on, label) => '<button class="toggle wide' + (on ? ' on' : '') + '" data-act="' + act + '"><span class="tg-dot"></span>' + label + '</button>';
+    let h = '<div class="sec-h in"><h2>Sound</h2></div>';
+    if (AUD) h += tog('sfx', AUD.sfx, 'Sound effects') + tog('music', AUD.music, 'Music') +
+      '<div class="tune"><div class="tune-h"><span>Volume</span></div><input type="range" min="0" max="1" step="0.05" value="' + AUD.vol + '" id="audVol"></div>';
+    h += '<div class="sec-h in"><h2>Text size</h2></div><div class="chips">' + TEXT_SIZES.map(t => chip('data-tsize', t[0], t[1], tz === t[0])).join('') + '</div>';
+    h += '<div class="sec-h in"><h2>Players you draft and face</h2></div><div class="chips">' + [['m', 'Men'], ['f', 'Women'], ['mix', 'Mixed']].map(([v, n]) => chip('data-gmode', v, n, (st.gmode || 'm') === v)).join('') + '</div>' +
+      '<div class="note">New draftees, free agents, award rivals and opposing teams follow this. Your current players stay as they are; change any of them with the pencil on their card.</div>';
+    if (I) h += '<div class="sec-h in"><h2>Language</h2></div><div class="chips">' + I.LANGS.map(([c, n]) => chip('data-lang', c, n, I.lang === c)).join('') + '</div>' +
+      '<div class="note">Menus, buttons and headings are translated; longer help text is still in English.</div>';
+    h += '<div class="sec-h in"><h2>Notifications</h2></div>';
+    const app = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    h += [['n_playoffs', 'Playoffs are waiting'], ['n_daily', 'Daily reward is ready'], ['n_away', 'Away earnings are full']].map(([k, n]) => tog('npref" data-k="' + k, ST.pref(k, true), n)).join('') +
+      '<div class="note">' + (app ? 'Sent only while the app is closed. Nothing ever plays for you: the playoffs wait until you drop the puck.' : 'Notifications work in the iPhone app. In a browser these settings are saved for when you install it.') + '</div>';
+    h += '<div class="sec-h in"><h2>Owner tips</h2></div>' + tog('ownertips', ST.pref('ownerTips', true), 'A tip from ' + esc(st.owner ? st.owner.name : 'the owner') + ' when you open the game');
+    return h;
+  }
+  // ------------------------------------------------------------ the owner
+  function ownerFace(size) { const st = ST.get(); return st.owner ? A.coachPortrait(st.owner, st.team, size || 56) : ''; }
+  // first launch: the owner walks you through the basics, one card at a time
+  let introStep = 0;
+  const INTRO = [
+    o => ['Welcome to the ' + o.team + '!', 'I’m ' + o.name + ', and I own this club. I just bought us a spot in the ' + o.div + '. That’s the bottom: ' + D.DIVISIONS.length + ' divisions to climb.'],
+    () => ['The season plays itself', 'A game every ' + D.TUNING.gameIntervalSec + ' seconds, even while you’re away. Your job is to make the team better between games.'],
+    () => ['Tap for pucks', 'On the Train tab, every tap earns pucks. A better team earns more per tap, and the club earns a trickle on its own.'],
+    () => ['Spend pucks on players', 'Tap a player to train attributes. Your captain (C) gets +2 to everything, the alternates (A) +1. Tap the pencil by a name to rename anyone.'],
+    () => ['Win it all to move up', 'Top 8 make the playoffs. Win the title and we go up a division. Nothing is played until you hit Start season on the Season tab, and the playoffs wait for you too.']
+  ];
+  function ownerIntro(step) {
+    const st = ST.get(); if (!st || !st.owner) return;
+    introStep = step || 0;
+    const o = { name: st.owner.name, team: st.team.city + ' ' + st.team.name, div: ST.div().n }, [t, b] = INTRO[introStep](o), last = introStep === INTRO.length - 1;
+    openModal('<div class="result owner"><div class="own-face">' + ownerFace(88) + '</div><div class="eyebrow">' + esc(st.owner.name) + ' · Owner</div>' +
+      '<h2 class="big-title">' + esc(t) + '</h2><p class="sub">' + esc(b) + '</p>' +
+      '<div class="dots">' + INTRO.map((_, i) => '<i class="' + (i === introStep ? 'on' : '') + '"></i>').join('') + '</div>' +
+      '<div class="grid2">' + (last ? '' : '<button class="btn" data-act="introskip">Skip</button>') + '<button class="btn primary' + (last ? ' wide' : '') + '" data-act="' + (last ? 'introdone' : 'intronext') + '">' + (last ? 'Let’s go' : 'Next') + '</button></div></div>', true);
+  }
+  function introDone() { const st = ST.get(); st.ownerIntro = true; st.hintClosed = true; ST.save(); closeModal(); if (st.held) tab = 'season'; }
+  // Clean up locker: show what stays and what is salvaged before anything happens
+  // one row per gear piece or player, for the locker and warning sheets
+  function gearRow(g) {
+    const r = D.RARITY[D.RIDX[g.rarity]], slot = D.GEAR_SLOTS[g.kind].find(s => s.k === g.slot);
+    return '<div class="gm-row"><span class="gm-ic" style="--rc:' + r.color + '">' + A.gearIcon(g.slot, r.color, 22) + '</span>' +
+      '<span class="gm-t"><b>' + r.n + ' ' + slot.n + (g.kind === 'goalie' ? ' (G)' : '') + '</b><i>+' + g.p + ' ' + D.ATTR_LABEL[slot.p] + (g.s ? ' · +' + g.s + ' ' + D.ATTR_LABEL[slot.s] : '') + (g.hof ? ' · Hall of Fame' : '') + '</i></span></div>';
+  }
+  function playerRow(p) {
+    return '<div class="gm-row">' + A.portrait(p, ST.get().team, 36, rcol(p)) +
+      '<span class="gm-t"><b>' + esc(p.name) + '</b><i><span style="color:' + rcol(p) + '">' + rname(p) + '</span> · ' + p.pos + ' · ' + M.typeOf(p).ab + ' · ' + M.overall(p) + ' ovr</i></span></div>';
+  }
+  const byR = (a, b) => D.RIDX[b.rarity] - D.RIDX[a.rarity] || M.gearValue(b) - M.gearValue(a);
+  // a warning before anything valuable (Epic or better) is salvaged, fused, traded away or rescouted
+  let cfOk = null, cfBack = null;
+  function confirmSheet(o) {
+    cfOk = o.ok; cfBack = o.back || null;
+    openModal(sheetHead(o.title, o.sub, 'data-act="cfback"') +
+      '<div class="warnbox">' + ic('flame', 16) + '<span>' + o.warn + ' This can’t be undone.</span></div>' +
+      (o.rows ? '<section class="panel flush gm">' + o.rows + '</section>' : '') +
+      '<div class="grid2 clean-go"><button class="btn" data-act="cfback">Cancel</button><button class="btn danger" data-act="cfok">' + o.go + '</button></div>');
+  }
+  function confirmOk() { const f = cfOk; cfOk = cfBack = null; if (f) f(); }
+  function confirmBack() { const f = cfBack; cfOk = cfBack = null; if (f) f(); else closeModal(); }
+  const valuable = x => !!x.myth || D.RIDX[x.rarity] >= 3;
+  const nRar = (list, w) => { const e = list.filter(x => x.rarity === 'epic').length, l = list.length - e; return [l ? l + ' Legendary' : '', e ? e + ' Epic' : ''].filter(Boolean).join(' and ') + ' ' + w + (list.length > 1 ? 's' : ''); };
+  // one spare piece from the gear picker
+  function salvageAsk(gid, back) {
+    const g = ST.get().gear.find(x => x.id === gid); if (!g) { back(); return; }
+    const go = () => { ST.salvage(gid); back(); };
+    if (!valuable(g)) { go(); return; }
+    confirmSheet({ title: 'Salvage this piece?', sub: 'You get ' + ST.salvageValue(g) + ' tape', warn: 'This is ' + (g.rarity === 'epic' ? 'an Epic' : 'a Legendary') + ' piece. Fusing three of a slot, or five of a rarity, turns pieces like it into Legendary gear.',
+      rows: gearRow(g), go: 'Salvage', ok: go, back });
+  }
+  // every spare of one rarity (Office)
+  function salvageAllAsk(rk) {
+    const list = ST.get().gear.filter(g => g.rarity === rk && !g.hof);
+    const go = () => { ST.salvageAll(rk); closeModal(); render(); };
+    if (!list.length) return;
+    if (!valuable(list[0])) { ST.salvageAll(rk); render(); return; }
+    confirmSheet({ title: 'Salvage all ' + D.RARITY[D.RIDX[rk]].n + ' gear?', sub: 'You get ' + fmt(list.reduce((s, g) => s + ST.salvageValue(g), 0)) + ' tape', warn: 'You’re about to salvage ' + nRar(list, 'piece') + '. Clean up locker keeps the two best for each slot instead.',
+      rows: list.slice().sort(byR).map(gearRow).join(''), go: 'Salvage ' + list.length, ok: go });
+  }
+  // five Epic spares into one Legendary (Office): show which five go
+  function tradeUpAsk(rk) {
+    const st = ST.get(), list = st.gear.filter(g => g.rarity === rk && !g.hof).sort((a, b) => M.gearValue(a) - M.gearValue(b)).slice(0, 5);
+    const go = () => { ST.tradeUpGear(rk); closeModal(); render(); };
+    if (list.length < 5) return;
+    if (!valuable(list[0])) { if (ST.tradeUpGear(rk)) render(); return; }
+    confirmSheet({ title: 'Fuse five Epic pieces?', sub: 'Your five weakest Epic spares become one Legendary piece', warn: 'These five Epic pieces will be used up.', rows: list.map(gearRow).join(''), go: 'Fuse 5', ok: go });
+  }
+  // three of a slot, matched fusing (Office)
+  function fuseAsk(key) {
+    const [rarity, kind, slot] = key.split('|'), st = ST.get();
+    const list = st.gear.filter(x => x.rarity === rarity && x.kind === kind && x.slot === slot && !x.hof).sort((a, b) => M.gearBonus(a) - M.gearBonus(b)).slice(0, 3);
+    const go = () => { if (ST.fuse(key)) { closeModal(); render(); } };
+    if (!list.length || !valuable(list[0])) { if (ST.fuse(key)) render(); return; }
+    confirmSheet({ title: 'Fuse three Epic pieces?', sub: 'They become one Legendary piece in the same slot', warn: 'These three Epic pieces will be used up.', rows: list.map(gearRow).join(''), go: 'Fuse 3', ok: go });
+  }
+  function cleanSheet() {
+    const pl = ST.cleanPlan();
+    if (!pl.gone.length) { toast('Nothing to clean up: you only have the two best spares for each slot.'); return; }
+    const row = gearRow;
+    const big = pl.gone.filter(g => D.RIDX[g.rarity] >= 3).length;
+    openModal(sheetHead('Clean up locker', 'Salvage ' + pl.gone.length + ' spare' + (pl.gone.length > 1 ? 's' : '') + ' for ' + fmt(pl.tape) + ' tape', 'data-act="close"') +
+      (big ? '<div class="note">' + ic('flame', 14) + ' Includes ' + big + ' Epic or better piece' + (big > 1 ? 's' : '') + '. Each is outranked by two better spares for the same slot.</div>' : '') +
+      '<div class="grid2 clean-go"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="cleanconfirm">Salvage ' + pl.gone.length + '</button></div>' +
+      sh('Salvaged for tape', '<span class="sec-note">' + pl.gone.length + '</span>') + '<section class="panel flush gm">' + pl.gone.slice().sort(byR).map(row).join('') + '</section>' +
+      sh('Kept', '<span class="sec-note">' + pl.keep.length + '</span>') + '<section class="panel flush gm">' + pl.keep.slice().sort(byR).map(row).join('') + '</section>');
+  }
+  // every later launch: a short word from the owner about what is worth doing now (dismissable, off in Settings)
+  function ownerTip() {
+    const st = ST.get(); if (!st || !st.owner || !st.ownerIntro || !ST.pref('ownerTips', true)) return;
+    const r = ST.whatsReady(), tips = [];
+    if (r.playoffs) tips.push('The playoffs are waiting for us. Head to the Season tab and drop the puck.');
+    if (r.held) tips.push('Season 1 is ready when you are. Hit Start season on the Season tab.');
+    if (r.offseason) tips.push('The season is over. Start the next one on the Season tab.');
+    if (r.picks) tips.push('We have ' + r.picks + ' draft pick' + (r.picks > 1 ? 's' : '') + ' in the Store. Early rounds can step right into the lineup.');
+    if (r.ach) tips.push(r.ach + ' achievement' + (r.ach > 1 ? 's are' : ' is') + ' ready on the Trophies tab.');
+    if (ST.alerts().gear) tips.push('There’s better gear in the locker. Auto-equip on the Team tab fits it in one tap.');
+    if (st.gear.length > 30) tips.push('The locker is overflowing. Clean up locker in the Office keeps the best and salvages the rest.');
+    tips.push('Captains matter: the C gets +2 to every attribute. Hand the letter to whoever you like on the player card.');
+    tips.push('Can’t find a player’s name or look? Tap the pencil next to their name.');
+    tips.push('Pucks pile up? The Store sells extra draft picks, and the Office turns spare shards into picks.');
+    const t = tips[0];
+    let b = $('#ownerTip');
+    if (!b) { b = document.createElement('div'); b.id = 'ownerTip'; b.className = 'ownertip'; document.body.appendChild(b); }
+    b.innerHTML = '<span class="ot-face">' + ownerFace(40) + '</span><span class="ot-t"><b>' + esc(st.owner.name) + '</b>' + esc(t) + '</span><button class="xbtn" data-act="tipclose" aria-label="Dismiss">' + ic('close', 14) + '</button>';
+    b.classList.remove('hidden');
+    clearTimeout(ownerTip.t); ownerTip.t = setTimeout(() => b.classList.add('hidden'), 12000);
+  }
+  // ------------------------------------------------------------ goalie goal: a banner over whatever screen you are on
+  let ggAt = 0;
+  function ggBanner(pid) {
+    if (Date.now() - ggAt < 30000) return;
+    ggAt = Date.now();
+    const st = ST.get(), p = st && st.team.roster.find(x => x.id === pid);
+    let b = $('#ggBanner');
+    if (!b) { b = document.createElement('div'); b.id = 'ggBanner'; document.body.appendChild(b); }
+    b.className = 'ggbanner';
+    b.innerHTML = '<div class="gg-in">' + (p ? '<span class="gg-face">' + A.portrait(p, st.team, 64, rcol(p)) + '</span>' : '') +
+      '<span class="gg-t"><em>Empty net</em><b>GOALIE GOAL!</b><i>' + (p ? esc(p.name) + ' scores from ' + M.his(p) + ' own end' : 'Your goalie scores') + '</i></span></div>';
+    void b.offsetWidth; b.classList.add('show');
+    AU('gg');
+    if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate([60, 40, 120]); } catch (e) { /* ignore */ }
+    clearTimeout(ggBanner.t); ggBanner.t = setTimeout(() => b.classList.remove('show'), 4200);
+  }
+  // ------------------------------------------------------------ Legendary and Mythical draft reveal
+  function legendFx(p, done) {
+    const myth = !!p.myth, col = myth ? D.MYTH_COLOR : D.RARITY[4].color;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    AU('legend');
+    if (reduce) { done(); return; }
+    const o = document.createElement('div'); o.className = 'legfx'; o.style.setProperty('--lc', col);
+    o.innerHTML = '<div class="lf-rays"></div><div class="lf-card"><div class="lf-back">' + ic('puck', 64) + '</div></div><div class="lf-word">' + (myth ? 'MYTHICAL' : 'LEGENDARY') + '</div>' +
+      Array.from({ length: 24 }, (_, i) => '<i class="lf-sp" style="--a:' + (i * 15) + 'deg;--d:' + (60 + (i % 5) * 18) + 'px;--t:' + (0.9 + (i % 4) * 0.12) + 's"></i>').join('');
+    document.body.appendChild(o);
+    let fin = false; const end = () => { if (fin) return; fin = true; o.classList.add('out'); setTimeout(() => { o.remove(); done(); }, 260); };
+    o.addEventListener('click', end);
+    setTimeout(end, 2300);
+  }
+  // ------------------------------------------------------------ title celebration: trophy, confetti in the club colours, fanfare
+  function titleFx() {
+    const st = ST.get(), s = st && st.history && st.history[0]; if (!s) return;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const up = s.div > st.div, elite = s.div === 1;
+    const sub = elite ? 'Elite champions. The best club in the world.' : up ? 'Promoted to Division ' + st.div + ': ' + esc((D.DIVISIONS.find(d => d.d === st.div) || {}).n || '') + '!' : '';
+    AU('title');
+    if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) try { navigator.vibrate([80, 60, 80, 60, 200]); } catch (e) { /* ignore */ }
+    const cols = [st.team.c1, st.team.c2, D.GOLD || '#f5c542', '#ffffff'];
+    const o = document.createElement('div'); o.className = 'titlefx' + (reduce ? ' still' : '');
+    o.innerHTML = (reduce ? '' : '<div class="tf-rays"></div>' + Array.from({ length: 70 }, (_, i) =>
+      '<i class="tf-c" style="left:' + ((i * 37) % 100) + '%;background:' + cols[i % cols.length] + ';--t:' + (2.2 + (i % 7) * 0.35) + 's;--dl:' + ((i % 10) * 0.12) + 's;--r:' + ((i * 53) % 360) + 'deg;--x:' + (((i * 29) % 60) - 30) + 'px"></i>').join('')) +
+      '<div class="tf-in"><div class="tf-cup">' + ic('trophy', 92) + '</div><div class="tf-word">CHAMPIONS</div>' +
+      '<div class="tf-team">' + esc(st.team.city + ' ' + st.team.name) + '</div>' +
+      '<div class="tf-sub">' + esc(s.divName) + ' · Season ' + s.season + ' · ' + s.w + '-' + s.l + '-' + s.otl + '</div>' +
+      (sub ? '<div class="tf-up">' + sub + '</div>' : '') + '<div class="tf-tap">Tap to continue</div></div>';
+    document.body.appendChild(o);
+    let fin = false; const end = () => { if (fin) return; fin = true; o.classList.add('out'); setTimeout(() => o.remove(), 300); };
+    setTimeout(() => o.addEventListener('click', end), 600);
+    setTimeout(end, 6500);
   }
 
   // ------------------------------------------------------------ draft, trades, awards
@@ -1112,7 +1327,7 @@
       const p = r.p, rc = rcol(p), hot = r.topPct <= 20;
       return '<button class="dc-r" data-p="' + p.id + '" style="--rc:' + rc + '">' + A.portrait(p, st.team, 44, rc) +
         '<span class="dc-t"><b>' + esc(p.name) + '</b><i>' + ST.ord(r.round) + ' round · ' + p.pos + ' · ' + M.typeOf(p).ab + ' · ' + flag(p.nat, 12) + '</i>' +
-        '<em class="' + (hot ? 'hot' : '') + '">' + (r.topPct >= 50 ? 'Bottom ' + Math.max(1, Math.round(100 - r.topPct)) + '%' : 'Top ' + r.topPct + '%') + ' for the round</em></span>' +
+        '<em class="' + (hot || r.steal ? 'hot' : '') + '">' + (r.steal ? 'Late-round steal!' : r.topPct >= 50 ? 'Bottom ' + Math.max(1, Math.round(100 - r.topPct)) + '%' : 'Top ' + r.topPct + '%') + (r.steal ? '' : ' for the round') + '</em></span>' +
         '<span class="dc-o"><span class="rpill" style="--rc:' + rc + '">' + rname(p) + '</span>' + ovr(p) + '</span></button>';
     }).join('') + '</div>';
     h += '<div class="note">Auto-draft lets your scouts choose from each board using what they can see. Draft one at a time to choose yourself.</div>' +
@@ -1140,20 +1355,32 @@
       : '<button class="btn ghost wide" data-act="boardrescout">▶ Watch an ad for a new board</button>';
     openModal(h);
   }
-  function draftReveal(res) {
+  // rescouting an Epic or better draftee sends him back to the pool: warn first, and Cancel returns to his card
+  let lastReveal = null;
+  function rescoutAsk(pid, go) {
+    const p = ST.byId(pid), res = lastReveal;
+    if (!p || !valuable(p)) { go(); return; }
+    confirmSheet({ title: 'Rescout ' + esc(p.name) + '?', sub: 'You draft again' + (res ? ' at the same ' + ST.ord(res.round) + '-round odds' : ''),
+      warn: M.He(p) + ' is ' + (p.rarity === 'epic' ? 'Epic' : 'Legendary') + ' and goes back to the pool. The new pick could be a lower rarity.',
+      rows: playerRow(p), go: 'Rescout', ok: go, back: res && res.p.id === pid ? () => draftReveal(res, true) : null });
+  }
+  function draftReveal(res, shown) {
+    lastReveal = res;
+    if (!shown && (res.p.rarity === 'legendary' || res.p.myth)) { legendFx(res.p, () => draftReveal(res, true)); return; }
     const st = ST.get(), p = res.p, rc = rcol(p), nat = natOf(p);
-    const luck = res.topPct >= 50 ? 'Below-average Overall for a ' + ST.ord(res.round) + '-rounder (bottom ' + Math.max(1, Math.round(100 - res.topPct)) + '%)' : 'Top ' + res.topPct + '% Overall for a ' + ST.ord(res.round) + '-rounder';
+    if (res.steal && !shown) AU('reward');
+    const luck = res.steal ? 'Late-round steal! Rates like a 2nd-rounder, one rarity up' : res.topPct >= 50 ? 'Below-average Overall for a ' + ST.ord(res.round) + '-rounder (bottom ' + Math.max(1, Math.round(100 - res.topPct)) + '%)' : 'Top ' + res.topPct + '% Overall for a ' + ST.ord(res.round) + '-rounder';
     openModal('<div class="result mcard" style="--rc:' + rc + '"><div class="eyebrow">' + ST.ord(res.round) + '-round pick</div>' +
       '<div class="mc-face">' + A.portrait(p, st.team, 120, rc) + '<span class="mc-num">#' + p.num + '</span></div>' +
       '<span class="rpill" style="--rc:' + rc + '">' + rname(p) + '</span> <span class="tpill">' + esc(M.typeOf(p).n) + '</span>' +
       '<h2 class="big-title">' + esc(p.name) + '</h2><div class="mc-n">' + p.pos + ' · ' + flag(p.nat, 16) + ' ' + nat.n + ' · ' + M.overall(p) + ' overall</div>' +
-      '<div class="luck' + (res.topPct <= 20 ? ' hot' : '') + '">' + ic(res.topPct <= 20 ? 'flame' : 'star', 18) + '<span>' + luck + '</span></div>' +
+      '<div class="luck' + (res.steal || res.topPct <= 20 ? ' hot' : '') + '">' + ic(res.steal || res.topPct <= 20 ? 'flame' : 'star', 18) + '<span>' + luck + '</span></div>' +
       '<div class="odds big">' + res.odds.map((o, i) => o ? '<i class="' + (i === res.ri ? 'hit' : '') + '" style="width:' + o + '%;background:' + D.RARITY[i].color + '"></i>' : '').join('') + '</div>' +
       '<div class="odds-l c">' + res.odds.map((o, i) => o ? '<em style="color:' + D.RARITY[i].color + '">' + (i === res.ri ? '▲ ' : '') + D.RARITY[i].n + ' ' + o + '%</em>' : '').join('') + '</div>' +
       (res.rescouted ? '<div class="muted-c">Rescouted. This is your pick.</div>'
         : '<button class="btn ghost wide" data-act="rescout" data-pid="' + p.id + '" data-round="' + res.round + '">▶ Watch an ad to rescout</button>' +
-          '<div class="muted-c">Once per pick. He goes back to the pool and you draft again at the same odds.</div>') +
-      '<div class="note">He joins your bench. Use Edit lines on the Team tab to play him.</div>' +
+          '<div class="muted-c">Once per pick. ' + M.He(p) + ' goes back to the pool and you draft again at the same odds.</div>') +
+      '<div class="note">' + M.He(p) + ' joins your bench. Use Edit lines on the Team tab to play ' + M.him(p) + '.</div>' +
       '<div class="grid2"><button class="btn" data-act="close">Keep drafting</button><button class="btn primary" data-act="tobench">See the bench</button></div></div>', true);
   }
   // stand-in for a rewarded video ad: a short locked countdown, then the reward
@@ -1197,7 +1424,17 @@
   function tinAll(rk) { ST.bench().filter(p => p.rarity === rk && ST.tradeable(p)).forEach(p => { if (tinSel.indexOf(p.id) < 0) tinSel.push(p.id); }); tradeInSheet(true); }
   function tinClear() { tinSel = []; tradeInSheet(true); }
   function tinKindSet(k) { tinKind = k; tradeInSheet(true); }
-  function tinDo() { const q = ST.tradeIn(tinSel, tinKind); if (!q) return; tinSel = []; closeModal(); render(); }
+  function tinDo(sure) {
+    const big = tinSel.map(id => ST.byId(id)).filter(p => p && valuable(p));
+    if (big.length && !sure) {
+      const q = ST.tradeQuote(tinSel, tinKind); if (!q.n || !q.text) return;
+      confirmSheet({ title: 'Trade away ' + nRar(big, 'player') + '?', sub: 'You get ' + esc(q.text) + ' for ' + q.n + ' player' + (q.n > 1 ? 's' : ''),
+        warn: 'Epic and Legendary players are hard to replace: Epic is as high as promotion goes, and Legendaries take a Legend token or a lucky pick.',
+        rows: big.map(playerRow).join(''), go: 'Trade ' + q.n, ok: () => tinDo(true), back: () => tradeInSheet(true) });
+      return;
+    }
+    const q = ST.tradeIn(tinSel, tinKind); if (!q) return; tinSel = []; closeModal(); render(); header();
+  }
   function tradeSheet(ti, keep) {
     if (!keep) { tradeSel = []; tradeOpt = { nat: ST.get().fav || 'CA', pos: 'C' }; }
     const t = ST.TRADES[ti], st = ST.get();
@@ -1214,7 +1451,7 @@
     }).join('') + '</div>';
     if (t.legend) {
       h += '<div class="fld"><span>Country</span><div class="favrow"><span>' + flag(tradeOpt.nat, 24) + '</span><select id="tNat" class="txt">' +
-        D.NATIONS.map(n => '<option value="' + n.c + '"' + (n.c === tradeOpt.nat ? ' selected' : '') + '>' + n.n + '</option>').join('') + '</select></div></div>' +
+        REAL_NATIONS().map(n => '<option value="' + n.c + '"' + (n.c === tradeOpt.nat ? ' selected' : '') + '>' + n.n + '</option>').join('') + '</select></div></div>' +
         '<div class="fld"><span>Position</span><div class="chips">' + ['LW', 'C', 'RW', 'D', 'G'].map(ps => '<button class="chip' + (tradeOpt.pos === ps ? ' on' : '') + '" data-tpos="' + ps + '" data-ti="' + ti + '">' + ps + '</button>').join('') + '</div></div>';
     }
     h += '<button class="btn primary" data-dotrade="' + ti + '"' + (tradeSel.length === t.n ? '' : ' disabled') + '>Trade ' + tradeSel.length + ' / ' + t.n + (t.legend ? ' for a Legendary' : ' for a ' + ST.ord(t.round) + '-round pick') + '</button>';
@@ -1229,7 +1466,16 @@
   }
   function clearTrade(ti) { tradeSel = []; tradeSheet(ti, true); }
   function setTradePos(ti, pos) { tradeOpt.pos = pos; tradeSheet(ti, true); }
-  function doTrade(ti) {
+  function doTrade(ti, sure) {
+    const t = ST.TRADES[ti], big = tradeSel.map(id => ST.byId(id)).filter(p => p && valuable(p));
+    if (big.length && !sure) {
+      const nat = (REAL_NATIONS().find(n => n.c === tradeOpt.nat) || {}).n;
+      confirmSheet({ title: t.legend ? 'Trade three Legendaries?' : 'Trade away ' + nRar(big, 'player') + '?',
+        sub: t.legend ? 'For one new Legendary ' + tradeOpt.pos + (nat ? ' from ' + esc(nat) : '') : 'For a ' + ST.ord(t.round) + '-round pick',
+        warn: t.legend ? 'All three leave your team for good. Their gear and traits go back to your locker.' : 'Epic and Legendary players are hard to replace.',
+        rows: big.map(playerRow).join(''), go: 'Trade', ok: () => doTrade(ti, true), back: () => tradeSheet(ti, true) });
+      return;
+    }
     const r = ST.tradePlayers(ti, tradeSel, tradeOpt);
     if (!r) return;
     tradeSel = []; closeModal(); render();
@@ -1242,7 +1488,8 @@
     const hrs = r.awaySec >= 3600 ? Math.floor(r.awaySec / 3600) + 'h ' + Math.round((r.awaySec % 3600) / 60) + 'm' : Math.max(1, Math.round(r.awaySec / 60)) + ' min';
     let h = '<div class="pick-h"><div class="eyebrow">Welcome back</div><h2 class="big-title">While you were away</h2><p class="sub">Gone ' + hrs + '.</p></div><div class="awl">';
     const row = (icn, b, i) => '<div class="aw-r">' + ic(icn, 20) + '<span><b>' + b + '</b>' + (i ? '<i>' + i + '</i>' : '') + '</span></div>';
-    if (r.pucks) h += row('puck', fmt(r.pucks) + ' pucks', 'Away earnings: a quarter of your passive income, up to ' + ST.offlineHours().toFixed(1) + 'h a day');
+    if (r.bonus) h += row('star', 'Welcome-back bonus: ' + fmt(r.bonus.pucks) + ' pucks', 'An hour of passive income, a free Puck Rush' + (r.bonus.pick ? ' and a ' + ST.ord(r.bonus.pick) + '-round pick' : '') + '. Good to have you back.');
+    if (r.pucks) h += row('puck', fmt(r.pucks) + ' pucks', 'Away earnings: ' + Math.round(ST.AWAY_RATE * 100) + '% of your passive income, up to ' + ST.offlineHours().toFixed(1) + 'h a day');
     if (r.games) {
       const rc = r.rec || { w: 0, l: 0, otl: 0, gf: 0, ga: 0 };
       h += row('season', r.games + ' game' + (r.games > 1 ? 's' : '') + ' played · ' + rc.w + '-' + rc.l + '-' + rc.otl, 'Goals ' + rc.gf + '–' + rc.ga + (r.gamePucks ? ' · +' + fmt(r.gamePucks) + ' pucks from wins' : ''));
@@ -1254,6 +1501,7 @@
     }
     (r.cards || []).forEach(c => { h += row('medal', esc(c.title) + ' · ' + esc(c.name), esc(c.sub)); });
     if (r.ach) h += row('medal', r.ach + ' achievement' + (r.ach > 1 ? 's' : '') + ' to claim', 'On the Trophies tab');
+    if (d.ready && d.broke) h += row('season', 'Your daily streak started over', 'A day went by without a claim. Claim today to start a new week.');
     if (!r.games && !r.pucks) h += row('season', 'Nothing new yet', 'Games keep playing while you are away, up to ' + ST.offlineCap() + ' a day.');
     h += '</div>' + (d.ready ? '<button class="btn primary" data-act="daily">Claim day ' + d.day + ' daily reward</button>' : '<button class="btn primary" data-act="close">Let’s go</button>');
     openModal('<div class="result">' + h + '</div>');
@@ -1264,7 +1512,7 @@
     const parts = ST.fpParts(), total = ST.fpPreview(), more = ST.fpNextElite();
     return '<div class="fp-box"><div class="fp-tot"><b>+' + total + '</b><span>Franchise pucks if you start a new franchise now</span></div>' +
       '<div class="fp-rows">' + parts.map(([n, v]) => '<span><i>' + esc(n) + '</i><b>+' + v + '</b></span>').join('') + '</div>' +
-      '<p class="fp-more">' + ic('trophy', 14) + '<span>Not in a hurry? Stay in Elite and win another title first: it adds <b>+' + more + ' FP</b>, and every Elite title after that pays even more. Once you have an Elite title, you can start the new franchise at the end of any season.</span></p></div>';
+      '<p class="fp-more">' + ic('trophy', 14) + '<span>Not in a hurry? Stay in Elite and win another title first: it adds <b>+' + more + ' FP</b>, and every Elite title after that pays even more. Once you have an Elite title (or three seasons in Elite), you can start the new franchise at the end of any season.</span></p></div>';
   }
   let prestSel = [];
   function prestigeSheet(keep) {
@@ -1451,6 +1699,7 @@
   function toast(msg, kind) {
     const n = document.createElement('div');
     n.className = 'toast ' + (kind || ''); n.textContent = msg;
+    AU(kind === 'win' || kind === 'cup' ? 'win' : kind === 'loss' ? 'loss' : kind === 'promo' || kind === 'gold' || kind === 'ach' || kind === 'milestone' ? 'reward' : 'click');
     $('#toasts').appendChild(n);
     setTimeout(() => { n.style.opacity = '0'; n.style.transition = '.3s'; setTimeout(() => n.remove(), 320); }, 2600);
     const kids = $('#toasts').children; while (kids.length > 3) kids[0].remove();
@@ -1467,6 +1716,7 @@
     render, setTab, header, toast, openModal, closeModal, playerSheet, gearPicker, xfPicker, pendingSheet, historySheet, coachSheet, tuneSheet, savesSheet, popHTML, placePop,
     jerseySVG, crestSVG, KIT_PRESETS, setLook, resetLook, get lookDraft() { return lookDraft; }, pushFeed, stopPractice, startRound, refreshShop, queueCard, maybeSheets, kitSheet, kitPreview, renameSheet,
     coachEditSheet, coachEdit, coachSave, helpSheet, mythSheet, mythView,
+    ggBanner, legendFx, titleFx, ownerIntro, ownerTip, introDone, cleanSheet, confirmOk, confirmBack, salvageAsk, salvageAllAsk, tradeUpAsk, fuseAsk, rescoutAsk, get introStep() { return introStep; }, setTextSize, applyTextSize,
     alumniSheet,
     tradeInSheet, tinToggle, tinAll, tinClear, tinKindSet, tinDo,
     boardSheet,

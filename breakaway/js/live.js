@@ -45,7 +45,7 @@
     const p = Math.floor(e.t / 20);
     return ['1st', '2nd', '3rd'][p] + ' ' + mmss(e.t - p * 20);
   }
-  const TAGN = { pp: ' · PPG', sh: ' · SHG', gg: ' · empty net, goalie goal' };
+  const TAGN = { pp: ' · PPG', sh: ' · SHG', gg: ' · empty net, GOALIE GOAL' };
   function goalLine(e) { return e.s === 'a' ? (e.sc || 'Goal') + (e.a1 ? ' (' + e.a1 + (e.a2 ? ', ' + e.a2 : '') + ')' : ' (unassisted)') + (TAGN[e.tag] || '') : ''; }
 
   // ---------------------------------------------------------------- puck path
@@ -132,9 +132,10 @@
     const playing = !o.final && !o.inter && o.tl;
     const pk = playing ? puckAt(o.tl, o.min, o.anim) : { x: 100, y: 42.5 };
     const anchors = { pk: { x: X(pk.x), y: Y(pk.y) }, net: { x: X(186), y: Y(42.5) }, g: null, w, h };
-    function skaters(dir, col, edge, short) {
-      // dir 1 = attacks right. Forwards around the puck, defense between puck and own net; a penalized team plays one short
-      const offs = [[-4, -13], [5, 1], [-4, 14], [-24, -16], [-24, 17]].slice(0, short ? 4 : 5);
+    function skaters(dir, col, edge, short, noGoalie) {
+      // dir 1 = attacks right. Forwards around the puck, defense between puck and own net; a penalized team plays one short;
+      // with the goalie pulled a sixth skater joins the rush
+      const offs = [[-4, -13], [5, 1], [-4, 14], [-24, -16], [-24, 17], [-12, 0]].slice(0, (short ? 4 : 5) + (noGoalie ? 1 : 0));
       offs.forEach((of, i) => {
         const jx = 7 * Math.sin(T * (1.9 + i * 0.37) + i * 2.1 + dir) + 4 * Math.sin(T * (4.7 + i * 0.6) + i);
         const jy = 6 * Math.cos(T * (1.6 + i * 0.43) + i * 1.3 + dir) + 3 * Math.sin(T * (5.3 + i * 0.5) + i * 0.7);
@@ -144,14 +145,22 @@
         if (dir > 0 && i === 1) anchors.hit = { x: X(x), y: Y(y) };
         player(c, X(x), Y(y), 2.6 * s, col, edge);
       });
+      if (noGoalie) return;
       const gx = dir > 0 ? 13 : 187;
       const gy = 42.5 + (pk.y - 42.5) * 0.12;
       if (dir > 0) anchors.g = { x: X(gx), y: Y(gy) };
       player(c, X(gx), Y(gy), 2.9 * s, col, edge);
     }
     const sh = playing && o.pen ? o.pen.s : null;
+    // the other side's goalie is pulled late in the 3rd: an extra skater, an empty net
+    const pulled = playing && o.tl && o.tl.pull && o.min >= o.tl.pull && o.min < 60;
     skaters(1, o.c1, o.c2, sh === 'a');
-    skaters(-1, '#5d6b7d', '#e9eef4', sh === 'b');
+    skaters(-1, '#5d6b7d', '#e9eef4', sh === 'b', pulled);
+    if (pulled) {
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(200,16,46,.85)';
+      c.font = '800 ' + Math.max(8, Math.round(5.2 * s)) + 'px "Barlow Condensed",system-ui,sans-serif';
+      c.fillText('EMPTY NET', X(186), Y(30));
+    }
     dot(c, X(pk.x), Y(pk.y), 1.4 * s, '#0b0f14');
 
     // overlays

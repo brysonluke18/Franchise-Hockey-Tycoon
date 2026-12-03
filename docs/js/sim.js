@@ -106,10 +106,12 @@
       periods.push({ a: pa, b: pb });
     }
 
-    // goalie goal: a rare empty-netter. Only when the user's team leads by one or two late (the other side has
-    // pulled its goalie), more likely with good puck handling: about 1 in 80 to 1 in 250 of those games
+    // empty net: when the user's team leads by one or two at the end of regulation, the other side pulls its goalie
+    // for the last minute or two (the timeline places it). A goalie goal can only happen into that empty net, more
+    // likely with good puck handling: about 1 in 80 to 1 in 250 of those games
+    const pull = !!(A.user && ga > gb && ga - gb <= 2);
     let gg = null;
-    if (A.user && A.goalie && ga > gb && ga - gb <= 2 && M.rand() < 0.004 + 0.008 * Math.min(1, M.eff(A.goalie, 'puckhandling') / 99)) {
+    if (pull && A.goalie && M.rand() < 0.004 + 0.008 * Math.min(1, M.eff(A.goalie, 'puckhandling') / 99)) {
       ga++; periods[2].a++; gg = A.goalie.id;
       sideA.list.push({ per: 2, sc: gg, a1: null, a2: null, tag: 'gg' }); row(sideA.stats, gg).g++;
     }
@@ -132,7 +134,7 @@
     const res = {
       a: { goals: ga, shots: sideA.shots, stats: sideA.stats, list: sideA.list, saves: sideB.shots - gb, gg },
       b: { goals: gb, shots: sideB.shots, stats: sideB.stats, list: sideB.list, saves: sideA.shots - ga },
-      periods, ot, so, pens, imbalance: sideA.imbalance || sideB.imbalance || 1
+      periods, ot, so, pens, pull, imbalance: sideA.imbalance || sideB.imbalance || 1
     };
     res.a.ga = gb; res.a.sa = sideB.shots;
     res.b.ga = ga; res.b.sa = sideA.shots;

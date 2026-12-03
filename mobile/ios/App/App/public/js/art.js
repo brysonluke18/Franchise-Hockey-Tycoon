@@ -182,8 +182,8 @@
   // ---------------------------------------------------------------- portraits
   // Every skater wears the same team helmet and visor; hair, hair colour, beard and skin are the player's own look.
   // Goalies wear a painted mask with a cat-eye cage; the mask style is their look.
-  const HAIR_STYLES = ['short', 'buzz', 'flow', 'mullet', 'curly', 'long'];
-  const HAIR_N = { short: 'Short', buzz: 'Buzz', flow: 'Flow', mullet: 'Mullet', curly: 'Curly', long: 'Long' };
+  const HAIR_STYLES = ['short', 'buzz', 'flow', 'mullet', 'curly', 'long', 'ponytail', 'braid', 'bun'];
+  const HAIR_N = { short: 'Short', buzz: 'Buzz', flow: 'Flow', mullet: 'Mullet', curly: 'Curly', long: 'Long', ponytail: 'Ponytail', braid: 'Braid', bun: 'Bun' };
   const BEARDS = ['none', 'stubble', 'goatee', 'mustache', 'full', 'playoff'];
   const BEARD_N = { none: 'None', stubble: 'Stubble', goatee: 'Goatee', mustache: 'Mustache', full: 'Full', playoff: 'Playoff' };
   const MASKS = ['team', 'white', 'black', 'chrome', 'gold'];
@@ -197,6 +197,7 @@
     const hc = nordic && r() < 0.5 ? 3 + Math.floor(r() * 3) : asian ? Math.floor(r() * 2) : Math.floor(r() * HAIR.length);
     const hair = pickR(r, ['short', 'short', 'flow', 'flow', 'buzz', 'mullet', 'curly', 'long']);
     const beard = pickR(r, ['none', 'none', 'none', 'stubble', 'stubble', 'goatee', 'mustache', 'full']);
+    if (p.g === 'f') return { skin, hc, hair: pickR(r, ['ponytail', 'ponytail', 'ponytail', 'braid', 'braid', 'bun', 'long', 'flow', 'short', 'curly']), beard: 'none', mask: 'team' };
     return { skin, hc, hair, beard, mask: 'team' };
   }
   function lookOf(p) { return Object.assign(defaultLook(p), p.look || {}); }
@@ -494,6 +495,9 @@
       if (lk.hair === 'mullet') h += '<path d="M17.4 29c-1.4 7-.6 13 2.6 18.5l4.6-1.5c-1.6-4.6-2-9.8-1.6-15zM46.6 29c1.4 7 .6 13-2.6 18.5l-4.6-1.5c1.6-4.6 2-9.8 1.6-15z" fill="' + hair + '"/>';
       if (lk.hair === 'long') h += '<path d="M17 28c-3 9-2 17 4 21h22c6-4 7-12 4-21z" fill="' + hair + '"/>';
       if (lk.hair === 'curly') h += '<g fill="' + hair + '"><circle cx="18.5" cy="34" r="3"/><circle cx="20" cy="39" r="3"/><circle cx="45.5" cy="34" r="3"/><circle cx="44" cy="39" r="3"/></g>';
+      if (lk.hair === 'ponytail') h += '<path d="M43.5 27c5.5 1.6 8.6 7 7.6 13.6-.6 4-2.6 7-5.4 8.6 1.2-4.2 1-8.4-.8-12.2-1-2-2.4-3.6-4-4.6z" fill="' + hair + '"/><path d="M45.6 31.6c2.4 2.4 3.4 6 2.8 10" stroke="' + shade(hair, 0.75) + '" stroke-width=".8" fill="none"/>';
+      if (lk.hair === 'braid') h += '<g fill="' + hair + '" stroke="' + shade(hair, 0.72) + '" stroke-width=".6">' + [[44.6, 33.4], [45.6, 37.6], [46, 41.8], [45.8, 46], [45.2, 50]].map(([x, y]) => '<ellipse cx="' + x + '" cy="' + y + '" rx="2.6" ry="2.4"/>').join('') + '</g>';
+      if (lk.hair === 'bun') h += '<circle cx="44.6" cy="35.4" r="3.8" fill="' + hair + '"/><path d="M42 33.6c1.6-.8 3.6-.8 5 .4" stroke="' + shade(hair, 0.72) + '" stroke-width=".8" fill="none"/>';
     }
     // shoulders, collar, neck
     h += '<path d="M5 66C7 51 18 45.5 32 45.5S57 51 59 66z" fill="' + c1 + '"/>' +
@@ -534,18 +538,20 @@
       if (lk.beard === 'full') h += '<path d="' + jaw + 'c-1.8 4-5.4 6.2-11.2 6.2s-9.4-2.2-11.2-6.2z" fill="' + hair + '"/>';
       if (lk.beard === 'playoff') h += '<path d="M' + (32 - rx) + ' 30c-1 11 4 19 12 19s13-8 12-19c-2 5-6 7.6-12 7.6S' + (32 - rx + 2) + ' 35 ' + (32 - rx) + ' 30z" fill="' + hair + '"/>';
       if (lk.beard === 'goatee') h += '<path d="M29.2 43.2c.6 2.4 1.5 3.6 2.8 3.6s2.2-1.2 2.8-3.6c-.9.5-1.8.7-2.8.7s-1.9-.2-2.8-.7z" fill="' + hair + '"/>';
-      // features
-      h += '<path d="M24.6 27.6l4.6-.9M39.4 27.6l-4.6-.9" stroke="' + hairD + '" stroke-width="1.8" stroke-linecap="round"/>' +
+      // features (finer brows and a touch of lash for women)
+      const fem = p.g === 'f';
+      h += '<path d="M24.6 27.6l4.6-.9M39.4 27.6l-4.6-.9" stroke="' + hairD + '" stroke-width="' + (fem ? 1.2 : 1.8) + '" stroke-linecap="round"/>' +
+        (fem ? '<path d="M25.4 30.4l-1-.7M38.6 30.4l1-.7" stroke="#1b1b1b" stroke-width=".7" stroke-linecap="round"/>' : '') +
         '<circle cx="27.2" cy="31.2" r="1.5" fill="#1b1b1b"/><circle cx="36.8" cy="31.2" r="1.5" fill="#1b1b1b"/>' +
         '<circle cx="27.7" cy="30.7" r=".45" fill="#fff" opacity=".8"/><circle cx="37.3" cy="30.7" r=".45" fill="#fff" opacity=".8"/>' +
         '<path d="M32 32.2l-1.5 5h2.8" fill="none" stroke="' + sk2 + '" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>';
       if (lk.beard === 'mustache' || lk.beard === 'full' || lk.beard === 'playoff' || lk.beard === 'goatee') h += '<path d="M27.6 39.6c1.6-1.4 3-1.6 4.4-.8 1.4-.8 2.8-.6 4.4.8-1.6.4-3 .3-4.4-.3-1.4.6-2.8.7-4.4.3z" fill="' + hairD + '"/>';
-      h += '<path d="M29 41.4q3 1.8 6 0" fill="none" stroke="#6d3b30" stroke-width="1.3" stroke-linecap="round"/>';
+      h += '<path d="M29 41.4q3 1.8 6 0" fill="none" stroke="' + (fem ? '#a8464e' : '#6d3b30') + '" stroke-width="' + (fem ? 1.5 : 1.3) + '" stroke-linecap="round"/>';
       // sideburns and hair poking out under the helmet
       const sb = lk.hair === 'buzz' ? 1.2 : 2.2;
       h += '<path d="M' + (32 - rx + 0.2) + ' 26.5v' + (lk.hair === 'buzz' ? 4 : 6.5) + 'M' + (32 + rx - 0.2) + ' 26.5v' + (lk.hair === 'buzz' ? 4 : 6.5) + '" stroke="' + hair + '" stroke-width="' + sb + '"/>';
       if (lk.hair === 'curly') h += '<g fill="' + hair + '"><circle cx="21" cy="25.6" r="2.2"/><circle cx="43" cy="25.6" r="2.2"/></g>';
-      if (lk.hair === 'flow' || lk.hair === 'long') h += '<path d="M19.4 25.4c-1 2-1.2 4-.6 6.2M44.6 25.4c1 2 1.2 4 .6 6.2" stroke="' + hair + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+      if (lk.hair === 'flow' || lk.hair === 'long' || lk.hair === 'ponytail' || lk.hair === 'braid' || lk.hair === 'bun') h += '<path d="M19.4 25.4c-1 2-1.2 4-.6 6.2M44.6 25.4c1 2 1.2 4 .6 6.2" stroke="' + hair + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
       // one helmet for every skater: team shell, ear guards, centre ridge, clear visor
       h += '<path d="M16.6 29.5C16 14.5 22.5 9 32 9s16 5.5 15.4 20.5l-2.9 1-1.2-5.6C38.8 21.4 25.2 21.4 20.7 24.9l-1.2 5.6z" fill="' + c1 + '"/>' +
         '<path d="M16.8 27.5l-.4 6.8c0 1.4 1 2.4 2.4 2.4h1.6l.4-7.6zM47.2 27.5l.4 6.8c0 1.4-1 2.4-2.4 2.4h-1.6l-.4-7.6z" fill="' + c1 + '"/>' +
@@ -645,10 +651,13 @@
     const s = size || 56, lk = coachLook(coach);
     const skin = SKIN[lk.skin] || SKIN[0], hair = COACH_HAIRC[lk.hc] || COACH_HAIRC[0], sk2 = shade(skin, 0.82);
     let hairSvg = '';
+    // a woman (the owner, or a coach set to one) wears her hair longer, down past the ears
     if (lk.hair === 'side') hairSvg = '<path d="M18.8 27c0-10 6-13.5 13.2-13.5S45.2 17 45.2 27c-2-5-6-7.5-13.2-7.5-3 0-5 .6-6.6 1.6-1.4 1.6-3.6 3.6-6.6 5.9z" fill="' + hair + '"/>';
     if (lk.hair === 'slick') hairSvg = '<path d="M18.8 28c0-11 6-14.5 13.2-14.5S45.2 17 45.2 28c-1.6-5.6-5.4-8.6-13.2-8.6S20.4 22.4 18.8 28z" fill="' + hair + '"/><path d="M23 18.5c5-2 13-2 18 0" stroke="rgba(255,255,255,.25)" stroke-width="1" fill="none"/>';
     if (lk.hair === 'buzz') hairSvg = '<path d="M19.3 26c.6-8.4 6.2-11.8 12.7-11.8S44.1 17.6 44.7 26c-2.6-3.8-6.6-5.3-12.7-5.3S21.9 22.2 19.3 26z" fill="' + hair + '" opacity=".75"/>';
     if (lk.hair === 'bald') hairSvg = '<path d="M18.9 30c0-3 .6-5 1.6-6.4l1.2 6.4zM45.1 30c0-3-.6-5-1.6-6.4l-1.2 6.4z" fill="' + hair + '"/>';
+    // (drawn after the style, which would otherwise replace it)
+    if (coach.g === 'f') hairSvg += '<path d="M17.6 27c-1.6 8-.8 15 2.6 19.6h4c-2.2-4.6-3-10.4-2.4-16.6zM46.4 27c1.6 8 .8 15-2.6 19.6h-4c2.2-4.6 3-10.4 2.4-16.6z" fill="' + hair + '"/>';
     let face = '';
     if (lk.face === 'mustache') face = '<path d="M27 38.6c2.2-1.6 3.6-1.6 5-.6 1.4-1 2.8-1 5 .6-1.8.6-3.4.6-5-.2-1.6.8-3.2.8-5 .2z" fill="' + hair + '"/>';
     if (lk.face === 'goatee') face = '<path d="M28.6 38.6c1.2-.8 2.3-1 3.4-.4 1.1-.6 2.2-.4 3.4.4M29.5 42.4c.6 2.8 1.6 4 2.5 4s1.9-1.2 2.5-4z" fill="' + hair + '" stroke="' + hair + '" stroke-width="1"/>';
@@ -664,7 +673,7 @@
       '<path d="M24.5 27.5l5-1M39.5 27.5l-5-1" stroke="' + hair + '" stroke-width="1.9" stroke-linecap="round"/>' +
       '<circle cx="27" cy="31" r="1.5" fill="#1b1b1b"/><circle cx="37" cy="31" r="1.5" fill="#1b1b1b"/>' +
       '<path d="M32 32l-1.6 5h3" fill="none" stroke="' + shade(skin, 0.75) + '" stroke-width="1.3" stroke-linecap="round"/>' +
-      face + (lk.face === 'beard' || lk.face === 'mustache' ? '' : '<path d="M28.3 40.5h7.4" stroke="#6d3b30" stroke-width="1.5" stroke-linecap="round"/>') + glasses +
+      (coach.g === 'f' ? '' : face) + (lk.face === 'beard' || lk.face === 'mustache' ? '' : '<path d="M28.3 40.5' + (coach.g === 'f' ? 'q3.7 1.6 7.4 0" stroke="#a8464e" fill="none"' : 'h7.4" stroke="#6d3b30"') + ' stroke-width="1.5" stroke-linecap="round"/>') + glasses +
       '</g><circle cx="32" cy="32" r="30.6" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2.6"/></svg>';
   }
 

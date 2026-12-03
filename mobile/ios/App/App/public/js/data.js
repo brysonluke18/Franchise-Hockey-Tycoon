@@ -125,6 +125,55 @@
     }
   };
 
+  // women's first names for each country (surnames come from the same pools above, in their feminine form where the
+  // language has one)
+  const FEM_FIRST = {
+    CA: ['Emma', 'Sarah', 'Brianne', 'Marie-Philip', 'Natalie', 'Rebecca', 'Jocelyne', 'Melodie', 'Laura', 'Emily', 'Sophie', 'Ashley', 'Kendall', 'Brooke', 'Jamie', 'Chloe',
+      'Meghan', 'Renata', 'Ella', 'Avery', 'Jessica', 'Kristen', 'Genevieve', 'Ann-Renee', 'Claire', 'Hannah', 'Taylor', 'Madison', 'Jillian', 'Danielle', 'Olivia', 'Megan'],
+    US: ['Hilary', 'Kendall', 'Amanda', 'Megan', 'Abbey', 'Caroline', 'Hannah', 'Brianna', 'Grace', 'Taylor', 'Kelly', 'Lacey', 'Savannah', 'Alex', 'Jesse', 'Maddie',
+      'Riley', 'Cayla', 'Sydney', 'Lee', 'Rachel', 'Natalie', 'Allie', 'Kacey', 'Haley', 'Jocelyn', 'Monique', 'Gigi', 'Abby', 'Jenna', 'Erin', 'Paige'],
+    SE: ['Emma', 'Hanna', 'Sara', 'Maja', 'Lina', 'Elin', 'Fanny', 'Matilda', 'Ebba', 'Linnea', 'Johanna', 'Sofie', 'Klara', 'Agnes', 'Ida', 'Frida', 'Wilma', 'Alva', 'Tove', 'Moa'],
+    RU: ['Anna', 'Olga', 'Yekaterina', 'Svetlana', 'Polina', 'Darya', 'Valeria', 'Maria', 'Anastasia', 'Yelena', 'Tatiana', 'Alexandra', 'Viktoria', 'Ksenia', 'Nadezhda', 'Sofia', 'Irina', 'Alina'],
+    FI: ['Noora', 'Jenni', 'Petra', 'Michelle', 'Elisa', 'Sanni', 'Emma', 'Venla', 'Ronja', 'Minnamari', 'Anni', 'Tanja', 'Nelli', 'Sini', 'Aino', 'Eveliina', 'Viivi', 'Susanna'],
+    CZ: ['Klara', 'Katerina', 'Tereza', 'Aneta', 'Denisa', 'Kristyna', 'Barbora', 'Natalie', 'Adela', 'Michaela', 'Lucie', 'Veronika', 'Eliska', 'Petra', 'Simona'],
+    SK: ['Nela', 'Petra', 'Lucia', 'Zuzana', 'Michaela', 'Veronika', 'Katarina', 'Simona', 'Barbora', 'Martina', 'Lenka', 'Romana'],
+    CH: ['Alina', 'Lara', 'Sinja', 'Evelina', 'Phoebe', 'Florence', 'Nicole', 'Lisa', 'Noemi', 'Rahel', 'Laura', 'Andrea', 'Sarah', 'Anja'],
+    DE: ['Laura', 'Julia', 'Franziska', 'Marie', 'Lena', 'Anna', 'Sophie', 'Kerstin', 'Jule', 'Tanja', 'Nina', 'Carina', 'Lea', 'Sandra'],
+    DK: ['Josefine', 'Emma', 'Ida', 'Freja', 'Mathilde', 'Sofie', 'Cecilie', 'Laura', 'Anne', 'Nanna'],
+    LV: ['Ieva', 'Laura', 'Kristine', 'Elina', 'Anete', 'Liga', 'Agnese', 'Madara', 'Zane', 'Sintija', 'Linda'],
+    AT: ['Theresa', 'Anna', 'Lisa', 'Katharina', 'Julia', 'Sophie', 'Magdalena', 'Viktoria', 'Christina', 'Leonie'],
+    NO: ['Ingrid', 'Thea', 'Nora', 'Emilie', 'Mari', 'Ida', 'Silje', 'Tuva', 'Andrea', 'Hedda'],
+    SI: ['Pia', 'Nika', 'Ana', 'Lara', 'Eva', 'Maja', 'Tjasa', 'Spela'],
+    FR: ['Lara', 'Chloe', 'Marion', 'Clara', 'Lea', 'Manon', 'Camille', 'Julie', 'Pauline', 'Emilie', 'Margaux'],
+    BY: ['Darya', 'Anastasia', 'Yelena', 'Olga', 'Alina', 'Viktoria', 'Natalia', 'Yulia'],
+    UA: ['Oksana', 'Iryna', 'Kateryna', 'Olena', 'Yulia', 'Natalia', 'Sofiya', 'Anastasiya'],
+    KZ: ['Aigerim', 'Dana', 'Aruzhan', 'Madina', 'Kamila', 'Alina', 'Saule', 'Zhanna'],
+    LT: ['Egle', 'Ieva', 'Gabija', 'Austeja', 'Ruta', 'Greta'],
+    PL: ['Anna', 'Katarzyna', 'Agnieszka', 'Natalia', 'Julia', 'Zuzanna', 'Wiktoria', 'Magdalena'],
+    IT: ['Giulia', 'Martina', 'Chiara', 'Sara', 'Francesca', 'Alessia', 'Elisa', 'Valentina'],
+    JP: ['Akane', 'Haruka', 'Yuka', 'Nana', 'Rui', 'Sena', 'Ami', 'Miku'],
+    AU: ['Charlotte', 'Olivia', 'Mia', 'Sophie', 'Georgia', 'Ruby', 'Jess', 'Chloe'],
+    GB: ['Amy', 'Sophie', 'Lucy', 'Katie', 'Ellie', 'Hannah', 'Grace', 'Emily', 'Megan', 'Freya'],
+    NL: ['Emma', 'Sanne', 'Lotte', 'Fleur', 'Anouk', 'Iris', 'Femke', 'Noor'],
+    KR: ['Ji-woo', 'Seo-yeon', 'Min-seo', 'Ha-eun', 'Su-ah', 'Ye-jin'],
+    HR: ['Ana', 'Petra', 'Lucija', 'Iva', 'Marija', 'Lana'],
+    EE: ['Liis', 'Kertu', 'Maria', 'Grete', 'Laura', 'Anna'],
+    HU: ['Fanni', 'Reka', 'Anna', 'Petra', 'Dora', 'Zsofia'],
+    RO: ['Ioana', 'Andreea', 'Maria', 'Elena', 'Bianca', 'Alexandra'],
+    RS: ['Milica', 'Jelena', 'Ana', 'Marija', 'Teodora', 'Jovana'],
+    IS: ['Sunna', 'Kristin', 'Gudrun', 'Silja', 'Helga', 'Ragna'],
+    ES: ['Lucia', 'Paula', 'Maria', 'Carmen', 'Elena', 'Alba'],
+    BE: ['Lotte', 'Elise', 'Marie', 'Lien', 'Julie', 'Fien'],
+    IE: ['Aoife', 'Ciara', 'Niamh', 'Siobhan', 'Roisin', 'Orla'],
+    CN: ['Fang', 'Jing', 'Min', 'Xin', 'Yan', 'Lan'],
+    NZ: ['Olivia', 'Charlotte', 'Aroha', 'Mia', 'Ruby', 'Isla'],
+    BR: ['Ana', 'Beatriz', 'Julia', 'Larissa', 'Mariana', 'Camila'],
+    MX: ['Valentina', 'Sofia', 'Ximena', 'Fernanda', 'Daniela', 'Regina'],
+    ZA: ['Anika', 'Lerato', 'Chloe', 'Thandi', 'Carla', 'Zanele'],
+    IL: ['Noa', 'Maya', 'Shira', 'Tamar', 'Yael', 'Michal'],
+    _: ['Anna', 'Maria', 'Elena', 'Sara', 'Laura', 'Nina', 'Eva', 'Mia']
+  };
+
   // lower-division cities follow the player's favourite country when there is a list for it
   const CITY_BY_NAT = {
     CA: ['Kelowna', 'Brandon', 'Moncton', 'Thunder Bay', 'Saskatoon', 'Red Deer', 'Nanaimo', 'Sudbury', 'Kamloops', 'Rimouski', 'Prince Albert', 'Medicine Hat', 'Sarnia', 'Halifax', 'Lethbridge', 'Kingston'],
@@ -449,11 +498,11 @@
     offlineCapBase: 10, offlineCapMax: 40,
     costBase: 40, costGrowth: 1.075, costMult: 1,
     clickPerOvr: 0.25,      // pucks per tap = (1 + team ovr * this) * payout
-    passivePerOvr: 0.49     // pucks per second = team ovr * this * payout
+    passivePerOvr: 0.7      // pucks per second = team ovr * this * payout
   };
 
   G.DATA = {
-    NATIONS, NAMES, CITY_BY_NAT, CITIES, MASCOTS, EXTRA_CITIES, EXTRA_MASCOTS, RARITY, RIDX, GOLD, FACILITIES, GOALIE_SHARD_MULT, PROMO_CAP,
+    NATIONS, NAMES, FEM_FIRST, CITY_BY_NAT, CITIES, MASCOTS, EXTRA_CITIES, EXTRA_MASCOTS, RARITY, RIDX, GOLD, FACILITIES, GOALIE_SHARD_MULT, PROMO_CAP,
     SKATER_ATTRS, GOALIE_ATTRS, ATTR_LABEL, OVR_W, TYPES, TYPE_ODDS,
     GEAR_SLOTS, GEAR_BANDS, XFACTORS, BOOSTS, DIVISIONS, TENDENCIES, MYTHICALS, MYTH_TAPS, MYTH_COLOR, CRESTS, PATTERNS,
     ACHIEVEMENTS, TROPHY_BONUS, TUNING

@@ -21,7 +21,7 @@
   }
   function initOnboard() {
     const sel = $('#obFav');
-    sel.innerHTML = D.NATIONS.slice().sort((a, b) => a.n.localeCompare(b.n)).map(n => '<option value="' + n.c + '"' + (n.c === kit.fav ? ' selected' : '') + '>' + n.n + '</option>').join('');
+    sel.innerHTML = D.NATIONS.filter(n => n.w > 0).sort((a, b) => a.n.localeCompare(b.n)).map(n => '<option value="' + n.c + '"' + (n.c === kit.fav ? ' selected' : '') + '>' + n.n + '</option>').join('');
     sel.addEventListener('change', () => { kit.fav = sel.value; obChips(); shuffleName(); });
     obChips(); shuffleName(); obPreview();
     // other save files: a way back to an existing team from the new-team screen
@@ -48,9 +48,14 @@
   function enterApp() {
     $('#onboard').classList.add('hidden');
     $('#app').classList.remove('hidden');
+    UI.applyTextSize();
     const dailyReady = ST.checkDaily();
     UI.render();
     startClock();
+    const st = ST.get();
+    // a brand-new club meets the owner first; everyone else gets a short tip from them
+    if (st && st.owner && !st.ownerIntro) { setTimeout(() => UI.ownerIntro(0), 400); return; }
+    setTimeout(() => UI.ownerTip(), 2500);
     if (dailyReady) setTimeout(() => { if (!UI.modalOpen()) UI.dailySheet(); }, 1200);
   }
 
@@ -68,8 +73,9 @@
     ST.tickPassive(Math.min(5, (now - lastTick) / 1000));
     lastTick = now;
     if (now - hdrAt > 1000) { hdrAt = now; UI.header(); }
-    if (livePO) { if (now - livePO.start >= livePO.dur + 1200) finishPlayoffGame(); return; }
+    if (livePO) { watchGG(livePO, null); if (now - livePO.start >= livePO.dur + 1200) finishPlayoffGame(); return; }
     if (st.phase !== 'season') { live = null; paintTick(0, 0); return; }
+    if (st.held) { live = null; paintTick(0, 0); return; }   // a new club: season 1 waits for the Start button
     const iv = D.TUNING.gameIntervalSec * 1000;
     if (!live || live.pre.idx !== st.gameIndex || live.pre.season !== st.season) {
       const pre = ST.prepareGame();
@@ -79,8 +85,18 @@
     if (!live) { ST.playNextGame(); UI.render(); return; }
     live.dur = iv;
     const since = now - (st.lastTick || now);
+    watchGG(live, since / iv);
     if (since >= iv) commitLive();
     else paintTick(since / iv, Math.ceil((iv - since) / 1000));
+  }
+  // a goalie goal gets a banner on every screen the moment it goes in on the live clock
+  function watchGG(lv, frac) {
+    const pre = lv.pre, tl = pre && pre.tl; if (!tl || lv.ggShown) return;
+    const g = tl.ev.find(e => e.tag === 'gg' && e.s === 'a'); if (!g) { lv.ggShown = true; return; }
+    let min;
+    if (pre.kind === 'playoff') min = G.LIVE.playoffClock(Date.now() - lv.start, lv.dur, pre.res.ot).min;
+    else min = tl.total * Math.min(1, frac);
+    if (min >= g.t) { lv.ggShown = true; UI.ggBanner(g.scId); }
   }
   function commitLive() {
     const st = ST.get();
@@ -109,7 +125,7 @@
     const out = ST.commitPlayoff(pre);
     if (out) {
       let msg = (out.win ? 'W ' : 'L ') + out.gf + '–' + out.ga + (out.ot ? ' OT' : '');
-      if (out.champion) msg = '🏆 Champions! ' + msg; else if (out.eliminated) msg += ' — eliminated'; else if (out.seriesDone) msg += ' — series won';
+      if (out.champion) { msg = '🏆 Champions! ' + msg; UI.titleFx(); } else if (out.eliminated) msg += ' — eliminated'; else if (out.seriesDone) msg += ' — series won';
       UI.toast(msg, out.win ? 'win' : 'loss');
     }
     UI.render();
@@ -168,7 +184,7 @@
 
     const el = sel => T.closest(sel);
     let x;
-    if ((x = el('[data-fuse]'))) { if (ST.fuse(x.dataset.fuse)) UI.render(); return; }
+    if ((x = el('[data-fuse]'))) { UI.fuseAsk(x.dataset.fuse); return; }
     if ((x = el('[data-trade]'))) { UI.tradeSheet(+x.dataset.trade); return; }
     if ((x = el('[data-farescout]'))) {
       if (x.dataset.farescout === 'token') { if (ST.faRescout('token')) UI.render(); }
@@ -180,7 +196,7 @@
     if ((x = el('[data-tinall]'))) { UI.tinAll(x.dataset.tinall); return; }
     if ((x = el('[data-tinclear]'))) { UI.tinClear(); return; }
     if ((x = el('[data-tinkind]'))) { UI.tinKindSet(x.dataset.tinkind); return; }
-    if ((x = el('[data-dotin]'))) { UI.tinDo(); UI.header(); return; }
+    if ((x = el('[data-dotin]'))) { UI.tinDo(); return; }
     if ((x = el('[data-batch]'))) { ST.batchTrade(+x.dataset.batch); UI.render(); UI.header(); return; }
     if ((x = el('[data-lock]'))) { ST.toggleLock(x.dataset.lock); UI.playerSheet(x.dataset.lock); UI.render(); return; }
     if ((x = el('[data-fach]'))) { if (ST.offerFach(x.dataset.fach)) UI.fachSheet(); return; }
@@ -193,13 +209,28 @@
     if ((x = el('[data-dotrade]'))) { UI.doTrade(+x.dataset.dotrade); return; }
     if ((x = el('[data-draft]'))) { if (ST.openBoard(+x.dataset.draft)) { UI.render(); UI.boardSheet(); } return; }
     if ((x = el('[data-board]'))) { const r = ST.chooseBoard(+x.dataset.board); if (r) { UI.render(); UI.draftReveal(r); } return; }
-    if ((x = el('[data-combine]'))) { if (ST.combinePicks(+x.dataset.combine)) UI.render(); return; }
     if ((x = el('[data-fa]'))) { if (ST.signAgent(+x.dataset.fa)) UI.render(); return; }
-    if ((x = el('[data-salvall]'))) { ST.salvageAll(x.dataset.salvall); UI.render(); return; }
-    if ((x = el('[data-tradeup]'))) { if (ST.tradeUpGear(x.dataset.tradeup)) UI.render(); return; }
+    if ((x = el('[data-salvall]'))) { UI.salvageAllAsk(x.dataset.salvall); return; }
+    if ((x = el('[data-tradeup]'))) { UI.tradeUpAsk(x.dataset.tradeup); return; }
     if ((x = el('[data-freeboost]'))) { if (ST.freeBoost(x.dataset.freeboost)) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-boost]'))) { if (ST.activateBoost(x.dataset.boost)) UI.render(); return; }
     if ((x = el('[data-claim]'))) { ST.claimAch(+x.dataset.claim); UI.render(); return; }
+    if ((x = el('[data-lead]'))) { if (ST.setLead(x.dataset.pid, x.dataset.lead)) { UI.playerSheet(x.dataset.pid); UI.render(); } return; }
+    if ((x = el('[data-gender]'))) {
+      if (ST.setGender(x.dataset.pid, x.dataset.gender)) {
+        const p = st.team.roster.find(q => q.id === x.dataset.pid);
+        if (UI.lookDraft && p) { if (p.g === 'f') UI.lookDraft.beard = 'none'; }
+        document.querySelectorAll('[data-gender]').forEach(b => b.classList.toggle('on', b.dataset.gender === x.dataset.gender));
+        if (UI.lookDraft) UI.setLook('beard', UI.lookDraft.beard || 'none');
+        UI.render();
+      }
+      return;
+    }
+    if ((x = el('[data-buypick]'))) { if (ST.buyPick(+x.dataset.buypick)) { UI.render(); UI.header(); } return; }
+    if ((x = el('[data-s2p]'))) { if (ST.shardsToPick(x.dataset.s2p)) { UI.render(); UI.header(); } return; }
+    if ((x = el('[data-tsize]'))) { UI.setTextSize(x.dataset.tsize); UI.tuneSheet(); return; }
+    if ((x = el('[data-gmode]'))) { ST.setGenderMode(x.dataset.gmode); UI.tuneSheet(); return; }
+    if ((x = el('[data-lang]'))) { if (G.I18N) G.I18N.setLang(x.dataset.lang); UI.tuneSheet(); return; }
     if ((x = el('[data-style]'))) { ST.setStyle(x.dataset.style); UI.coachSheet(); return; }
 
     // player tiles: open the card, or select and swap in Edit lines
@@ -227,6 +258,7 @@
         case 'autoequip': { const n = ST.autoEquip(UI.autoAll); UI.toast(n ? 'Equipped ' + n + ' piece' + (n > 1 ? 's' : '') + ', best gear to best players' : 'Nothing to change: everyone already has their best available gear'); UI.render(); return; }
         case 'swapmode': UI.closeModal(); UI.setTab('team'); UI.editMode = true; UI.selSwap = x.dataset.pid; UI.render(); return;
         case 'nextseason': ST.beginNextSeason(); UI.clearFeed(); UI.render(); return;
+        case 'startseason': st.held = false; st.lastTick = Date.now(); ST.save(); UI.render(); return;
         case 'playoffgame': startPlayoffGame(); return;
         case 'drill': UI.drillMode = true; UI.render(); return;
         case 'drillback': UI.drillMode = false; UI.render(); return;
@@ -236,7 +268,7 @@
         case 'topractice': UI.closeModal(); UI.setTab('train'); return;
         case 'tobench': UI.closeModal(); UI.setTab('team'); setTimeout(() => { const b = document.querySelector('.bgrid'); if (b) b.scrollIntoView({ block: 'center' }); }, 50); return;
         case 'demo': if (!st.dev) return; ST.setDemo(!st.demo); st.lastTick = Date.now(); live = null; UI.render(); return;
-        case 'rescout': { const pid = x.dataset.pid, rd = +x.dataset.round; UI.adBreak(3, () => { const r = ST.rescout(pid, rd); UI.render(); if (r) UI.draftReveal(r); else UI.closeModal(); }); return; }
+        case 'rescout': { const pid = x.dataset.pid, rd = +x.dataset.round; UI.rescoutAsk(pid, () => UI.adBreak(3, () => { const r = ST.rescout(pid, rd); UI.render(); if (r) UI.draftReveal(r); else UI.closeModal(); })); return; }
         case 'devmode': st.dev = !st.dev; if (!st.dev) { UI.resetTuning(); if (st.demo) { ST.setDemo(false); st.lastTick = Date.now(); live = null; } } ST.save(); UI.tuneSheet(); UI.render(); return;
         case 'draftall': { const out = []; if (st.board) { const d0 = ST.chooseBoard(ST.scoutPick(st.board)); if (d0) out.push(d0); } for (let r = 1; r <= 7; r++) while (st.picks && st.picks[r] > 0) { const d = ST.autoDraft(r); if (!d) break; out.push(d); } UI.render(); if (out.length) UI.draftAllSheet(out); return; }
         case 'board': UI.boardSheet(); return;
@@ -254,6 +286,17 @@
         case 'skip': if (st.dev && st.phase === 'season') { if (!live) step(); if (live) commitLive(); } return;
         case 'devgrant': if (!st.dev) return; ST.devGrant(); UI.closeModal(); UI.render(); return;
         case 'hint': st.hintClosed = true; ST.save(); UI.render(); return;
+        case 'cleanlocker': UI.cleanSheet(); return;
+        case 'cleanconfirm': ST.cleanLocker(); UI.closeModal(); UI.render(); return;
+        case 'cfok': UI.confirmOk(); return;
+        case 'cfback': UI.confirmBack(); return;
+        case 'sfx': if (G.AUDIO) G.AUDIO.setSfx(!G.AUDIO.sfx); UI.tuneSheet(); return;
+        case 'music': if (G.AUDIO) G.AUDIO.setMusic(!G.AUDIO.music); UI.tuneSheet(); return;
+        case 'npref': ST.setPref(x.dataset.k, !ST.pref(x.dataset.k, true)); if (ST.pref(x.dataset.k, true) && G.NOTIFY) G.NOTIFY.ask(); UI.tuneSheet(); return;
+        case 'ownertips': ST.setPref('ownerTips', !ST.pref('ownerTips', true)); UI.tuneSheet(); return;
+        case 'intronext': UI.ownerIntro(UI.introStep + 1); return;
+        case 'introskip': case 'introdone': UI.introDone(); UI.render(); if (G.NOTIFY) setTimeout(G.NOTIFY.ask, 800); return;
+        case 'tipclose': { const t = $('#ownerTip'); if (t) t.classList.add('hidden'); return; }
         case 'kit': UI.kitDraft = null; UI.kitSheet(); return;
         case 'saves': UI.savesSheet(); return;
         case 'tradein': UI.tradeInSheet(); return;
@@ -316,12 +359,11 @@
       else { x.dataset.sure = '1'; x.textContent = 'Tap again to spend ' + ST.LEGEND_COST + ' token' + (ST.LEGEND_COST > 1 ? 's' : ''); }
       return;
     }
-    if ((x = el('[data-break]'))) { if (ST.breakthrough(x.dataset.break)) UI.playerSheet(x.dataset.break); return; }
     if ((x = el('[data-promote]'))) { if (ST.promote(x.dataset.promote)) UI.playerSheet(x.dataset.promote); return; }
     if ((x = el('[data-gslot]'))) { UI.gearPicker(x.dataset.pid, x.dataset.gslot); return; }
     if ((x = el('[data-equip]'))) { ST.equip(x.dataset.pid, x.dataset.equip); UI.playerSheet(x.dataset.pid); UI.render(); return; }
     if ((x = el('[data-unequip]'))) { ST.unequip(x.dataset.pid, x.dataset.unequip); UI.playerSheet(x.dataset.pid); UI.render(); return; }
-    if ((x = el('[data-salv]'))) { ST.salvage(x.dataset.salv); UI.gearPicker(x.dataset.pid, x.dataset.slot); return; }
+    if ((x = el('[data-salv]'))) { const pid = x.dataset.pid, slot = x.dataset.gs; UI.salvageAsk(x.dataset.salv, () => UI.gearPicker(pid, slot)); return; }
     if ((x = el('[data-mythpick]'))) { if (!x.dataset.sure) { x.dataset.sure = '1'; x.textContent = 'Tap again'; return; } const p = ST.buyMythPick(); if (p) { UI.render(); UI.header(); UI.playerSheet(p.id); } return; }
     if ((x = el('[data-legacy]'))) { if (ST.buyLegacy(x.dataset.legacy)) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-alum]'))) { UI.alumniSheet(x.dataset.alum); return; }
@@ -336,7 +378,7 @@
     }
     if ((x = el('[data-setxf]'))) { ST.setXF(x.dataset.pid, x.dataset.setxf, +x.dataset.xslot || 1); UI.playerSheet(x.dataset.pid); return; }
     if ((x = el('[data-xf]'))) { UI.xfPicker(x.dataset.xf, +x.dataset.xslot || 1); return; }
-    if ((x = el('[data-rename]'))) { UI.renameSheet(x.dataset.rename); return; }
+    if ((x = el('[data-rename]'))) { UI.renameSheet(x.dataset.rename, x.dataset.focus); return; }
     if ((x = el('[data-take]'))) { ST.takePick(+x.dataset.take); UI.closeModal(); UI.render(); return; }
     if ((x = el('[data-nat]'))) { ST.takeChampionPack(x.dataset.nat); UI.closeModal(); UI.render(); return; }
     if ((x = el('[data-shop]'))) {
@@ -361,6 +403,7 @@
       if (j) j.innerHTML = UI.jerseySVG(ST.get().team, 92, n >= 1 && n <= 99 ? n : '');
       return;
     }
+    if (e.target.id === 'audVol' && G.AUDIO) { G.AUDIO.setVol(e.target.value); return; }
     const t = e.target.closest('[data-tune]');
     if (!t) return;
     D.TUNING[t.dataset.tune] = parseFloat(t.value);
@@ -376,6 +419,7 @@
       if (ev === 'toast') UI.toast(data.msg, data.kind);
       if (ev === 'pending') UI.maybeSheets();
       if (ev === 'card') UI.queueCard(data);
+      if (ev === 'gg') UI.ggBanner(data.pid);
       if (ev === 'seasonEnd' || ev === 'playoffs' || ev === 'missed') { live = null; if (UI.tab === 'season') UI.render(); }
     });
     // welcome-back summary after 5+ minutes away (or any games played); it shows before the daily calendar
@@ -386,9 +430,33 @@
     }
     document.addEventListener('visibilitychange', () => {
       if (!ST.get()) return;
-      if (document.hidden) { UI.stopPractice(); ST.get().lastSeen = Date.now(); ST.save(); }
-      else { live = null; lastTick = Date.now(); away(ST.catchUp()); const dr = ST.checkDaily(); UI.render(); if (dr && !awayShown) setTimeout(() => { if (!UI.modalOpen()) UI.dailySheet(); }, 1200); }
+      if (document.hidden) { UI.stopPractice(); ST.get().lastSeen = Date.now(); ST.save(); scheduleNotices(); }
+      else { cancelNotices(); live = null; lastTick = Date.now(); away(ST.catchUp()); const dr = ST.checkDaily(); UI.render(); if (dr && !awayShown) setTimeout(() => { if (!UI.modalOpen()) UI.dailySheet(); }, 1200); }
     });
+    // ------------------------------------------------------ notifications (iPhone app only)
+    // scheduled when the app goes to the background, all cancelled when it comes back. They only ever tell you
+    // something is ready; nothing is played for you.
+    const LN = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    let askedLN = false;
+    function scheduleNotices() {
+      const ln = LN(), st = ST.get(); if (!ln || !st) return;
+      const list = [], now = Date.now(), team = st.team.city + ' ' + st.team.name, r = ST.whatsReady();
+      // the playoffs: games left in the regular season (capped by the daily away allowance) times the game clock
+      if (ST.pref('n_playoffs', true)) {
+        if (st.phase === 'season') {
+          const left = st.schedule.length - st.gameIndex, cap = ST.offlineCap() - ((st.offDay && st.offDay.games) || 0);
+          if (left > 0 && left <= cap) list.push({ id: 1, at: now + left * D.TUNING.gameIntervalSec * 1000 + 60e3, title: 'The playoffs are here', body: team + ' finished the regular season. Drop the puck when you are ready.' });
+        } else if (r.playoffs) list.push({ id: 1, at: now + 2 * 3600e3, title: 'Your playoff game is waiting', body: 'Game time for the ' + team + '. Nothing plays until you do.' });
+      }
+      if (ST.pref('n_daily', true)) { const t = new Date(); t.setHours(24, 5, 0, 0); if (!r.daily) list.push({ id: 2, at: +t + 9 * 3600e3, title: 'Daily reward ready', body: 'Keep the streak going: today’s reward is waiting.' }); }
+      if (ST.pref('n_away', true)) list.push({ id: 3, at: now + ST.offlineHours() * 3600e3, title: 'Away earnings are full', body: 'The ' + team + ' have banked all they can while you were away.' });
+      if (!list.length) return;
+      const go = () => ln.schedule({ notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, schedule: { at: new Date(n.at), allowWhileIdle: true } })) }).catch(() => {});
+      ln.checkPermissions().then(p => { if (p && p.display === 'granted') go(); }).catch(() => {});
+    }
+    // permission is asked in the open, never from the background: after the owner's intro, or when a notice is switched on
+    G.NOTIFY = { ask() { const ln = LN(); if (!ln || askedLN) return; askedLN = true; ln.requestPermissions().catch(() => {}); } };
+    function cancelNotices() { const ln = LN(); if (ln) ln.cancel({ notifications: [{ id: 1 }, { id: 2 }, { id: 3 }] }).catch(() => {}); }
     if (ST.load()) { const r = ST.catchUp(); enterApp(); away(r); }
     else initOnboard();
   }

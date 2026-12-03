@@ -1,0 +1,234 @@
+/* Franchise Hockey Tycoon — interface languages.
+   The game is written in English; this swaps the main interface words (tabs, buttons, headings, settings) for the
+   player's language as the screen is drawn. Longer help text and game commentary stay in English for now.
+   Translations are a first pass and should be checked by native speakers before release. */
+(function (G) {
+  'use strict';
+  const LANGS = [['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'], ['sv', 'Svenska'], ['fi', 'Suomi'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['ru', 'Русский']];
+  const ORDER = ['fr', 'de', 'sv', 'fi', 'cs', 'sk', 'ru'];
+  // English: [fr, de, sv, fi, cs, sk, ru]
+  const T = {
+    'Team': ['Équipe', 'Team', 'Lag', 'Joukkue', 'Tým', 'Tím', 'Команда'],
+    'Train': ['Entraîner', 'Training', 'Träna', 'Harjoittele', 'Trénink', 'Tréning', 'Тренировка'],
+    'Season': ['Saison', 'Saison', 'Säsong', 'Kausi', 'Sezóna', 'Sezóna', 'Сезон'],
+    'Office': ['Bureau', 'Büro', 'Kontor', 'Toimisto', 'Kancelář', 'Kancelária', 'Офис'],
+    'Store': ['Boutique', 'Shop', 'Butik', 'Kauppa', 'Obchod', 'Obchod', 'Магазин'],
+    'Trophies': ['Trophées', 'Trophäen', 'Troféer', 'Palkinnot', 'Trofeje', 'Trofeje', 'Трофеи'],
+    'Settings': ['Réglages', 'Einstellungen', 'Inställningar', 'Asetukset', 'Nastavení', 'Nastavenia', 'Настройки'],
+    'Lineup': ['Alignement', 'Aufstellung', 'Laguppställning', 'Kokoonpano', 'Sestava', 'Zostava', 'Состав'],
+    'Bench': ['Banc', 'Bank', 'Bänk', 'Vaihtopenkki', 'Střídačka', 'Striedačka', 'Скамейка'],
+    'History': ['Historique', 'Chronik', 'Historik', 'Historia', 'Historie', 'História', 'История'],
+    'Coach': ['Entraîneur', 'Trainer', 'Tränare', 'Valmentaja', 'Trenér', 'Tréner', 'Тренер'],
+    'Saves': ['Sauvegardes', 'Spielstände', 'Sparade', 'Tallennukset', 'Uložené hry', 'Uložené hry', 'Сохранения'],
+    'Jersey + Logo': ['Maillot + logo', 'Trikot + Logo', 'Tröja + logga', 'Paita + logo', 'Dres + logo', 'Dres + logo', 'Форма + логотип'],
+    'Edit lines': ['Modifier les trios', 'Reihen ändern', 'Ändra kedjor', 'Muokkaa ketjuja', 'Upravit formace', 'Upraviť formácie', 'Изменить звенья'],
+    'Done': ['Terminé', 'Fertig', 'Klar', 'Valmis', 'Hotovo', 'Hotovo', 'Готово'],
+    'Chem details': ['Détails de chimie', 'Chemie-Details', 'Kemidetaljer', 'Kemian tiedot', 'Detaily chemie', 'Detaily chémie', 'Детали сыгранности'],
+    'Auto-equip gear': ['Équiper automatiquement', 'Ausrüstung automatisch', 'Utrusta automatiskt', 'Varusta automaattisesti', 'Automaticky vybavit', 'Automaticky vybaviť', 'Автоэкипировка'],
+    'Auto-train': ['Entraînement auto', 'Auto-Training', 'Autoträna', 'Automaattinen harjoitus', 'Automatický trénink', 'Automatický tréning', 'Автотренировка'],
+    'Re-fit all gear': ['Rééquiper tout', 'Alles neu ausrüsten', 'Utrusta om allt', 'Varusta kaikki uudelleen', 'Znovu vybavit vše', 'Znovu vybaviť všetko', 'Переодеть всех'],
+    'Line 1': ['Trio 1', 'Reihe 1', 'Kedja 1', 'Ketju 1', 'Formace 1', 'Formácia 1', 'Звено 1'],
+    'Line 2': ['Trio 2', 'Reihe 2', 'Kedja 2', 'Ketju 2', 'Formace 2', 'Formácia 2', 'Звено 2'],
+    'Line 3': ['Trio 3', 'Reihe 3', 'Kedja 3', 'Ketju 3', 'Formace 3', 'Formácia 3', 'Звено 3'],
+    'Line 4': ['Trio 4', 'Reihe 4', 'Kedja 4', 'Ketju 4', 'Formace 4', 'Formácia 4', 'Звено 4'],
+    'team ovr': ['note équipe', 'Team-Wert', 'lagbetyg', 'joukkueen taso', 'síla týmu', 'sila tímu', 'рейтинг'],
+    'titles': ['titres', 'Titel', 'titlar', 'mestaruudet', 'tituly', 'tituly', 'титулы'],
+    'overall': ['global', 'Gesamt', 'totalt', 'kokonais', 'celkem', 'celkovo', 'общий'],
+    'Attributes': ['Attributs', 'Attribute', 'Egenskaper', 'Ominaisuudet', 'Atributy', 'Atribúty', 'Характеристики'],
+    'Equipment': ['Équipement', 'Ausrüstung', 'Utrustning', 'Varusteet', 'Výstroj', 'Výstroj', 'Экипировка'],
+    'Traits': ['Talents', 'Eigenschaften', 'Särdrag', 'Erikoiskyvyt', 'Vlastnosti', 'Vlastnosti', 'Особенности'],
+    'Rarity': ['Rareté', 'Seltenheit', 'Sällsynthet', 'Harvinaisuus', 'Vzácnost', 'Vzácnosť', 'Редкость'],
+    'Season by season': ['Saison par saison', 'Saison für Saison', 'Säsong för säsong', 'Kausi kaudelta', 'Sezóna po sezóně', 'Sezóna po sezóne', 'По сезонам'],
+    'Move in lineup': ['Déplacer', 'In der Aufstellung bewegen', 'Flytta i laget', 'Siirrä kokoonpanossa', 'Přesunout v sestavě', 'Presunúť v zostave', 'Переместить в составе'],
+    'Captain': ['Capitaine', 'Kapitän', 'Lagkapten', 'Kapteeni', 'Kapitán', 'Kapitán', 'Капитан'],
+    'Alternate': ['Assistant', 'Assistent', 'Assisterande', 'Varakapteeni', 'Asistent', 'Asistent', 'Ассистент'],
+    'Leadership': ['Leadership', 'Führung', 'Ledarskap', 'Johtajuus', 'Vedení', 'Vedenie', 'Лидерство'],
+    'Make captain': ['Nommer capitaine', 'Zum Kapitän machen', 'Gör till kapten', 'Tee kapteeniksi', 'Jmenovat kapitánem', 'Menovať kapitánom', 'Назначить капитаном'],
+    'Make alternate': ['Nommer assistant', 'Zum Assistenten machen', 'Gör till assisterande', 'Tee varakapteeniksi', 'Jmenovat asistentem', 'Menovať asistentom', 'Назначить ассистентом'],
+    'Name': ['Nom', 'Name', 'Namn', 'Nimi', 'Jméno', 'Meno', 'Имя'],
+    'Look': ['Apparence', 'Aussehen', 'Utseende', 'Ulkonäkö', 'Vzhled', 'Vzhľad', 'Внешность'],
+    'Hair': ['Cheveux', 'Haare', 'Hår', 'Hiukset', 'Vlasy', 'Vlasy', 'Волосы'],
+    'Skin': ['Peau', 'Haut', 'Hud', 'Iho', 'Pleť', 'Pleť', 'Кожа'],
+    'Beard': ['Barbe', 'Bart', 'Skägg', 'Parta', 'Vousy', 'Brada', 'Борода'],
+    'Save': ['Enregistrer', 'Speichern', 'Spara', 'Tallenna', 'Uložit', 'Uložiť', 'Сохранить'],
+    'Man': ['Homme', 'Mann', 'Man', 'Mies', 'Muž', 'Muž', 'Мужчина'],
+    'Woman': ['Femme', 'Frau', 'Kvinna', 'Nainen', 'Žena', 'Žena', 'Женщина'],
+    'Men': ['Hommes', 'Männer', 'Herrar', 'Miehet', 'Muži', 'Muži', 'Мужчины'],
+    'Women': ['Femmes', 'Frauen', 'Damer', 'Naiset', 'Ženy', 'Ženy', 'Женщины'],
+    'Mixed': ['Mixte', 'Gemischt', 'Blandat', 'Sekoitettu', 'Smíšené', 'Zmiešané', 'Смешанные'],
+    'Language': ['Langue', 'Sprache', 'Språk', 'Kieli', 'Jazyk', 'Jazyk', 'Язык'],
+    'Sound effects': ['Effets sonores', 'Soundeffekte', 'Ljudeffekter', 'Äänitehosteet', 'Zvukové efekty', 'Zvukové efekty', 'Звуковые эффекты'],
+    'Music': ['Musique', 'Musik', 'Musik', 'Musiikki', 'Hudba', 'Hudba', 'Музыка'],
+    'Volume': ['Volume', 'Lautstärke', 'Volym', 'Äänenvoimakkuus', 'Hlasitost', 'Hlasitosť', 'Громкость'],
+    'Text size': ['Taille du texte', 'Textgröße', 'Textstorlek', 'Tekstin koko', 'Velikost textu', 'Veľkosť textu', 'Размер текста'],
+    'Small': ['Petit', 'Klein', 'Liten', 'Pieni', 'Malý', 'Malý', 'Мелкий'],
+    'Normal': ['Normal', 'Normal', 'Normal', 'Normaali', 'Normální', 'Normálny', 'Средний'],
+    'Large': ['Grand', 'Groß', 'Stor', 'Suuri', 'Velký', 'Veľký', 'Крупный'],
+    'Extra large': ['Très grand', 'Sehr groß', 'Extra stor', 'Erittäin suuri', 'Extra velký', 'Extra veľký', 'Очень крупный'],
+    'Players you draft and face': ['Joueurs repêchés et adversaires', 'Gedraftete Spieler und Gegner', 'Spelare du draftar och möter', 'Varattavat pelaajat ja vastustajat', 'Draftovaní hráči a soupeři', 'Draftovaní hráči a súperi', 'Игроки драфта и соперники'],
+    'Notifications': ['Notifications', 'Benachrichtigungen', 'Aviseringar', 'Ilmoitukset', 'Oznámení', 'Upozornenia', 'Уведомления'],
+    'Owner tips': ['Conseils du propriétaire', 'Tipps vom Besitzer', 'Ägarens tips', 'Omistajan vinkit', 'Tipy majitele', 'Tipy majiteľa', 'Советы владельца'],
+    'How to play': ['Comment jouer', 'Spielanleitung', 'Så spelar du', 'Pelin ohjeet', 'Jak hrát', 'Ako hrať', 'Как играть'],
+    'Delete save and start over': ['Effacer et recommencer', 'Spielstand löschen und neu beginnen', 'Radera och börja om', 'Poista tallennus ja aloita alusta', 'Smazat a začít znovu', 'Zmazať a začať odznova', 'Удалить и начать заново'],
+    'Free agents': ['Agents libres', 'Freie Spieler', 'Kontraktslösa', 'Vapaat pelaajat', 'Volní hráči', 'Voľní hráči', 'Свободные агенты'],
+    'Draft picks': ['Choix au repêchage', 'Draft-Picks', 'Draftval', 'Varausvuorot', 'Draftové volby', 'Draftové voľby', 'Выборы драфта'],
+    'Draft': ['Repêcher', 'Draften', 'Drafta', 'Varaa', 'Draftovat', 'Draftovať', 'Выбрать'],
+    'Boosts': ['Bonus', 'Boosts', 'Boostar', 'Tehosteet', 'Bonusy', 'Bonusy', 'Бусты'],
+    'Gear market': ['Marché d’équipement', 'Ausrüstungsmarkt', 'Utrustningsmarknad', 'Varustemarkkinat', 'Trh s výstrojí', 'Trh s výstrojom', 'Рынок экипировки'],
+    'Buy extra picks': ['Acheter des choix', 'Extra-Picks kaufen', 'Köp extra draftval', 'Osta lisävuoroja', 'Koupit volby navíc', 'Kúpiť voľby navyše', 'Купить доп. выборы'],
+    'Facilities': ['Installations', 'Anlagen', 'Anläggningar', 'Tilat', 'Zázemí', 'Zázemie', 'Инфраструктура'],
+    'Trade desk': ['Bureau des échanges', 'Transfermarkt', 'Bytesbord', 'Pelaajakaupat', 'Výměny', 'Výmeny', 'Обмены'],
+    'Shard exchange': ['Échange d’éclats', 'Splitter-Tausch', 'Skärvbyte', 'Sirpalevaihto', 'Výměna střepů', 'Výmena črepov', 'Обмен осколков'],
+    'Matched fusing': ['Fusion ciblée', 'Gezieltes Fusionieren', 'Matchad sammanslagning', 'Kohdistettu yhdistäminen', 'Cílené slučování', 'Cielené spájanie', 'Точное слияние'],
+    'Clean up locker': ['Ranger le vestiaire', 'Kabine aufräumen', 'Städa omklädningsrummet', 'Siivoa pukukoppi', 'Uklidit šatnu', 'Upratať šatňu', 'Убрать раздевалку'],
+    'Daily rewards': ['Récompenses quotidiennes', 'Tägliche Belohnungen', 'Dagliga belöningar', 'Päivittäiset palkinnot', 'Denní odměny', 'Denné odmeny', 'Ежедневные награды'],
+    'Ready to claim': ['À réclamer', 'Bereit zum Abholen', 'Redo att hämta', 'Valmiina lunastettavaksi', 'Připraveno k vyzvednutí', 'Pripravené na vyzdvihnutie', 'Готово к получению'],
+    'Claim': ['Réclamer', 'Abholen', 'Hämta', 'Lunasta', 'Vyzvednout', 'Vyzdvihnúť', 'Забрать'],
+    'Play': ['Jouer', 'Spielen', 'Spela', 'Pelaa', 'Hrát', 'Hrať', 'Играть'],
+    'Close': ['Fermer', 'Schließen', 'Stäng', 'Sulje', 'Zavřít', 'Zavrieť', 'Закрыть'],
+    'Back': ['Retour', 'Zurück', 'Tillbaka', 'Takaisin', 'Zpět', 'Späť', 'Назад'],
+    'Later': ['Plus tard', 'Später', 'Senare', 'Myöhemmin', 'Později', 'Neskôr', 'Позже'],
+    'Next': ['Suivant', 'Weiter', 'Nästa', 'Seuraava', 'Další', 'Ďalej', 'Далее'],
+    'Let’s go': ['C’est parti', 'Los geht’s', 'Nu kör vi', 'Mennään', 'Jdeme na to', 'Ideme na to', 'Поехали'],
+    'Welcome back': ['Bon retour', 'Willkommen zurück', 'Välkommen tillbaka', 'Tervetuloa takaisin', 'Vítej zpět', 'Vitaj späť', 'С возвращением'],
+    'While you were away': ['Pendant votre absence', 'Während du weg warst', 'Medan du var borta', 'Poissa ollessasi', 'Během tvé nepřítomnosti', 'Počas tvojej neprítomnosti', 'Пока вас не было'],
+    'Keep drafting': ['Continuer', 'Weiter draften', 'Fortsätt drafta', 'Jatka varaamista', 'Pokračovat v draftu', 'Pokračovať v drafte', 'Продолжить драфт'],
+    'See the bench': ['Voir le banc', 'Zur Bank', 'Se bänken', 'Katso penkki', 'Zobrazit střídačku', 'Zobraziť striedačku', 'К скамейке'],
+    'Playoffs': ['Séries', 'Playoffs', 'Slutspel', 'Pudotuspelit', 'Play-off', 'Play-off', 'Плей-офф'],
+    'Standings': ['Classement', 'Tabelle', 'Tabell', 'Sarjataulukko', 'Tabulka', 'Tabuľka', 'Турнирная таблица'],
+    'Schedule': ['Calendrier', 'Spielplan', 'Spelschema', 'Otteluohjelma', 'Rozpis', 'Rozpis', 'Расписание'],
+    'GOAL!': ['BUT !', 'TOR!', 'MÅL!', 'MAALI!', 'GÓL!', 'GÓL!', 'ГОЛ!'],
+    'GOALIE GOAL!': ['BUT DU GARDIEN !', 'TORWART-TOR!', 'MÅLVAKTSMÅL!', 'MAALIVAHDIN MAALI!', 'GÓL BRANKÁŘE!', 'GÓL BRANKÁRA!', 'ГОЛ ВРАТАРЯ!'],
+    'EMPTY NET': ['FILET DÉSERT', 'LEERES TOR', 'TOM KASSE', 'TYHJÄ MAALI', 'PRÁZDNÁ BRÁNA', 'PRÁZDNA BRÁNA', 'ПУСТЫЕ ВОРОТА'],
+    'Legendary': ['Légendaire', 'Legendär', 'Legendarisk', 'Legendaarinen', 'Legendární', 'Legendárny', 'Легендарный'],
+    'Epic': ['Épique', 'Episch', 'Episk', 'Eeppinen', 'Epický', 'Epický', 'Эпический'],
+    'Rare': ['Rare', 'Selten', 'Sällsynt', 'Harvinainen', 'Vzácný', 'Vzácny', 'Редкий'],
+    'Uncommon': ['Peu commun', 'Ungewöhnlich', 'Ovanlig', 'Epätavallinen', 'Neobvyklý', 'Neobvyklý', 'Необычный'],
+    'Common': ['Commun', 'Gewöhnlich', 'Vanlig', 'Tavallinen', 'Běžný', 'Bežný', 'Обычный'],
+    'Mythical': ['Mythique', 'Mythisch', 'Mytisk', 'Myyttinen', 'Mýtický', 'Mýtický', 'Мифический'],
+    'Forward': ['Attaquant', 'Stürmer', 'Forward', 'Hyökkääjä', 'Útočník', 'Útočník', 'Нападающий'],
+    'Defense': ['Défense', 'Verteidigung', 'Back', 'Puolustaja', 'Obránce', 'Obranca', 'Защитник'],
+    'Goalie': ['Gardien', 'Torwart', 'Målvakt', 'Maalivahti', 'Brankář', 'Brankár', 'Вратарь'],
+    'Promote': ['Promouvoir', 'Befördern', 'Befordra', 'Ylennä', 'Povýšit', 'Povýšiť', 'Повысить'],
+    'Equip': ['Équiper', 'Ausrüsten', 'Utrusta', 'Varusta', 'Vybavit', 'Vybaviť', 'Надеть'],
+    'Unequip': ['Retirer', 'Ablegen', 'Ta av', 'Riisu', 'Sundat', 'Zložiť', 'Снять'],
+    'Salvage': ['Recycler', 'Verwerten', 'Återvinn', 'Pura', 'Rozebrat', 'Rozobrať', 'Разобрать'],
+    'Salvage all': ['Tout recycler', 'Alles verwerten', 'Återvinn allt', 'Pura kaikki', 'Rozebrat vše', 'Rozobrať všetko', 'Разобрать всё'],
+    'Free': ['Gratuit', 'Gratis', 'Gratis', 'Ilmainen', 'Zdarma', 'Zadarmo', 'Бесплатно'],
+    'Sold': ['Vendu', 'Verkauft', 'Såld', 'Myyty', 'Prodáno', 'Predané', 'Продано'],
+    'Signed': ['Signé', 'Unterschrieben', 'Signerad', 'Sopimus tehty', 'Podepsán', 'Podpísaný', 'Подписан'],
+    'Franchise store': ['Boutique de la franchise', 'Franchise-Shop', 'Franchisebutik', 'Seuran kauppa', 'Obchod franšízy', 'Obchod franšízy', 'Магазин франшизы'],
+    'Collection': ['Collection', 'Sammlung', 'Samling', 'Kokoelma', 'Sbírka', 'Zbierka', 'Коллекция'],
+    'Support the game': ['Soutenir le jeu', 'Das Spiel unterstützen', 'Stöd spelet', 'Tue peliä', 'Podpořit hru', 'Podporiť hru', 'Поддержать игру'],
+    'Developer': ['Développeur', 'Entwickler', 'Utvecklare', 'Kehittäjä', 'Vývojář', 'Vývojár', 'Разработчик'],
+    'combo': ['combo', 'Kombo', 'kombo', 'kombo', 'kombo', 'kombo', 'комбо'],
+    'multiplier': ['multiplicateur', 'Multiplikator', 'multiplikator', 'kerroin', 'násobič', 'násobič', 'множитель'],
+    'Drop the puck': ['Mise au jeu', 'Bully', 'Nedsläpp', 'Aloitus', 'Vhazování', 'Vhadzovanie', 'Вбрасывание'],
+    'Shuffle name': ['Nom au hasard', 'Zufälliger Name', 'Slumpa namn', 'Arvo nimi', 'Náhodné jméno', 'Náhodné meno', 'Случайное имя'],
+    'Club name': ['Nom du club', 'Vereinsname', 'Klubbnamn', 'Seuran nimi', 'Název klubu', 'Názov klubu', 'Название клуба'],
+    'Colours': ['Couleurs', 'Farben', 'Färger', 'Värit', 'Barvy', 'Farby', 'Цвета'],
+    'Pattern': ['Motif', 'Muster', 'Mönster', 'Kuvio', 'Vzor', 'Vzor', 'Узор'],
+    'Crest': ['Écusson', 'Wappen', 'Emblem', 'Tunnus', 'Znak', 'Znak', 'Эмблема'],
+    'Favourite hockey country': ['Pays de hockey préféré', 'Lieblings-Eishockeyland', 'Favoritland i hockey', 'Suosikkimaa', 'Oblíbená hokejová země', 'Obľúbená hokejová krajina', 'Любимая хоккейная страна'],
+    'Primary': ['Principale', 'Primär', 'Primär', 'Pää', 'Hlavní', 'Hlavná', 'Основной'],
+    'Secondary': ['Secondaire', 'Sekundär', 'Sekundär', 'Toissijainen', 'Vedlejší', 'Vedľajšia', 'Вторичный'],
+    'Accent': ['Accent', 'Akzent', 'Accent', 'Korostus', 'Doplňková', 'Doplnková', 'Акцент'],
+    // second pass: the rest of the short labels on the main tabs
+    'Chem': ['Chimie', 'Chemie', 'Kemi', 'Kemia', 'Chemie', 'Chémia', 'Сыгранность'],
+    'better gear': ['meilleur équipement', 'bessere Ausrüstung', 'bättre utrustning', 'parempi varuste', 'lepší výstroj', 'lepšia výstroj', 'лучшая экипировка'],
+    'can train': ['peut s’entraîner', 'kann trainieren', 'kan träna', 'voi harjoitella', 'může trénovat', 'môže trénovať', 'можно тренировать'],
+    'can promote': ['peut être promu', 'kann befördert werden', 'kan befordras', 'voi ylentää', 'lze povýšit', 'možno povýšiť', 'можно повысить'],
+    'Starter': ['Partant', 'Stammtorwart', 'Förstemålvakt', 'Ykkösvahti', 'Jednička', 'Jednotka', 'Основной'],
+    'Backup': ['Auxiliaire', 'Ersatztorwart', 'Andremålvakt', 'Kakkosvahti', 'Dvojka', 'Dvojka', 'Запасной'],
+    'Shooting Drill': ['Exercice de tir', 'Schussübung', 'Skottövning', 'Laukausharjoitus', 'Střelecký dril', 'Strelecký dril', 'Бросковое упражнение'],
+    'Hold to tap': ['Maintenir pour taper', 'Halten zum Tippen', 'Håll för att trycka', 'Pidä pohjassa', 'Podrž pro klepání', 'Podrž na ťukanie', 'Удерживайте для нажатий'],
+    'Free Puck Rush': ['Ruée de rondelles gratuite', 'Gratis Puck-Rausch', 'Gratis puckrusch', 'Ilmainen kiekkoryntäys', 'Puková smršť zdarma', 'Puková smršť zadarmo', 'Бесплатный шайбопад'],
+    'Puck Rush': ['Ruée de rondelles', 'Puck-Rausch', 'Puckrusch', 'Kiekkoryntäys', 'Puková smršť', 'Puková smršť', 'Шайбопад'],
+    'Round 1': ['1er tour', 'Runde 1', 'Omgång 1', '1. kierros', '1. kolo', '1. kolo', '1-й раунд'],
+    'Round 2': ['2e tour', 'Runde 2', 'Omgång 2', '2. kierros', '2. kolo', '2. kolo', '2-й раунд'],
+    'Conference Finals': ['Finale d’association', 'Conference-Finale', 'Konferensfinal', 'Konferenssifinaali', 'Finále konference', 'Finále konferencie', 'Финал конференции'],
+    'Finals': ['Finale', 'Finale', 'Final', 'Finaali', 'Finále', 'Finále', 'Финал'],
+    'Tied': ['Égalité', 'Unentschieden', 'Lika', 'Tasan', 'Nerozhodně', 'Nerozhodne', 'Ничья'],
+    'Skip': ['Passer', 'Überspringen', 'Hoppa över', 'Ohita', 'Přeskočit', 'Preskočiť', 'Пропустить'],
+    'Top 8 make the playoffs': ['Les 8 premiers vont en séries', 'Die Top 8 erreichen die Playoffs', 'Topp 8 går till slutspel', 'Kahdeksan parasta pääsee pudotuspeleihin', 'Prvních 8 postupuje do play-off', 'Prvých 8 postupuje do play-off', 'Топ-8 выходят в плей-офф'],
+    'Playoff line': ['Limite des séries', 'Playoff-Grenze', 'Slutspelsstrecket', 'Pudotuspeliraja', 'Hranice play-off', 'Hranica play-off', 'Черта плей-офф'],
+    'Team leaders': ['Meneurs de l’équipe', 'Teambeste', 'Lagets bästa', 'Joukkueen parhaat', 'Nejlepší v týmu', 'Najlepší v tíme', 'Лидеры команды'],
+    'Goals': ['Buts', 'Tore', 'Mål', 'Maalit', 'Góly', 'Góly', 'Голы'],
+    'Assists': ['Passes', 'Vorlagen', 'Assist', 'Syötöt', 'Asistence', 'Asistencie', 'Передачи'],
+    'Points': ['Points', 'Punkte', 'Poäng', 'Pisteet', 'Body', 'Body', 'Очки'],
+    'Penalty minutes': ['Minutes de pénalité', 'Strafminuten', 'Utvisningsminuter', 'Jäähyminuutit', 'Trestné minuty', 'Trestné minúty', 'Штрафные минуты'],
+    'Plus-minus': ['Plus-minus', 'Plus-Minus', 'Plus/minus', 'Plus-miinus', 'Plus-minus', 'Plus-mínus', 'Плюс-минус'],
+    'Save %': ['% d’arrêts', 'Fangquote', 'Räddningsprocent', 'Torjuntaprosentti', 'Úspěšnost zákroků', 'Úspešnosť zákrokov', '% отражённых'],
+    'Training Center': ['Centre d’entraînement', 'Trainingszentrum', 'Träningscenter', 'Harjoituskeskus', 'Tréninkové centrum', 'Tréningové centrum', 'Тренировочный центр'],
+    'Arena': ['Aréna', 'Arena', 'Arena', 'Areena', 'Aréna', 'Aréna', 'Арена'],
+    'Scouting Dept': ['Dépistage', 'Scouting-Abteilung', 'Scoutavdelning', 'Kykyjenetsintä', 'Skautské oddělení', 'Skautské oddelenie', 'Скаутский отдел'],
+    'Equipment Room': ['Salle d’équipement', 'Ausrüstungsraum', 'Materialrum', 'Varustehuone', 'Výstrojna', 'Výstrojňa', 'Экипировочная'],
+    'Trade in players': ['Échanger des joueurs', 'Spieler eintauschen', 'Byt in spelare', 'Vaihda pelaajia', 'Vyměnit hráče', 'Vymeniť hráčov', 'Обменять игроков'],
+    'Choose players': ['Choisir des joueurs', 'Spieler wählen', 'Välj spelare', 'Valitse pelaajat', 'Vybrat hráče', 'Vybrať hráčov', 'Выбрать игроков'],
+    'Three for one Legendary': ['Trois pour un Légendaire', 'Drei für einen Legendären', 'Tre för en legendarisk', 'Kolme yhteen legendaariseen', 'Tři za jednoho legendárního', 'Traja za jedného legendárneho', 'Три за одного легендарного'],
+    'Choose 3': ['Choisir 3', '3 wählen', 'Välj 3', 'Valitse 3', 'Vybrat 3', 'Vybrať 3', 'Выбрать 3'],
+    'Clean up': ['Ranger', 'Aufräumen', 'Städa', 'Siivoa', 'Uklidit', 'Upratať', 'Убрать'],
+    'Auto-scrap new drops': ['Recycler automatiquement les nouveautés', 'Neue Funde automatisch verwerten', 'Återvinn nya fynd automatiskt', 'Pura uudet löydöt automaattisesti', 'Automaticky rozebírat nové kusy', 'Automaticky rozoberať nové kusy', 'Авторазбор новых вещей'],
+    'Off': ['Désactivé', 'Aus', 'Av', 'Pois', 'Vyp.', 'Vyp.', 'Выкл.'],
+    'Forward shards': ['Éclats d’attaquant', 'Stürmer-Splitter', 'Forwardskärvor', 'Hyökkääjäsirpaleet', 'Střepy útočníků', 'Črepy útočníkov', 'Осколки нападающих'],
+    'Defense shards': ['Éclats de défenseur', 'Verteidiger-Splitter', 'Backskärvor', 'Puolustajasirpaleet', 'Střepy obránců', 'Črepy obrancov', 'Осколки защитников'],
+    'Goalie shards': ['Éclats de gardien', 'Torwart-Splitter', 'Målvaktsskärvor', 'Maalivahtisirpaleet', 'Střepy brankářů', 'Črepy brankárov', 'Осколки вратарей'],
+    'tape': ['ruban', 'Klebeband', 'tejp', 'teippi', 'páska', 'páska', 'лента'],
+    'picks': ['choix', 'Wahlrechte', 'draftval', 'varausvuorot', 'volby', 'voľby', 'выборы'],
+    'spare gear': ['équipement en réserve', 'Ersatzausrüstung', 'reservutrustning', 'varavarusteet', 'náhradní výstroj', 'náhradná výstroj', 'запасная экипировка'],
+    'Watch ad': ['Voir une pub', 'Werbung ansehen', 'Se reklam', 'Katso mainos', 'Zhlédnout reklamu', 'Pozrieť reklamu', 'Смотреть рекламу'],
+    'Hot Sticks': ['Bâtons chauds', 'Heiße Schläger', 'Heta klubbor', 'Kuumat mailat', 'Horké hokejky', 'Horúce hokejky', 'Горячие клюшки'],
+    'Lockdown': ['Verrouillage', 'Abriegeln', 'Låsning', 'Lukitus', 'Uzamčení', 'Uzamknutie', 'Глухая защита'],
+    'Fresh Legs': ['Jambes fraîches', 'Frische Beine', 'Pigga ben', 'Tuoreet jalat', 'Svěží nohy', 'Svieže nohy', 'Свежие ноги'],
+    'Brick Wall': ['Mur de briques', 'Mauer', 'Tegelvägg', 'Tiiliseinä', 'Zeď', 'Múr', 'Кирпичная стена'],
+    'Achievements': ['Succès', 'Erfolge', 'Prestationer', 'Saavutukset', 'Úspěchy', 'Úspechy', 'Достижения'],
+    'Win streak': ['Série de victoires', 'Siegesserie', 'Segersvit', 'Voittoputki', 'Vítězná série', 'Víťazná séria', 'Серия побед'],
+    'Franchise wins': ['Victoires de la franchise', 'Franchise-Siege', 'Franchisesegrar', 'Seuran voitot', 'Výhry franšízy', 'Výhry franšízy', 'Победы франшизы'],
+    'Hat tricks': ['Tours du chapeau', 'Hattricks', 'Hattrick', 'Hattrikit', 'Hattricky', 'Hetriky', 'Хет-трики'],
+    'Championships': ['Championnats', 'Meisterschaften', 'Mästerskap', 'Mestaruudet', 'Tituly', 'Tituly', 'Чемпионства'],
+    'Playoff sweeps': ['Balayages en séries', 'Playoff-Sweeps', 'Slutspelssvep', 'Puhtaat sarjavoitot', 'Série bez porážky', 'Série bez prehry', 'Сухие серии'],
+    'Seasons played': ['Saisons jouées', 'Gespielte Saisons', 'Spelade säsonger', 'Pelatut kaudet', 'Odehrané sezóny', 'Odohrané sezóny', 'Сыграно сезонов'],
+    'Franchise achievements': ['Succès de la franchise', 'Franchise-Erfolge', 'Franchiseprestationer', 'Seuran saavutukset', 'Úspěchy franšízy', 'Úspechy franšízy', 'Достижения франшизы'],
+    'Trophy case': ['Vitrine des trophées', 'Trophäenschrank', 'Troféskåp', 'Palkintokaappi', 'Vitrína trofejí', 'Vitrína trofejí', 'Витрина трофеев'],
+    'CHAMPIONS': ['CHAMPIONS', 'MEISTER', 'MÄSTARE', 'MESTARIT', 'ŠAMPIONI', 'ŠAMPIÓNI', 'ЧЕМПИОНЫ'],
+    'Tap to continue': ['Touchez pour continuer', 'Tippen zum Fortfahren', 'Tryck för att fortsätta', 'Jatka napauttamalla', 'Klepnutím pokračuj', 'Ťuknutím pokračuj', 'Нажмите, чтобы продолжить'],
+    'Late-round steal!': ['Aubaine de fin de repêchage !', 'Schnäppchen aus später Runde!', 'Fynd i sen runda!', 'Myöhäisen kierroksen löytö!', 'Úlovek z pozdního kola!', 'Úlovok z neskorého kola!', 'Находка позднего раунда!']
+  };
+  const LS = 'breakaway.lang';
+  let lang = 'en';
+  try { lang = localStorage.getItem(LS) || 'en'; } catch (e) { /* default */ }
+  if (!LANGS.some(l => l[0] === lang)) lang = 'en';
+  // reverse map, so switching from one language to another (or back to English) works on what is already drawn
+  const BACK = {};
+  Object.keys(T).forEach(en => { T[en].forEach(v => { BACK[v] = en; }); });
+  function tr(s) {
+    const k = s.trim(); if (!k) return s;
+    const en = T[k] ? k : BACK[k]; if (!en) return s;
+    const v = lang === 'en' ? en : T[en][ORDER.indexOf(lang)];
+    return v && v !== k ? s.replace(k, v) : s;
+  }
+  function walk(node) {
+    if (node.nodeType === 3) { const v = tr(node.nodeValue); if (v !== node.nodeValue) node.nodeValue = v; return; }
+    if (node.nodeType !== 1 || node.tagName === 'SCRIPT' || node.tagName === 'STYLE' || node.tagName === 'svg' || node.isContentEditable) return;
+    if (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') return;
+    for (let c = node.firstChild; c; c = c.nextSibling) walk(c);
+  }
+  let obs = null;
+  function start() {
+    if (obs || lang === 'en' || !document.body) return;
+    walk(document.body);
+    obs = new MutationObserver(ms => ms.forEach(m => {
+      if (m.type === 'characterData') walk(m.target); else m.addedNodes.forEach(walk);
+    }));
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  function setLang(l) {
+    if (!LANGS.some(x => x[0] === l)) return;
+    lang = l; try { localStorage.setItem(LS, l); } catch (e) { /* ignore */ }
+    document.documentElement.lang = l;
+    if (l === 'en') { if (obs) { obs.disconnect(); obs = null; } walk(document.body); } else { walk(document.body); start(); }
+  }
+  document.documentElement.lang = lang;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  G.I18N = { LANGS, setLang, get lang() { return lang; }, t: s => tr(s) };
+})(window.BK = window.BK || {});

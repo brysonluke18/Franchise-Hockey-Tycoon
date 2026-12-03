@@ -39,13 +39,48 @@
     return D.NATIONS[weightedIndex(nationWeights())];
   }
   function nationOf(p) { return D.NATIONS.find(n => n.c === p.nat) || D.NATIONS[0]; }
-  // never hand out a full name the roster already has
-  function nameFor(code, avoid) {
+  // never hand out a full name the roster already has, and avoid repeating a surname while there are others
+  // (avoid holds full names, and surnames as '~Surname')
+  function surname(name) { const s = String(name), i = s.indexOf(' '); return i < 0 ? s : s.slice(i + 1); }
+  function nameFor(code, avoid, g) {
     const pool = D.NAMES[code] || D.NAMES._;
+    const first = g === 'f' ? (D.FEM_FIRST[code] || D.FEM_FIRST._) : pool.f;
     let n = '';
-    for (let i = 0; i < 25; i++) { n = pick(pool.f) + ' ' + pick(pool.l); if (!avoid || !avoid[n]) break; }
+    for (let i = 0; i < 40; i++) {
+      const l = g === 'f' ? femSurname(code, pick(pool.l)) : pick(pool.l);
+      n = pick(first) + ' ' + l;
+      if (!avoid) break;
+      if (!avoid[n] && (i >= 30 || !avoid['~' + l])) break;
+    }
     return n;
   }
+  // surnames that take a feminine form in their own language
+  function femSurname(code, l) {
+    if (code === 'CZ' || code === 'SK') {
+      if (/y$/.test(l)) return l.slice(0, -1) + 'a';
+      if (/[aeiou]$/.test(l)) return l.slice(0, -1) + 'ova';
+      return l + 'ova';
+    }
+    if (code === 'RU' || code === 'BY' || code === 'KZ') {
+      if (/(ov|ev|in|yn)$/.test(l)) return l + 'a';
+      if (/ski$/.test(l)) return l.slice(0, -3) + 'skaya';
+      return l;
+    }
+    if (code === 'PL') return /(ski|cki|dzki)$/.test(l) ? l.slice(0, -1) + 'a' : l;
+    if (code === 'LT') return /(as|is|ys|us)$/.test(l) ? l.slice(0, -2) + 'iene' : l;
+    if (code === 'LV') return /ins$/.test(l) ? l.slice(0, -1) + 'a' : /s$/.test(l) ? l.slice(0, -1) + 'a' : l;
+    if (code === 'IS') return l.replace(/sson$/, 'sdottir').replace(/son$/, 'dottir');
+    return l;
+  }
+  // who gets drafted, signed and faced: the club's setting, men by default
+  let genderMode = 'm';
+  function setGenderMode(m) { genderMode = m === 'f' || m === 'mix' ? m : 'm'; }
+  function rollGender() { return genderMode === 'f' ? 'f' : genderMode === 'mix' ? (rand() < 0.5 ? 'f' : 'm') : 'm'; }
+  // pronouns for text about one player
+  function he(p) { return p && p.g === 'f' ? 'she' : 'he'; }
+  function He(p) { return p && p.g === 'f' ? 'She' : 'He'; }
+  function his(p) { return p && p.g === 'f' ? 'her' : 'his'; }
+  function him(p) { return p && p.g === 'f' ? 'her' : 'him'; }
 
   // ---------------------------------------------------------------- gear
   function makeGear(rarityKey, kind, slotKey) {
@@ -83,11 +118,9 @@
     let s = 0; for (const a in w) s += w[a] * capShape(t, a);
     return (capScale[k] = 1 / s);
   }
-  // breakthroughs (p.capB) lift every cap of an Epic player, never past 99
   // Legendary skaters still follow their type: the base is 95 Overall, so strengths reach 99 but a
-  // Sniper's grit tops out around 79. Breakthroughs raise the base the same way, never past 95.
-  // Legendary base 95 shaped by type; six breakthroughs (+18) walk an Epic's base up to that same Legendary base.
-  const LEG_BASE = 95, BREAK_FULL = 18, legCache = {};
+  // Sniper's grit tops out around 79.
+  const LEG_BASE = 95, legCache = {};
   // Overall is scaled per position and type so a fully trained Legendary reads exactly 99, while his weak
   // skills still stop short (a Two-Way winger keeps his modest shot). Goalies need no scaling.
   function legBase() { return LEG_BASE; }
@@ -104,10 +137,10 @@
   function maxGolden(p) { if (p && p.myth === 'goldenboy') Object.keys(p.a).forEach(k => { p.a[k] = 99; }); }
   function attrCap(p, key) {
     if (p.myth) return 99;   // Mythicals: every attribute can reach 99 (Goldenboy is simply always there)
-    const cap = capOf(p), b = p.capB || 0;
-    if (p.pos === 'G') return p.rarity === 'legendary' ? 99 : Math.min(99, Math.round(b ? cap + Math.min(1, b / BREAK_FULL) * (99 - cap) : cap));
+    const cap = capOf(p);
+    if (p.pos === 'G') return p.rarity === 'legendary' ? 99 : Math.min(99, cap);
     const LB = legBase(p);
-    const base = p.rarity === 'legendary' ? LB : b ? cap + Math.min(1, b / BREAK_FULL) * (LB - cap) : Math.min(LB, cap);
+    const base = p.rarity === 'legendary' ? LB : Math.min(LB, cap);
     return Math.min(99, Math.round(base * capShape(typeOf(p), key) * scaleFor(p)));
   }
 
@@ -128,8 +161,9 @@
     const isG = pos === 'G';
     const attrs = isG ? D.GOALIE_ATTRS : D.SKATER_ATTRS;
     const nat = rollNation(nationCode);
+    const gender = opts.g || rollGender();
     const p = {
-      id: uid('p'), name: nameFor(nat.c, opts.avoid), num: 0, nat: nat.c, pos,
+      id: uid('p'), name: nameFor(nat.c, opts.avoid, gender), num: 0, nat: nat.c, pos, g: gender,
       type: opts.type || rollType(pos), rarity: rarityKey,
       a: {}, gear: {}, xf: null, xf2: null, tb: {}, tbc: {}, awards: [],
       season: blankLine(isG), career: blankLine(isG), best: blankLine(isG), history: []
@@ -145,7 +179,7 @@
     p.tend = rollTend(p);
     p.tendV = 2;
     Object.assign(p, bodyFor(p, rand));
-    if (opts.avoid) opts.avoid[p.name] = 1;
+    if (opts.avoid) { opts.avoid[p.name] = 1; opts.avoid['~' + surname(p.name)] = 1; }
     return p;
   }
   // height (inches) and weight (lb): flavour only, shaped by position and type, weight follows height
@@ -234,9 +268,12 @@
       else if (slot.s === key) v += g.s;
     });
     if (p.tb && p.tb[key]) v += p.tb[key];
+    if (p.lead && p.a[key] != null) v += LEAD_B[p.lead] || 0;
     if (boostHook) v += boostHook(p, key);
     return v;
   }
+  // the captain gets +2 to every attribute, the two alternates +1
+  const LEAD_B = { C: 2, A: 1 };
   function effAll(p) { const o = {}; (p.pos === 'G' ? D.GOALIE_ATTRS : D.SKATER_ATTRS).forEach(k => { o[k] = eff(p, k); }); return o; }
   // Overall is the position-weighted average of the attributes, plus a lift that grows toward the top so a fully
   // trained Legendary reads 99: barely anything at low ratings (so Overall matches the attributes you see), the
@@ -245,7 +282,7 @@
   function overall(p) { const w = D.OVR_W[p.pos] || D.OVR_W.LW; let t = 0; for (const k in w) t += w[k] * eff(p, k); return Math.round(ovrShape(p, t)); }
   function trainedOverall(p) { const w = D.OVR_W[p.pos] || D.OVR_W.LW; let t = 0; for (const k in w) t += w[k] * (p.a[k] || 0); return Math.round(ovrShape(p, t)); }
   // permanent ability: attributes plus trophy and Legacy bonuses, without gear or boosts
-  function permOverall(p) { const w = D.OVR_W[p.pos] || D.OVR_W.LW; let t = 0; for (const k in w) t += w[k] * ((p.a[k] || 0) + ((p.tb && p.tb[k]) || 0) + (p.legacyB || 0)); return Math.round(ovrShape(p, t)); }
+  function permOverall(p) { const w = D.OVR_W[p.pos] || D.OVR_W.LW; let t = 0; for (const k in w) t += w[k] * ((p.a[k] || 0) + ((p.tb && p.tb[k]) || 0) + (p.legacyB || 0) + ((p.lead && LEAD_B[p.lead]) || 0)); return Math.round(ovrShape(p, t)); }
   function isGold(p) { return overall(p) > 99; }
   // early points are discounted (about 40% at a rating of 10, full price from 30 up) so the first hours have plenty to buy
   function upgradeCost(value) { const T = D.TUNING, early = Math.max(0.4, Math.min(1, (value + 2) / 32)); return Math.max(1, Math.round(T.costBase * Math.pow(T.costGrowth, value) * early * (T.costMult || 1))); }
@@ -335,10 +372,10 @@
 
   G.M = {
     rand, ri, pick, clamp, gammaUnit, binomial, weightedIndex, uid,
-    setFavorite, nationWeights, rollNation, nameFor, nationOf,
+    setFavorite, nationWeights, rollNation, nameFor, nationOf, surname, femSurname, setGenderMode, rollGender, he, He, his, him,
     makeGear, gearName, gearBonus, gearValue,
     rollType, typeOf, makePlayer, migratePlayer, heightText, blankLine, attrCap,
-    eff, effAll, overall, trainedOverall, permOverall, isGold, rarityOf, capOf, upgradeCost, xfSlots, hasXF, setBoostHook,
+    LEAD_B, eff, effAll, overall, trainedOverall, permOverall, isGold, rarityOf, capOf, upgradeCost, xfSlots, hasXF, setBoostHook,
     chemMult, chemStars, pairKey, gamesChem, fitChem, unitChem, chemInfo, avgGames, CHEM_FADE,
     makeRoster, defaultLineup, rollTend, tfx, rerollTendOne, maxGolden, lineFor, mythAttrs, attrKeys
   };
