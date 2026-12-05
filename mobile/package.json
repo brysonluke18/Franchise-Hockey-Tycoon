@@ -2,11 +2,15 @@
   "name": "hockey-tycoon-ios",
   "private": true,
   "version": "1.0.0",
-  "description": "iOS app wrapper (Capacitor) for Franchise Hockey Tycoon. The game itself lives in ../breakaway.",
+  "description": "iOS and Android app wrapper (Capacitor) for Franchise Hockey Tycoon. The game itself lives in ../breakaway.",
   "dependencies": {
+    "@capacitor-community/admob": "^8.0.0",
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "8.6.2",
     "@capacitor/ios": "8.6.2",
-    "@capacitor/local-notifications": "8.3.1"
+    "@capacitor/local-notifications": "8.3.1",
+    "@capgo/native-purchases": "^8.11.2"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.2"

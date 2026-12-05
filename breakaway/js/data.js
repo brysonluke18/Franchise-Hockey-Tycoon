@@ -248,7 +248,7 @@
     playmaker: { n: 'Playmaker', ab: 'PLY', g: 'F', str: ['passing', 'iq', 'hands'], weak: ['grit', 'defense'], goal: 0.8, ast: 1.45, pim: 0.5, hits: 0.6, blk: 0.7, d: 'Sets up linemates. Piles up assists.' },
     power: { n: 'Power Forward', ab: 'PWF', g: 'F', str: ['shooting', 'grit'], weak: ['hands', 'passing'], goal: 1.15, ast: 0.9, pim: 1.4, hits: 1.7, blk: 0.8, d: 'Goals and hits in one body. Takes penalties.' },
     twoway: { n: 'Two-Way Forward', ab: 'TWF', g: 'F', str: ['defense', 'iq', 'passing'], weak: ['shooting', 'hands', 'grit'], goal: 0.85, ast: 1.0, pim: 0.6, hits: 1.0, blk: 1.4, d: 'Plays both ends. Best plus-minus, high defense cap.' },
-    enforcer: { n: 'Enforcer', ab: 'ENF', g: 'F', str: ['grit', 'defense'], weak: ['hands', 'passing', 'shooting'], goal: 0.55, ast: 0.6, pim: 3.2, hits: 2.8, blk: 1.1, d: 'Protects teammates. Hits, fights and penalty minutes.' },
+    enforcer: { n: 'Enforcer', ab: 'ENF', g: 'F', str: ['grit', 'defense'], weak: ['hands', 'passing', 'shooting'], goal: 0.55, ast: 0.6, pim: 3.2, hits: 2.8, blk: 1.1, d: 'Protects teammates. Hits, fights, and penalty minutes.' },
     ofd: { n: 'Offensive Defenseman', ab: 'OFD', g: 'D', str: ['passing', 'shooting', 'skating'], weak: ['defense', 'grit'], goal: 1.7, ast: 1.45, pim: 0.7, hits: 0.7, blk: 0.8, d: 'Joins the rush. Points from the blue line.' },
     dfd: { n: 'Defensive Defenseman', ab: 'DFD', g: 'D', str: ['defense', 'grit'], weak: ['shooting', 'hands'], goal: 0.5, ast: 0.7, pim: 1.3, hits: 1.5, blk: 1.6, d: 'Shuts the door. Blocks shots, clears the crease.' },
     twd: { n: 'Two-Way Defenseman', ab: 'TWD', g: 'D', str: ['defense', 'passing'], weak: [], goal: 1.0, ast: 1.05, pim: 0.9, hits: 1.0, blk: 1.1, d: 'Balanced at both ends.' },
@@ -285,16 +285,16 @@
   // Traits: superstar powers from Hall of Fame (franchise) achievements. Only Legendary players (1 slot) and
   // Hall of Famers (2 slots) can wear them. Strong, but each one tops out well short of winning games on its own.
   const XFACTORS = [
-    { k: 'workhorse', n: 'Iron Lungs', r: 'rare', pos: 'skater', d: 'Never seems to get tired; coaches lean on his line late (no third-period fade, +12% ice time for his line)' },
-    { k: 'heavyshot', n: 'Heavy Shot', r: 'rare', pos: 'skater', d: 'Goalies hate seeing his shot coming (+15% shots, +20% share of his line’s goals)' },
+    { k: 'workhorse', n: 'Iron Lungs', r: 'rare', pos: 'skater', d: 'Never seems to get tired; coaches lean on that line late (no third-period fade, +12% ice time for the line)' },
+    { k: 'heavyshot', n: 'Heavy Shot', r: 'rare', pos: 'skater', d: 'Goalies hate seeing that shot coming (+15% shots, +20% share of the line’s goals)' },
     { k: 'shutdown', n: 'Shutdown', r: 'rare', pos: 'skater', d: 'Takes the other team’s best player out of the game (opposing offense −6%)' },
-    { k: 'bodyguard', n: 'Bodyguard', r: 'rare', pos: 'skater', d: 'Nobody takes liberties with his teammates (rivals take +25% penalties)' },
+    { k: 'bodyguard', n: 'Bodyguard', r: 'rare', pos: 'skater', d: 'Nobody takes liberties with a teammate (rivals take +25% penalties)' },
     { k: 'playmaker', n: 'Quarterback', r: 'epic', pos: 'skater', d: 'Runs the offense from the half-wall (primary assist when on the ice, +6% line offense)' },
     { k: 'gloveflash', n: 'Brick Wall', r: 'epic', pos: 'goalie', d: 'In the zone every night; nothing gets through (+.010 SV%)' },
-    { k: 'bornleader', n: 'Born Leader', r: 'epic', pos: 'skater', d: 'The room follows him; cliques and bad fits disappear (wipes all negative chemistry in the lineup)' },
-    { k: 'franchise', n: 'Franchise Player', r: 'legendary', pos: 'skater', d: 'The face of the club; the coach plays his line like a first line (first-line ice time, +5% line offense)' },
+    { k: 'bornleader', n: 'Born Leader', r: 'epic', pos: 'skater', d: 'The whole room follows; cliques and bad fits disappear (wipes all negative chemistry in the lineup)' },
+    { k: 'franchise', n: 'Franchise Player', r: 'legendary', pos: 'skater', d: 'The face of the club; the coach plays that line like a first line (first-line ice time, +5% line offense)' },
     { k: 'generational', n: 'Generational', r: 'legendary', pos: 'skater', d: 'A once-in-a-generation talent who takes over against weaker teams (much bigger scoring share vs weaker opponents, +10% goals)' },
-    { k: 'mrplayoffs', n: 'Mr. Playoffs', r: 'legendary', pos: 'skater', d: 'Rises to the big occasions and lifts everyone with him (+6% team offense in the playoffs)' }
+    { k: 'mrplayoffs', n: 'Mr. Playoffs', r: 'legendary', pos: 'skater', d: 'Rises to the big occasions and lifts everyone along (+6% team offense in the playoffs)' }
   ];
 
   // ---------------------------------------------------------------- tendencies
@@ -304,21 +304,21 @@
   // Pairs in the same `x` group never go together (a Natural Scorer is never Snakebitten).
   const TENDENCIES = {
     shooter: { n: 'Shoots first', good: true, x: 'sp', w: { sniper: 3, power: 2, ofd: 2, playmaker: 0.4, enforcer: 0.3, dfd: 0.3 }, d: 'Looks to shoot first (+35% shots, +4% goals)', fx: { shot: 1.35, goal: 1.04 } },
-    passer: { n: 'Pass-first', good: true, x: 'sp2', w: { playmaker: 3, twd: 1.5, ofd: 1.5, sniper: 0.4, enforcer: 0.3 }, d: 'Always looking for the open man (+35% assists, −20% shots)', fx: { ast: 1.35, shot: 0.8 } },
+    passer: { n: 'Pass-first', good: true, x: 'sp2', w: { playmaker: 3, twd: 1.5, ofd: 1.5, sniper: 0.4, enforcer: 0.3 }, d: 'Always looking for an open teammate (+35% assists, −20% shots)', fx: { ast: 1.35, shot: 0.8 } },
     scorer: { n: 'Natural scorer', good: true, x: 'sc', w: { sniper: 3, power: 1.5, enforcer: 0.2, dfd: 0.2 }, d: 'Has a knack for finding the net (+18% goal share)', fx: { goal: 1.18 } },
     snakebit: { n: 'Snakebitten', good: false, x: 'sc', w: { enforcer: 2, dfd: 2, twoway: 1.5, sniper: 0.4 }, d: 'Squeezes the stick too tight around the net (−15% goal share)', fx: { goal: 0.85 } },
-    backcheck: { n: 'Backchecker', good: true, x: 'bk', w: { twoway: 3, dfd: 2, twd: 2, sniper: 0.4, ofd: 0.5 }, d: 'Hustles back every shift (+15% defensive work for his unit)', fx: { back: 1.15 } },
-    lazy: { n: 'Lazy backchecker', good: false, x: 'bk', w: { sniper: 1.5, ofd: 1.5, twoway: 0.2, dfd: 0.2 }, d: 'Coasts back when the puck turns over (−15% defensive work for his unit)', fx: { back: 0.85 } },
+    backcheck: { n: 'Backchecker', good: true, x: 'bk', w: { twoway: 3, dfd: 2, twd: 2, sniper: 0.4, ofd: 0.5 }, d: 'Hustles back every shift (+15% defensive work for the unit)', fx: { back: 1.15 } },
+    lazy: { n: 'Lazy backchecker', good: false, x: 'bk', w: { sniper: 1.5, ofd: 1.5, twoway: 0.2, dfd: 0.2 }, d: 'Coasts back when the puck turns over (−15% defensive work for the unit)', fx: { back: 0.85 } },
     hitter: { n: 'Big hitter', good: true, x: 'ht', w: { enforcer: 3, power: 3, dfd: 2, sniper: 0.3, playmaker: 0.3 }, d: 'Finishes every check (+60% hits)', fx: { hits: 1.6 } },
     soft: { n: 'Avoids contact', good: false, x: 'ht', w: { playmaker: 2, sniper: 2, ofd: 1.5, enforcer: 0.1, power: 0.2 }, d: 'Shies away from the boards (−50% hits)', fx: { hits: 0.5 } },
-    disciplined: { n: 'Disciplined', good: true, x: 'pm', w: { twoway: 2, twd: 2, playmaker: 1.5, enforcer: 0.3 }, d: 'Keeps his stick down and his head cool (−45% penalties)', fx: { pim: 0.55 } },
+    disciplined: { n: 'Disciplined', good: true, x: 'pm', w: { twoway: 2, twd: 2, playmaker: 1.5, enforcer: 0.3 }, d: 'Keeps the stick down and the head cool (−45% penalties)', fx: { pim: 0.55 } },
     hothead: { n: 'Hothead', good: false, x: 'pm', w: { enforcer: 3, power: 2, sniper: 0.4, playmaker: 0.4 }, d: 'Can’t let anything go (+70% penalties)', fx: { pim: 1.7 } },
     netfront: { n: 'Net-front presence', good: true, x: 'nf', w: { power: 3, enforcer: 2, sniper: 0.5, ofd: 0.3, dfd: 0.3 }, d: 'Lives in the blue paint (+10% goals, +20% hits)', fx: { goal: 1.1, hits: 1.2 } },
     speedster: { n: 'Breakaway speed', good: true, x: 'sd', w: { sniper: 2, twoway: 1.5, ofd: 1.5, playmaker: 1.5, enforcer: 0.3, dfd: 0.5 }, d: 'Burns defenders wide (+15% shots, +6% goals)', fx: { shot: 1.15, goal: 1.06 } },
-    blocker: { n: 'Shot blocker', good: true, x: 'bl', w: { dfd: 3, twd: 2, twoway: 2, sniper: 0.2, playmaker: 0.3 }, d: 'Throws himself in front of shots (+70% blocks)', fx: { blk: 1.7 } },
+    blocker: { n: 'Shot blocker', good: true, x: 'bl', w: { dfd: 3, twd: 2, twoway: 2, sniper: 0.2, playmaker: 0.3 }, d: 'Throws the body in front of shots (+70% blocks)', fx: { blk: 1.7 } },
     selfish: { n: 'Puck hog', good: false, x: 'sp2', w: { sniper: 2, ofd: 1, playmaker: 0.2, twoway: 0.5 }, d: 'Holds onto the puck too long (−30% assists, +20% shots)', fx: { ast: 0.7, shot: 1.2 } },
     turnovers: { n: 'Turnover prone', good: false, x: 'to', w: { ofd: 1.5, enforcer: 1.5, playmaker: 1, twoway: 0.4, dfd: 0.5 }, d: 'Forces passes into traffic (−7% defensive work, −5% goals)', fx: { back: 0.93, goal: 0.95 } },
-    leader: { n: 'Leader', good: true, x: 'ld', d: 'Keeps the bench together (+2% chemistry for his line or pair)', fx: { chem: 0.02 } },
+    leader: { n: 'Leader', good: true, x: 'ld', d: 'Keeps the bench together (+2% chemistry for the line or pair)', fx: { chem: 0.02 } },
     grinder: { n: 'Grinder', good: true, x: 'gr', w: { power: 2, enforcer: 2, twoway: 2, sniper: 0.3, playmaker: 0.5 }, d: 'Wins the battles along the wall (+30% hits, +8% defensive work)', fx: { hits: 1.3, back: 1.08 } },
     clutch: { n: 'Clutch', good: true, x: 'cl', d: 'Rises to big occasions (+25% goal share in the playoffs)', fx: { po_goal: 1.25 } },
     choker: { n: 'Disappears in the playoffs', good: false, x: 'cl', d: 'Grips the stick tighter when it matters (−20% goal share in the playoffs)', fx: { po_goal: 0.8 } },
@@ -340,7 +340,7 @@
     { k: 'groque', n: 'Groque', pos: 'RW', nat: 'CA', from: 'Montreal, Quebec', ht: 76, wt: 260, tend: ['m_algorithm', 'm_nocode', 'm_bonjour'], d: 'A French-Canadian hockey robot. Answers every question with a slapshot.' },
     { k: 'wizard', n: 'The Wizard', pos: 'G', nat: 'GB', from: 'An Old Tower in Wales', ht: 74, wt: 160, tend: ['m_spell', 'm_crystal', 'm_staff'], d: 'Six hundred years old and still the best goalie in the realm. The puck simply refuses to go in.' },
     { k: 'yeti', n: 'Yeti', pos: 'LW', nat: 'NP', from: 'The Himalayas', ht: 94, wt: 450, tend: ['m_avalanche', 'm_icevein', 'm_abominable'], d: 'Sasquatch’s cousin from the top of the world. Brings his own snowstorm.' },
-    { k: 'chupacabra', n: 'Chupacabra', pos: 'RW', nat: 'MX', from: 'The Mexican Hills', ht: 66, wt: 140, tend: ['m_pest', 'm_nocturnal', 'm_quick'], d: 'Small, fast and nasty. Nobody knows what it is, but everybody hates playing against it.' },
+    { k: 'chupacabra', n: 'Chupacabra', pos: 'RW', nat: 'MX', from: 'The Mexican Hills', ht: 66, wt: 140, tend: ['m_pest', 'm_nocturnal', 'm_quick'], d: 'Small, fast, and nasty. Nobody knows what it is, but everybody hates playing against it.' },
     { k: 'nessie', n: 'Nessie', pos: 'D', nat: 'GB', from: 'Loch Ness, Scotland', ht: 90, wt: 900, tend: ['m_loch', 'm_neck', 'm_sightings'], d: 'Spends most games under the surface, then pops up exactly where the puck is.' },
     { k: 'santa', n: 'Santa Claus', pos: 'C', nat: 'XN', from: 'The North Pole', ht: 69, wt: 290, tend: ['m_gifts', 'm_list', 'm_jolly'], d: 'Knows when you’ve been sleeping on defense. Never misses a delivery to the slot.' },
     { k: 'grandma', n: 'Grandma Rose', pos: 'LW', nat: 'CA', from: 'The House Down the Street', ht: 61, wt: 125, tend: ['m_cookies', 'm_knitting', 'm_hugs'], d: 'Eighty-two years old. Brings a tin of cookies to every game and puts up points like nobody else.' },
@@ -429,7 +429,7 @@
     { k: 'lock', n: 'Lockdown', d: '+6 Defense for every skater', attr: 'defense', amt: 6, mins: 5, cost: 900 },
     { k: 'legs', n: 'Fresh Legs', d: '+6 Skating for every skater', attr: 'skating', amt: 6, mins: 5, cost: 700 },
     { k: 'wall', n: 'Brick Wall', d: '+6 to every goalie skill', goalie: true, amt: 6, mins: 5, cost: 1100 },
-    { k: 'rush', n: 'Puck Rush', d: 'Double click and passive income', income: 2, mins: 3, cost: 600 }
+    { k: 'rush', n: 'Puck Rush', d: 'Doubles tap and passive income', income: 2, mins: 3, cost: 600 }
   ];
 
   // ---------------------------------------------------------------- divisions

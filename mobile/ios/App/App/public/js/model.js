@@ -4,7 +4,15 @@
   const D = G.DATA;
 
   // ---------------------------------------------------------------- rng
-  function rand() { return Math.random(); }
+  let RNG = Math.random;
+  function rand() { return RNG(); }
+  // run fn with a repeatable random stream (mulberry32), so the same seed always gives the same results
+  function seeded(seed, fn) {
+    let s = seed >>> 0; const prev = RNG;
+    RNG = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    try { return fn(); } finally { RNG = prev; }
+  }
+  function hashStr(str) { let h = 2166136261; str = String(str); for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function ri(a, b) { return a + Math.floor(rand() * (b - a + 1)); }
   function pick(arr) { return arr[Math.floor(rand() * arr.length)]; }
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -76,6 +84,18 @@
   let genderMode = 'm';
   function setGenderMode(m) { genderMode = m === 'f' || m === 'mix' ? m : 'm'; }
   function rollGender() { return genderMode === 'f' ? 'f' : genderMode === 'mix' ? (rand() < 0.5 ? 'f' : 'm') : 'm'; }
+  // an opponent's skaters by surname: 12 forwards (4 lines of 3) then 6 defenders (3 pairs). The same names every
+  // time you meet that team, following the men / women / mixed setting
+  const oppCache = {};
+  function oppSkaters(teamName) {
+    const key = teamName + '|' + genderMode + '|' + (fav || '');
+    if (!oppCache[key]) oppCache[key] = seeded(hashStr(key), () => {
+      const used = {}, out = [];
+      for (let i = 0; i < 18; i++) { const n = nameFor(rollNation().c, used, rollGender()), l = surname(n); used[n] = 1; used['~' + l] = 1; out.push(l); }
+      return out;
+    });
+    return oppCache[key];
+  }
   // pronouns for text about one player
   function he(p) { return p && p.g === 'f' ? 'she' : 'he'; }
   function He(p) { return p && p.g === 'f' ? 'She' : 'He'; }
@@ -371,7 +391,7 @@
   }
 
   G.M = {
-    rand, ri, pick, clamp, gammaUnit, binomial, weightedIndex, uid,
+    rand, ri, pick, clamp, gammaUnit, binomial, weightedIndex, uid, seeded, hashStr, oppSkaters,
     setFavorite, nationWeights, rollNation, nameFor, nationOf, surname, femSurname, setGenderMode, rollGender, he, He, his, him,
     makeGear, gearName, gearBonus, gearValue,
     rollType, typeOf, makePlayer, migratePlayer, heightText, blankLine, attrCap,

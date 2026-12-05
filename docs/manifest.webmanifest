@@ -1,7 +1,7 @@
 {
   "name": "Franchise Hockey Tycoon",
   "short_name": "Hockey Tycoon",
-  "description": "Build the team. The season runs itself.",
+  "description": "You build the team. The games sim automatically.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

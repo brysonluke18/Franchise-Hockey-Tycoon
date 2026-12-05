@@ -1,8 +1,8 @@
 /* Breakaway service worker: the game works offline once installed.
    Game files: network first (so updates arrive), cache as fallback. Fonts: cache first. */
-const CACHE = 'breakaway-v41';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
-  './css/app.css', './js/i18n.js', './js/audio.js', './js/data.js', './js/art.js', './js/model.js', './js/sim.js', './js/live.js', './js/state.js', './js/practice.js', './js/ui.js', './js/main.js'];
+const CACHE = 'breakaway-v46';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './img/gbs-logo.png',
+  './css/app.css', './js/i18n.js', './js/i18n-ui.js', './js/i18n-game.js', './js/i18n-data.js', './js/audio.js', './js/data.js', './js/art.js', './js/model.js', './js/sim.js', './js/live.js', './js/state.js', './js/practice.js', './js/ads.js', './js/iap.js', './js/ui.js', './js/main.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

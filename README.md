@@ -11,7 +11,7 @@ A mobile hockey management clicker. Build the team, train your players, draft pr
 - **iPhone:** open the link in Safari, tap Share, then **Add to Home Screen**.
 - **Android:** open it in Chrome, tap the ⋮ menu, then **Install app**.
 
-It runs full screen, works offline after the first visit, and keeps your save on that device. Purchases and ads in this build are placeholders: nothing is ever charged.
+It runs full screen, works offline after the first visit, and keeps your save on that device. In the browser, purchases and ads are placeholders: nothing is ever charged.
 
 ## Status
 
@@ -20,7 +20,8 @@ It runs full screen, works offline after the first visit, and keeps your save on
 | Season sim, playoffs, lineup, chemistry | Playable |
 | Training, gear, drafts, trades, facilities | Playable, still being balanced |
 | Franchises (prestige), achievements, daily rewards | Playable, new |
-| Real purchases, ads, cloud saves | Not started |
+| iPhone and Android apps | Beta: real store purchases, Google's test ads |
+| Cloud saves | Not started |
 
 Found a bug or have feedback? Open an issue.
 
@@ -36,35 +37,94 @@ Found a bug or have feedback? Open an issue.
 
 To ship an update: bump `CACHE` in `breakaway/sw.js`, run `./build-web.ps1`, then commit and push.
 
-## iOS app (TestFlight)
+## Phone apps (iOS and Android)
 
-The iPhone app is the same game wrapped in a native shell with [Capacitor](https://capacitorjs.com). The Xcode project is committed, game files included, so building it needs only a Mac with Xcode; Node is not required.
+Both apps are the same game in a native shell made with [Capacitor](https://capacitorjs.com).
 
-- `mobile/ios/App/App.xcodeproj` — the Xcode project. Its `App/public/` folder is a copy of the game; don't edit it by hand.
-- `build-ios.ps1` — copies the current game from `breakaway/` into the Xcode project. `build-web.ps1` runs it too.
-- `mobile/capacitor.config.json` — app name, bundle ID, background colour.
-- `.github/workflows/ios.yml` — on pushes to the GeuseBox Studios repo that touch `mobile/`, builds the app on a GitHub Mac as a compile check. Each run's **Artifacts** hold an unsigned `.ipa` and a Simulator build (`HockeyTycoon-simulator.zip`).
+- `mobile/package.json` — Capacitor and its plugins: AdMob (rewarded ads), Local Notifications, in-app purchases (`@capgo/native-purchases`), and App (the Android back button, and knowing when the app goes to the background).
+- `mobile/capacitor.config.json` — app name, bundle ID (`com.geuseboxstudios.hockeytycoon` on both stores), colours, status bar and notification icon.
+- `build-ios.ps1` — copies the current game from `breakaway/` into `mobile/www`, which both apps ship, and into the Xcode project. `build-web.ps1` runs it too.
+- The game knows it's in the app through `window.Capacitor`. In a browser, purchases fall back to a free demo and ads to a placeholder break.
 
-**Upload to TestFlight**
+### iOS (TestFlight)
 
-1. You need a Mac with the latest Xcode (App Store Connect rejects uploads from older Xcode versions) and an Apple Developer Program team.
-2. In App Store Connect, create the app with bundle ID `com.geuseboxstudios.hockeytycoon`. If that ID is taken or you want another, change it in Xcode and in `mobile/capacitor.config.json`, and do it before the first release.
-3. Open `mobile/ios/App/App.xcodeproj`. Select the **App** target, then **Signing & Capabilities**: pick your team and leave "Automatically manage signing" on.
-4. Under **General**, set **Version** (starts at 1.0). Raise **Build** for every upload; TestFlight rejects a build number it has already seen.
-5. Choose **Any iOS Device (arm64)** as the destination, then **Product → Archive**. In the Organizer, choose **Distribute App → App Store Connect → Upload**. The build appears in TestFlight after processing, usually 10–30 minutes.
+`mobile/ios/App/App.xcodeproj` is the committed Xcode project. Its `App/public/` folder is a copy of the game; don't edit it by hand.
 
-**Good to know**
+**Upload a build:** in the GeuseBox Studios repo, open **Actions → Upload to TestFlight → Run workflow**. It builds on a GitHub Mac, signs with the team's App Store Connect API key (the `ASC_*` secrets) and uploads. The build number is the run number. The build shows in TestFlight after Apple processes it, usually 10–30 minutes.
 
-- Settings already made: iPhone only and portrait only (on iPad it runs in iPhone mode, so no iPad screenshots are needed), a dark launch screen, light status bar text, the app icon from `breakaway/icon.svg`, and `ITSAppUsesNonExemptEncryption = NO` so TestFlight doesn't ask about encryption on each upload.
-- Saves live in the app's web storage for `capacitor://localhost`. Don't set `ios.scheme` or `server.hostname` in `capacitor.config.json` after testers have saves, or their progress won't load.
-- This is a test build: Developer mode and the Mythical previews are still on (see the checklist below).
-- Purchases in the Store tab are placeholders that never charge. That's fine for internal TestFlight testing. External TestFlight testing goes through Beta App Review, and both it and the App Store require real In-App Purchases (or no purchase buttons).
+`.github/workflows/ios.yml` also runs on every push that touches `mobile/`, as a compile check. Each run's **Artifacts** hold an unsigned `.ipa` and a Simulator build.
+
+**Building in Xcode on a Mac** needs Node 22+ once, to fetch the plugins: `cd mobile`, `npm install`, `npx cap sync ios`. Then open the project, pick your team under **Signing & Capabilities**, set **Version** under **General**, raise **Build** for every upload, choose **Any iOS Device (arm64)**, and **Product → Archive → Distribute App → App Store Connect → Upload**.
+
+Settings already made: iPhone only and portrait only (on iPad it runs in iPhone mode, so no iPad screenshots are needed), the GeuseBox Studios launch screen, light status bar text, and `ITSAppUsesNonExemptEncryption = NO` so TestFlight doesn't ask about encryption on each upload.
+
+### Android (Google Play)
+
+**Make a build:** open **Actions → Android build → Run workflow** (GeuseBox Studios repo). It also runs on pushes that touch `mobile/`. The Android Studio project is generated fresh on every run, so only `mobile/android-res/` (icon, launch screen, notification icon) is committed. Each run's **Artifacts** hold:
+
+- `HockeyTycoon-<n>.apk` — installs straight onto any Android phone, no Play Store needed. Open it on the phone and allow your browser or file app to install unknown apps.
+- `HockeyTycoon-<n>.aab` — the upload for Google Play. The version code is the run number.
+
+**Before the first Play upload, make an upload key (once).** On a PC with Android Studio, in PowerShell:
+
+```powershell
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore hockeytycoon-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+```
+
+It asks for a password and a name. Keep the `.jks` file and the password somewhere safe, outside this repo: every update has to be signed with it (Google can reset it, but that takes days). Then add four repository secrets in the GeuseBox Studios repo (**Settings → Secrets and variables → Actions**):
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | the `.jks` file as text: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("hockeytycoon-upload.jks")) \| Set-Clipboard`, then paste |
+| `ANDROID_KEYSTORE_PASSWORD` | the password you chose |
+| `ANDROID_KEY_ALIAS` | `upload` |
+| `ANDROID_KEY_PASSWORD` | the same password (keytool uses one for both unless you gave two) |
+
+Without them the workflow still builds, but the `.aab` is unsigned and Play refuses it.
+
+**Google Play Console:**
+
+1. Create the app (package name `com.geuseboxstudios.hockeytycoon`, comes from the first upload). Keep **Play App Signing** on (the default): Google holds the real signing key, and your key is only for uploads.
+2. **Test and release → Testing → Internal testing**: create a release, upload the `.aab`, add testers by email. They install from the Play Store link Play gives you.
+3. A personal developer account made after November 2023 must run a **closed test with at least 12 testers for 14 days in a row** before it can publish to production. Organization accounts (the LLC with a D-U-N-S number) don't have this rule.
+4. Store listing images are ready in `mobile/store/`: the 512×512 icon and the 1024×500 feature graphic. Phone screenshots still need taking.
+
+Settings already made: portrait only, the app icon (adaptive, with a round version), a cream launch screen (the app icon on Android 12 and later, the GeuseBox Studios logo before that), light status bar icons, a puck notification icon, the back button (closes the open sheet, then goes to the Team tab, then leaves the app), and no advertising ID (`AD_ID` is removed, since the game never tracks anyone).
+
+### In-app purchases
+
+Create these in **App Store Connect** (the app → **In-App Purchases**) and in the **Play Console** (**Monetize with Play → Products → In-app products**), with exactly these IDs:
+
+| Product ID | Type | Gives |
+|---|---|---|
+| `com.geuseboxstudios.hockeytycoon.tokens5` | Consumable | 5 Legend tokens |
+| `com.geuseboxstudios.hockeytycoon.holdtap` | Non-consumable (Play: one-time product) | Hold to tap |
+| `com.geuseboxstudios.hockeytycoon.supporter` | Non-consumable (Play: one-time product) | Supporter badge |
+
+- Prices come from the stores in the player's own currency; the game shows $0.99 until they load.
+- TestFlight purchases are free (Apple's sandbox). In Play, add testers under **Settings → License testing** so they aren't charged.
+- Play only lets you create products after an `.aab` has been uploaded to a testing track.
+- Apple requires **Restore purchases**; it's in Settings and in the Store tab. Unlocks are also restored automatically at each start.
+- Apple reviews new in-app purchases with the first app version that uses them: attach them to that version, each with a review screenshot.
+
+### Ads and privacy
+
+- Every build uses Google's **test** AdMob IDs, so tapping ads while testing is safe. All ads are child-directed, G-rated and non-personalised, and Google's consent form (UMP) is shown first where the law requires it. **Settings → Ad privacy choices** appears for those players.
+- The privacy policy is `breakaway/privacy.html`, published at **https://brysonluke18.github.io/Franchise-Hockey-Tycoon/privacy.html** by `build-web.ps1`. Both stores ask for this URL, and the game links to it from Settings. Its contact email is still a placeholder.
+- The App Store privacy label and Play's Data safety form cover what the AdMob SDK collects. Google's guides list the answers: search "AdMob App Store data disclosure" and "AdMob Google Play data safety". Nothing is linked to the player, and there's no tracking.
+- If the Play target audience includes children under 13, the app falls under Google Play's Families policy. The ad settings above already meet it.
+
+### Good to know
+
+- Saves live in the app's web storage (`capacitor://localhost` on iOS). Don't set `ios.scheme` or `server.hostname` in `capacitor.config.json` after testers have saves, or their progress won't load.
+- This is a beta: Developer mode and the Mythical previews are still on (see the checklist below).
 - The game's fonts load from Google Fonts. Offline, it falls back to the system font.
-- To regenerate the project from scratch (Node 22+): `cd mobile`, `npm install`, then `npx cap sync ios`.
 
 ## Before the final app build
 
-Temporary dev settings to undo before the store build:
+Temporary settings to undo before the store build:
 
 - [ ] **Mythical collection reveal** — `MYTH_REVEAL` in `breakaway/js/ui.js` is `true`, so every Mythical shows its name, art and profile even when not collected. Set it to `false` so missing ones go back to "???" silhouettes.
 - [ ] **Developer mode and dev tools** — remove the "Developer mode" toggle in Settings and everything behind `st.dev`: demo speed, the tuning sliders (`TUNE_ROWS`), skip regular-season game, the Developer panel and `devGrant` (main.js, ui.js, state.js). Don't ship `tools/bot.js`.
+- [ ] **Real AdMob IDs** — create the iOS and Android apps and a rewarded ad unit for each in AdMob, and set up **Privacy & messaging** (the European consent message). Then swap Google's test IDs: `GADApplicationIdentifier` in `mobile/ios/App/App/Info.plist`, `ADMOB_APP_ID` in `.github/workflows/android.yml`, and `TEST_REWARDED` in `breakaway/js/ads.js` (also set `initializeForTesting` and `isTesting` to `false` there).
+- [ ] **Privacy contact** — replace `[contact email]` in `breakaway/privacy.html` with a real address.

@@ -2,6 +2,7 @@
 (function (G) {
   'use strict';
   const RW = 200, RH = 85;   // rink units (feet)
+  const L = s => G.I18N ? G.I18N.t(s) : s;   // words drawn on the canvas, in the player's language
 
   // game minute for a playoff game, with intermission pauses between periods
   function playoffClock(elapsed, dur, ot) {
@@ -46,7 +47,8 @@
     return ['1st', '2nd', '3rd'][p] + ' ' + mmss(e.t - p * 20);
   }
   const TAGN = { pp: ' · PPG', sh: ' · SHG', gg: ' · empty net, GOALIE GOAL' };
-  function goalLine(e) { return e.s === 'a' ? (e.sc || 'Goal') + (e.a1 ? ' (' + e.a1 + (e.a2 ? ', ' + e.a2 : '') + ')' : ' (unassisted)') + (TAGN[e.tag] || '') : ''; }
+  // scorer (assists) for either team; games simmed before opponents had names just say Goal
+  function goalLine(e) { return e.sc ? e.sc + (e.a1 ? ' (' + e.a1 + (e.a2 ? ', ' + e.a2 : '') + ')' : ' (unassisted)') + (TAGN[e.tag] || '') : 'Goal' + (TAGN[e.tag] || ''); }
 
   // ---------------------------------------------------------------- puck path
   // wander through the neutral zone; in the minute before a goal, carry it into the
@@ -159,7 +161,7 @@
     if (pulled) {
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(200,16,46,.85)';
       c.font = '800 ' + Math.max(8, Math.round(5.2 * s)) + 'px "Barlow Condensed",system-ui,sans-serif';
-      c.fillText('EMPTY NET', X(186), Y(30));
+      c.fillText(L('EMPTY NET'), X(186), Y(30));
     }
     dot(c, X(pk.x), Y(pk.y), 1.4 * s, '#0b0f14');
 
@@ -169,8 +171,8 @@
       const big = o.final ? 'FINAL' : o.inter ? 'END OF ' + ['', '1ST', '2ND', '3RD'][o.inter] : sc.s === 'a' ? 'GOAL!' : 'GOAL ' + (o.oppAbbr || '');
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillStyle = sc && sc.s === 'a' ? 'rgba(200,16,46,.92)' : 'rgba(11,15,20,.8)';
-      c.font = '800 ' + Math.round(Math.min(h * 0.2, 30)) + 'px "Barlow Condensed",system-ui,sans-serif';
-      c.fillText(big, w / 2, h * 0.36);
+      c.font = '800 ' + Math.round(Math.min(h * 0.2, 30)) + 'px "Barlow Condensed","Roboto Condensed",system-ui,sans-serif';
+      c.fillText(L(big), w / 2, h * 0.36);
     }
     return anchors;
   }

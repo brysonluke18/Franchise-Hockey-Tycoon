@@ -23,7 +23,9 @@
     trophy: '<path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4v1a3 3 0 0 0 3 3M17 5h3v1a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 13h4l1 5H9z M7 19h10v2H7z" fill="currentColor"/>',
     whistle: '<circle cx="9" cy="14" r="6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M13 9h8v4h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="9" cy="14" r="1.8" fill="currentColor"/>',
     jersey: '<path d="M8 3h8l2 2 4 2-2 5-2-1v10H6V11l-2 1-2-5 4-2z" fill="currentColor"/>',
-    gear: '<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    // hockey gear (a skate) and, separately, the settings cog
+    gear: '<path d="M5 4h5.6l.5 6.2c3.4.6 6.6 1.6 8.4 3 .9.7 1.5 1.7 1.5 2.8V17H4.4z" fill="currentColor"/><path d="M2.6 20.2h17.8c.9 0 1.6-.6 1.6-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.6 17v3.2M18 17v3.2" stroke="currentColor" stroke-width="1.7"/>',
+    cog: '<path fill-rule="evenodd" fill="currentColor" d="M19.55 9.69L22.44 10.16L22.44 13.84L19.55 14.31L18.98 15.71L20.68 18.08L18.08 20.68L15.71 18.98L14.31 19.55L13.84 22.44L10.16 22.44L9.69 19.55L8.29 18.98L5.92 20.68L3.32 18.08L5.02 15.71L4.45 14.31L1.56 13.84L1.56 10.16L4.45 9.69L5.02 8.29L3.32 5.92L5.92 3.32L8.29 5.02L9.69 4.45L10.16 1.56L13.84 1.56L14.31 4.45L15.71 5.02L18.08 3.32L20.68 5.92L18.98 8.29zM12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/>',
     star: '<path d="M12 2.5 14.8 9h6.7l-5.4 4.1 2 6.9L12 16l-6.1 4 2-6.9L2.5 9h6.7z" fill="currentColor"/>',
     bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/>',
     lock: '<rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -35,6 +37,7 @@
     office: '<rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12.5h18" fill="none" stroke="currentColor" stroke-width="1.8"/>',
     medal: '<path d="M7 2h4l2 6H9zM13 2h4l-2 6h-4z" fill="currentColor" opacity=".6"/><circle cx="12" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12l1 2h2l-1.6 1.3.6 2.2L12 16.3l-2 1.2.6-2.2L9 14h2z" fill="currentColor"/>',
     wrench: '<path d="M14.5 3.5a5 5 0 0 0-5.4 6.6L3 16.2V21h4.8l6.1-6.1a5 5 0 0 0 6.6-5.4l-3 3-3-.6-.6-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    film: '<rect x="2.5" y="4.5" width="19" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8l5.5 3-5.5 3z" fill="currentColor"/><path d="M8 20.5h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     skip: '<path d="M5 5l9 7-9 7zM16 5h3v14h-3z" fill="currentColor"/>',
     shield: '<path d="M12 2 20 5v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5z" fill="currentColor"/>',
     edit2: '<path d="M4 7h10M4 12h16M4 17h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="18" cy="7" r="2.4" fill="currentColor"/><circle cx="15" cy="17" r="2.4" fill="currentColor"/>',
@@ -46,7 +49,29 @@
     cone: '<path d="M12 3 18 19H6z" fill="currentColor"/><path d="M5 19h14v2H5z" fill="currentColor" opacity=".6"/><path d="M8.6 12h6.8" stroke="#fff" stroke-width="2"/>',
     net: '<path d="M3 20V6h18v14" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 10h18M3 14h18M8 6v14M12 6v14M16 6v14" stroke="currentColor" stroke-width=".9" opacity=".55"/>',
     pass: '<circle cx="5" cy="17" r="2.6" fill="currentColor"/><circle cx="19" cy="15" r="2.6" fill="currentColor"/><circle cx="12" cy="5" r="2.6" fill="currentColor"/><path d="M6.5 15 11 7M13.5 7l4 6" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>',
-    mask: '<path d="M5 10a7 7 0 0 1 14 0v4a7 7 0 0 1-14 0z" fill="currentColor"/><path d="M8 11h8M8 14h8M10 9.5v7M14 9.5v7" stroke="rgba(0,0,0,.45)" stroke-width="1.2"/>',
+    // a goalie mask from the front: shell with the face opening cut out, cat-eye cage, crown vents, throat guard
+    mask: '<path fill-rule="evenodd" d="M12 1.6C8.3 1.6 5.8 4.3 5.7 8.4 5.6 11.7 6.2 14.5 7.4 16.8 8.6 19.1 10.3 20.8 12 20.8S15.4 19.1 16.6 16.8C17.8 14.5 18.4 11.7 18.3 8.4 18.2 4.3 15.7 1.6 12 1.6ZM8.1 8.7C9.3 8.1 10.6 7.8 12 7.8S14.7 8.1 15.9 8.7L15.6 12.8C15.3 14.8 13.9 16.4 12 17 10.1 16.4 8.7 14.8 8.4 12.8Z" fill="currentColor"/>' +
+      '<path d="M12 7.8V17M8 10.4C9.4 11.7 10.7 12.1 12 12 13.3 12.1 14.6 11.7 16 10.4M8.6 14.2h6.8M10.2 11.9v4.4M13.8 11.9v4.4" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>' +
+      '<g fill="rgba(0,0,0,.45)"><rect x="9.2" y="3.4" width="1" height="2.6" rx=".5" transform="rotate(20 9.7 4.7)"/><rect x="13.8" y="3.4" width="1" height="2.6" rx=".5" transform="rotate(-20 14.3 4.7)"/></g>' +
+      '<path d="M9.4 20.2c1.6.9 3.6.9 5.2 0l-.3 2.6c-1.4.7-3.2.7-4.6 0z" fill="currentColor" opacity=".55"/>',
+    // ---- season awards: one picture per award (awardIcon below)
+    aw_goals: '<path d="M4.6 11.2 3.4 4.6l4.7 3.3L12 2.8l3.9 5.1 4.7-3.3-1.2 6.6z" fill="currentColor"/><circle cx="3.4" cy="4.4" r="1.2" fill="currentColor"/><circle cx="12" cy="2.5" r="1.2" fill="currentColor"/><circle cx="20.6" cy="4.4" r="1.2" fill="currentColor"/><path d="M4.6 12.2h14.8v1.6H4.6z" fill="currentColor"/>' +
+      '<path d="M5 17.4v2.4c0 1.3 3.1 2.4 7 2.4s7-1.1 7-2.4v-2.4c0 1.3-3.1 2.4-7 2.4s-7-1.1-7-2.4z" fill="currentColor" opacity=".7"/><ellipse cx="12" cy="17.4" rx="7" ry="2.4" fill="currentColor"/>',
+    // a puck sent off on a pass
+    aw_assists: '<path d="M2.6 17.2v2.3c0 1.05 2.4 1.9 5.4 1.9s5.4-.85 5.4-1.9v-2.3c0 1.05-2.4 1.9-5.4 1.9s-5.4-.85-5.4-1.9z" fill="currentColor" opacity=".7"/><ellipse cx="8" cy="17.2" rx="5.4" ry="1.9" fill="currentColor"/>' +
+      '<path d="M9.4 13.2C10.6 9.2 13.2 6.9 16.6 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M15.8 2.4 22 6.3l-5.9 4.1z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>',
+    // a hockey net (diamond mesh) and its crease
+    aw_gwins: '<path d="M5.7 12.9L9.7 16.9M5.7 9.7L12.9 16.9M7.1 7.9L16.1 16.9M10.3 7.9L18.3 15.9M13.5 7.9L18.3 12.7M16.7 7.9L18.3 9.5M7.3 7.9L5.7 9.5M10.5 7.9L5.7 12.7M13.7 7.9L5.7 15.9M16.9 7.9L7.9 16.9M18.3 9.7L11.1 16.9M18.3 12.9L14.3 16.9M18.3 16.1L17.5 16.9" stroke="currentColor" stroke-width=".85" opacity=".6"/>' +
+      '<path d="M4.4 17.6V6.6h15.2v11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M4.4 18.4h15.2c0 2.6-3.4 4.2-7.6 4.2s-7.6-1.6-7.6-4.2z" fill="currentColor" opacity=".35"/><path d="M4.4 18.4c0 2.6 3.4 4.2 7.6 4.2s7.6-1.6 7.6-4.2" fill="none" stroke="currentColor" stroke-width="1.3"/>',
+    aw_def: '<path fill-rule="evenodd" d="M12 2 20 5v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5zM8.1 6.8h3.3c2.8 0 4.6 1.9 4.6 4.7s-1.8 4.7-4.6 4.7H8.1zM10.2 8.7v5.6h1.1c1.6 0 2.6-1.1 2.6-2.8s-1-2.8-2.6-2.8z" fill="currentColor"/>',
+    // both ends of the rink
+    aw_twoway: '<rect x="2.4" y="5.4" width="19.2" height="13.2" rx="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 5.4v13.2" stroke="currentColor" stroke-width="1" opacity=".5"/>' +
+      '<path d="M6.2 12h11.6M8.4 9.6 6 12l2.4 2.4M15.6 9.6 18 12l-2.4 2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    // the big playoff cup: wide bowl on a banded barrel
+    aw_pomvp: '<path d="M4.2 2.8h15.6c0 3.2-3.5 5.4-7.8 5.4S4.2 6 4.2 2.8z" fill="currentColor"/><path d="M10.4 8.1h3.2v2h-3.2z" fill="currentColor"/>' +
+      '<rect x="7.8" y="10" width="8.4" height="9.4" rx="1" fill="currentColor"/><path d="M7.8 13.2h8.4M7.8 16.4h8.4" stroke="rgba(0,0,0,.4)" stroke-width=".9"/><path d="M6.8 19.4h10.4v2.4H6.8z" fill="currentColor"/>' +
+      '<path d="M12 10.9l.7 1.3 1.4.2-1 1 .2 1.4-1.3-.7-1.3.7.2-1.4-1-1 1.4-.2z" fill="rgba(0,0,0,.45)"/>',
     mix: '<path d="M4 7h4l8 10h4M4 17h4l2-2.5M14 9.5 16 7h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
     flame: '<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5.5.3 1.5 1.2 2.3 2 1.5C12.8 7.6 12 5 12 2z" fill="currentColor"/>',
     dumbbell: '<path d="M2 10v4M5 7v10M19 7v10M22 10v4M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'
@@ -55,6 +80,9 @@
     const s = size || 18;
     return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true">' + (I[name] || '') + '</svg>';
   }
+  // season award pictures by award key (old saves keep working: the key, not the stored icon name, picks the art)
+  const AWARD_IC = { points: 'star', goals: 'aw_goals', assists: 'aw_assists', gwins: 'aw_gwins', mvp: 'trophy', def: 'aw_def', goalie: 'mask', twoway: 'aw_twoway', pomvp: 'aw_pomvp' };
+  function awardIcon(k, size) { return icon(AWARD_IC[k] || 'trophy', size); }
 
   // ---------------------------------------------------------------- gear (32px grid)
   const GEAR = {
@@ -186,6 +214,11 @@
   const HAIR_N = { short: 'Short', buzz: 'Buzz', flow: 'Flow', mullet: 'Mullet', curly: 'Curly', long: 'Long', ponytail: 'Ponytail', braid: 'Braid', bun: 'Bun' };
   const BEARDS = ['none', 'stubble', 'goatee', 'mustache', 'full', 'playoff'];
   const BEARD_N = { none: 'None', stubble: 'Stubble', goatee: 'Goatee', mustache: 'Mustache', full: 'Full', playoff: 'Playoff' };
+  // goalie mask (64px portrait grid): a wide dome that comes down as cheek pieces and a chin cup,
+  // a big shield-shaped opening for the cage, and a trim band round the opening
+  const GM_SHELL = 'M32 7C41.6 7 48.4 12.6 48.6 22C48.8 26.4 48.4 30 47.6 33C46.8 37 45 41.4 42.6 44.6C39.6 48.6 35.8 50.4 32 50.4C28.2 50.4 24.4 48.6 21.4 44.6C19 41.4 17.2 37 16.4 33C15.6 30 15.2 26.4 15.4 22C15.6 12.6 22.4 7 32 7Z';
+  const GM_OPEN = 'M20 21.2C23.8 20 27.8 19.6 32 19.6S40.2 20 44 21.2C44.2 25 44 28.8 43.2 32.2C42.2 38 37.6 43.6 32 43.8C26.4 43.6 21.8 38 20.8 32.2C20 28.8 19.8 25 20 21.2Z';
+  const GM_TRIM = 'M18.4 19.8C22.8 18.4 27.4 17.8 32 17.8S41.2 18.4 45.6 19.8C45.9 24.8 45.7 29 44.8 32.7C44 39.4 38.8 45.6 32 45.8C25.2 45.6 20 39.4 19.2 32.7C18.3 29 18.1 24.8 18.4 19.8Z';
   const MASKS = ['team', 'white', 'black', 'chrome', 'gold'];
   const MASK_N = { team: 'Team', white: 'White', black: 'Black', chrome: 'Chrome', gold: 'Gold' };
   // the look a player is born with: seeded from id and nation, so it never changes unless edited
@@ -478,6 +511,25 @@
       '<g clip-path="url(#ptc)">' + MYTH_ART[p.myth](c1, c2, J) + '</g>' +
       '<circle cx="32" cy="32" r="30.6" fill="none" stroke="' + (ring || 'rgba(255,255,255,.2)') + '" stroke-width="2.6"/></svg>';
   }
+  // beard, brows, eyes, nose and mouth (skaters show them under the visor, goalies behind the cage)
+  function faceFeatures(p, lk, hair, hairD, sk2, rx) {
+    let h = '';
+    const jaw = 'M' + (32 - rx + 0.8) + ' 31.5c0 9 5 14.4 11.2 14.4S' + (32 + rx - 0.8) + ' 40.5 ' + (32 + rx - 0.8) + ' 31.5';
+    if (lk.beard === 'stubble') h += '<path d="' + jaw + 'c-1.6 4.6-5.6 7.4-11.2 7.4s-9.6-2.8-11.2-7.4z" fill="' + hair + '" opacity=".28"/>';
+    if (lk.beard === 'full') h += '<path d="' + jaw + 'c-1.8 4-5.4 6.2-11.2 6.2s-9.4-2.2-11.2-6.2z" fill="' + hair + '"/>';
+    if (lk.beard === 'playoff') h += '<path d="M' + (32 - rx) + ' 30c-1 11 4 19 12 19s13-8 12-19c-2 5-6 7.6-12 7.6S' + (32 - rx + 2) + ' 35 ' + (32 - rx) + ' 30z" fill="' + hair + '"/>';
+    if (lk.beard === 'goatee') h += '<path d="M29.2 43.2c.6 2.4 1.5 3.6 2.8 3.6s2.2-1.2 2.8-3.6c-.9.5-1.8.7-2.8.7s-1.9-.2-2.8-.7z" fill="' + hair + '"/>';
+    // features (finer brows and a touch of lash for women)
+    const fem = p.g === 'f';
+    h += '<path d="M24.6 27.6l4.6-.9M39.4 27.6l-4.6-.9" stroke="' + hairD + '" stroke-width="' + (fem ? 1.2 : 1.8) + '" stroke-linecap="round"/>' +
+      (fem ? '<path d="M25.4 30.4l-1-.7M38.6 30.4l1-.7" stroke="#1b1b1b" stroke-width=".7" stroke-linecap="round"/>' : '') +
+      '<circle cx="27.2" cy="31.2" r="1.5" fill="#1b1b1b"/><circle cx="36.8" cy="31.2" r="1.5" fill="#1b1b1b"/>' +
+      '<circle cx="27.7" cy="30.7" r=".45" fill="#fff" opacity=".8"/><circle cx="37.3" cy="30.7" r=".45" fill="#fff" opacity=".8"/>' +
+      '<path d="M32 32.2l-1.5 5h2.8" fill="none" stroke="' + sk2 + '" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (lk.beard === 'mustache' || lk.beard === 'full' || lk.beard === 'playoff' || lk.beard === 'goatee') h += '<path d="M27.6 39.6c1.6-1.4 3-1.6 4.4-.8 1.4-.8 2.8-.6 4.4.8-1.6.4-3 .3-4.4-.3-1.4.6-2.8.7-4.4.3z" fill="' + hairD + '"/>';
+    h += '<path d="M29 41.4q3 1.8 6 0" fill="none" stroke="' + (fem ? '#a8464e' : '#6d3b30') + '" stroke-width="' + (fem ? 1.5 : 1.3) + '" stroke-linecap="round"/>';
+    return h;
+  }
   function portrait(p, team, size, ring) {
     if (p.myth && MYTH_ART[p.myth]) return mythPortrait(p, team, size, ring);
     const s = size || 56, lk = lookOf(p);
@@ -508,45 +560,33 @@
     if (p.pos === 'G') {
       const M = { team: [c1, c2, '#0d1218'], white: ['#f2f5f8', c1, '#0d1218'], black: ['#161b22', c1, '#0d1218'], chrome: ['#c8d1db', c1, '#0d1218'], gold: ['#d9ae3f', c3, '#0d1218'] }[lk.mask] || [c1, c2, '#0d1218'];
       const base = M[0], paint = M[1];
-      // backplate strap, then the shell
-      h += '<path d="M17.5 33c-1-4 .5-8 2.5-9.5M46.5 33c1-4-.5-8-2.5-9.5" stroke="#1d242d" stroke-width="2.4" fill="none"/>' +
-        '<path d="M32 7.5c-8.6 0-14 6.4-14 17.5 0 8.6 2.2 15.6 6.4 20.2 2.2 2.4 4.9 3.7 7.6 3.7s5.4-1.3 7.6-3.7c4.2-4.6 6.4-11.6 6.4-20.2 0-11.1-5.4-17.5-14-17.5z" fill="' + base + '"/>' +
-        // paint: a stripe over the crown and flares down each cheek
-        '<path d="M29 7.8h6l-.6 13h-4.8z" fill="' + paint + '"/>' +
-        '<path d="M18.6 21c2.4-3.2 5-4.6 8-5.2-2.6 2.6-4 6-4.4 10.4-1.6.8-2.8 2-3.6 3.6zM45.4 21c-2.4-3.2-5-4.6-8-5.2 2.6 2.6 4 6 4.4 10.4 1.6.8 2.8 2 3.6 3.6z" fill="' + paint + '" opacity=".9"/>' +
-        // face opening with the player's eyes behind it
-        '<path d="M22.5 25.5c3-2.6 6.2-3.6 9.5-3.6s6.5 1 9.5 3.6l-.8 12.5c-2.4 3.6-5.4 5.4-8.7 5.4s-6.3-1.8-8.7-5.4z" fill="' + shade(skin, 0.72) + '"/>' +
-        '<path d="M24.6 27.4l4-.6M39.4 27.4l-4-.6" stroke="' + shade(hair, 0.6) + '" stroke-width="1.3" stroke-linecap="round"/>' +
-        '<ellipse cx="27.6" cy="30" rx="1.9" ry="1.2" fill="#eef2f6"/><ellipse cx="36.4" cy="30" rx="1.9" ry="1.2" fill="#eef2f6"/><circle cx="27.8" cy="30" r=".9" fill="#14181d"/><circle cx="36.2" cy="30" r=".9" fill="#14181d"/>' +
-        // cat-eye cage: centre bar, eye rings, crossbars
-        '<g fill="none" stroke="rgba(214,222,231,.9)" stroke-width=".8" stroke-linecap="round">' +
-        '<path d="M32 22v21.3M23.6 27.6c2.6-.9 5.4-1.3 8.4-1.3s5.8.4 8.4 1.3"/>' +
-        '<path d="M23.4 33.6h17.2M24.8 38h14.4"/><path d="M27 32.4v9M37 32.4v9"/></g>' +
-        // chin and rim
-        '<path d="M25.6 44.6c1.8 1.6 4 2.6 6.4 2.6s4.6-1 6.4-2.6" fill="none" stroke="' + paint + '" stroke-width="2"/>' +
-        '<path d="M32 7.5c-8.6 0-14 6.4-14 17.5 0 8.6 2.2 15.6 6.4 20.2 2.2 2.4 4.9 3.7 7.6 3.7s5.4-1.3 7.6-3.7c4.2-4.6 6.4-11.6 6.4-20.2 0-11.1-5.4-17.5-14-17.5z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/>' +
-        '<path d="M24 12.5c2-2 4.6-3 7-3.3" stroke="rgba(255,255,255,.45)" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
+      // a modern combo mask, from the front: clear throat guard hanging from the chin cup, a wide dome with round vents,
+      // a trim band round the opening, the goalie's own face plainly visible, and a cat-eye cage standing off it
+      // (big open holes over the eyes, a centre bar, bars across the lower face)
+      h += '<path d="M25.4 46.6C28.4 49.2 35.6 49.2 38.6 46.6L37.8 57.4C35.6 59.4 28.4 59.4 26.2 57.4Z" fill="rgba(225,238,250,.42)" stroke="rgba(255,255,255,.85)" stroke-width=".9"/>' +
+        '<path d="M28.4 53.4h7.2" stroke="rgba(255,255,255,.45)" stroke-width=".7"/>' +
+        '<path d="' + GM_SHELL + '" fill="' + base + '"/>' +
+        '<path d="' + GM_TRIM + '" fill="' + paint + '"/>' +
+        '<path d="' + GM_SHELL + '" fill="url(#gmsh)"/>' +
+        '<g fill="rgba(0,0,0,.55)"><circle cx="27.2" cy="10.8" r="1.1"/><circle cx="36.8" cy="10.8" r="1.1"/><circle cx="22.4" cy="14.6" r="1.25"/><circle cx="41.6" cy="14.6" r="1.25"/>' +
+        '<circle cx="17.7" cy="28.6" r="1"/><circle cx="46.3" cy="28.6" r="1"/><circle cx="29.8" cy="47.8" r=".6"/><circle cx="32" cy="48.3" r=".6"/><circle cx="34.2" cy="47.8" r=".6"/></g>' +
+        // the face behind the cage, in the mask's shade
+        '<path d="' + GM_OPEN + '" fill="' + skin + '"/>' +
+        '<g clip-path="url(#gmo)"><g transform="translate(0 -4.6)">' + faceFeatures(p, lk, hair, hairD, sk2, 12.6) + '</g>' +
+        '<path d="' + GM_OPEN + '" fill="url(#gmf)"/><path d="M18 18h28v4.4C38 21.2 26 21.2 18 22.4z" fill="rgba(0,0,0,.38)"/></g>' +
+        // the cage: a dark underlay so the wire reads on any skin or mask colour, then the wire
+        ['rgba(0,0,0,.5)', '#eef2f6'].map((c, i) => '<path d="' + GM_OPEN + 'M32 19.6V43.8M20.6 28.2C24.4 29 28.4 30.4 32 32.6C35.6 30.4 39.6 29 43.4 28.2M21.6 34.6C25 36.4 28.6 37.2 32 37.2S39 36.4 42.4 34.6M24.2 39.4C26.8 40.6 29.4 41.2 32 41.2S37.2 40.6 39.8 39.4M27.2 30.6V42.2M36.8 30.6V42.2" fill="none" stroke="' + c + '" stroke-width="' + (i ? 0.9 : 1.7) + '" stroke-linecap="round" stroke-linejoin="round"/>').join('') +
+        '<path d="M21.2 21.6C24.6 20.6 28.2 20.2 32 20.2" stroke="rgba(255,255,255,.7)" stroke-width=".5" fill="none"/>' +
+        '<g fill="#2b323b" stroke="rgba(255,255,255,.45)" stroke-width=".4"><rect x="18.9" y="21.6" width="2" height="2.4" rx=".5"/><rect x="43.1" y="21.6" width="2" height="2.4" rx=".5"/><rect x="20.4" y="35.4" width="2" height="2" rx=".5"/><rect x="41.6" y="35.4" width="2" height="2" rx=".5"/></g>' +
+        '<path d="' + GM_SHELL + '" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="1"/>' +
+        '<path d="M20.4 15.4C21.8 12 24.8 9.6 28.4 8.6" stroke="rgba(255,255,255,.5)" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
     } else {
       const rx = 12.6, ry = 14.6;
       // ears, face
       h += '<ellipse cx="' + (32 - rx) + '" cy="32.5" rx="2.4" ry="3.6" fill="' + sk2 + '"/>' +
         '<ellipse cx="' + (32 + rx) + '" cy="32.5" rx="2.4" ry="3.6" fill="' + sk2 + '"/>' +
         '<ellipse cx="32" cy="31.5" rx="' + rx + '" ry="' + ry + '" fill="' + skin + '"/>';
-      // beard under the features
-      const jaw = 'M' + (32 - rx + 0.8) + ' 31.5c0 9 5 14.4 11.2 14.4S' + (32 + rx - 0.8) + ' 40.5 ' + (32 + rx - 0.8) + ' 31.5';
-      if (lk.beard === 'stubble') h += '<path d="' + jaw + 'c-1.6 4.6-5.6 7.4-11.2 7.4s-9.6-2.8-11.2-7.4z" fill="' + hair + '" opacity=".28"/>';
-      if (lk.beard === 'full') h += '<path d="' + jaw + 'c-1.8 4-5.4 6.2-11.2 6.2s-9.4-2.2-11.2-6.2z" fill="' + hair + '"/>';
-      if (lk.beard === 'playoff') h += '<path d="M' + (32 - rx) + ' 30c-1 11 4 19 12 19s13-8 12-19c-2 5-6 7.6-12 7.6S' + (32 - rx + 2) + ' 35 ' + (32 - rx) + ' 30z" fill="' + hair + '"/>';
-      if (lk.beard === 'goatee') h += '<path d="M29.2 43.2c.6 2.4 1.5 3.6 2.8 3.6s2.2-1.2 2.8-3.6c-.9.5-1.8.7-2.8.7s-1.9-.2-2.8-.7z" fill="' + hair + '"/>';
-      // features (finer brows and a touch of lash for women)
-      const fem = p.g === 'f';
-      h += '<path d="M24.6 27.6l4.6-.9M39.4 27.6l-4.6-.9" stroke="' + hairD + '" stroke-width="' + (fem ? 1.2 : 1.8) + '" stroke-linecap="round"/>' +
-        (fem ? '<path d="M25.4 30.4l-1-.7M38.6 30.4l1-.7" stroke="#1b1b1b" stroke-width=".7" stroke-linecap="round"/>' : '') +
-        '<circle cx="27.2" cy="31.2" r="1.5" fill="#1b1b1b"/><circle cx="36.8" cy="31.2" r="1.5" fill="#1b1b1b"/>' +
-        '<circle cx="27.7" cy="30.7" r=".45" fill="#fff" opacity=".8"/><circle cx="37.3" cy="30.7" r=".45" fill="#fff" opacity=".8"/>' +
-        '<path d="M32 32.2l-1.5 5h2.8" fill="none" stroke="' + sk2 + '" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>';
-      if (lk.beard === 'mustache' || lk.beard === 'full' || lk.beard === 'playoff' || lk.beard === 'goatee') h += '<path d="M27.6 39.6c1.6-1.4 3-1.6 4.4-.8 1.4-.8 2.8-.6 4.4.8-1.6.4-3 .3-4.4-.3-1.4.6-2.8.7-4.4.3z" fill="' + hairD + '"/>';
-      h += '<path d="M29 41.4q3 1.8 6 0" fill="none" stroke="' + (fem ? '#a8464e' : '#6d3b30') + '" stroke-width="' + (fem ? 1.5 : 1.3) + '" stroke-linecap="round"/>';
+      h += faceFeatures(p, lk, hair, hairD, sk2, rx);
       // sideburns and hair poking out under the helmet
       const sb = lk.hair === 'buzz' ? 1.2 : 2.2;
       h += '<path d="M' + (32 - rx + 0.2) + ' 26.5v' + (lk.hair === 'buzz' ? 4 : 6.5) + 'M' + (32 + rx - 0.2) + ' 26.5v' + (lk.hair === 'buzz' ? 4 : 6.5) + '" stroke="' + hair + '" stroke-width="' + sb + '"/>';
@@ -564,10 +604,14 @@
     h += '</g><circle cx="32" cy="32" r="30.6" fill="none" stroke="' + (ring || 'rgba(255,255,255,.2)') + '" stroke-width="2.6"/></svg>';
     return h;
   }
-  // shared defs for every portrait on the page
+  // shared defs for every portrait on the page (gmo: the goalie mask's face opening, gmsh: shading round the shell,
+  // gmf: the shadow the mask throws round the edge of the face)
   function defs() {
     return '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
       '<clipPath id="ptc"><circle cx="32" cy="32" r="30"/></clipPath>' +
+      '<clipPath id="gmo"><path d="' + GM_OPEN + '"/></clipPath>' +
+      '<radialGradient id="gmsh" cx=".5" cy=".4" r=".62"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>' +
+      '<radialGradient id="gmf" cx=".5" cy=".42" r=".6"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>' +
       '<radialGradient id="ptg" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></radialGradient>' +
       '</defs></svg>';
   }
@@ -677,5 +721,37 @@
       '</g><circle cx="32" cy="32" r="30.6" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2.6"/></svg>';
   }
 
-  G.ART = { BADGE_FG, hash, icon, gearIcon, gearColor, crestSVG, logoSVG, jerseySVG, portrait, lookOf, SKIN, HAIR, HAIR_STYLES, HAIR_N, BEARDS, BEARD_N, MASKS, MASK_N, coachPortrait, coachLook, setBadges, BADGE, COACH_HAIR, COACH_HAIR_N, COACH_FACE, COACH_FACE_N, COACH_HAIRC, defs, teamBadge, teamColor, rarityColor, flag };
+  // the owner: one plain, friendly default look (like a stock businessman avatar), only skin and hair colour vary.
+  // Broad suit shoulders, white shirt and a tie in the club colour, short side-parted hair, level brows,
+  // small calm eyes and a light smile; a woman owner gets shoulder-length hair and an open collar
+  function ownerPortrait(owner, team, size) {
+    const s = size || 56, lk = coachLook(owner), f = owner.g === 'f';
+    const skin = SKIN[lk.skin] || SKIN[0], hair = COACH_HAIRC[lk.hc] || COACH_HAIRC[0], sk2 = shade(skin, 0.84), line = shade(skin, 0.7);
+    const suit = '#27323f', lapel = '#313e4e';
+    const backHair = f ? '<path d="M19.2 30c-1-10.4 4.8-16.4 12.8-16.4S45.8 19.6 44.8 30c.6 6.2.4 10.6-1.2 14.6H20.4c-1.6-4-1.8-8.4-1.2-14.6z" fill="' + hair + '"/>' : '';
+    const topHair = f
+      ? '<path d="M20.3 29.2c.3-9 5.4-14 11.7-14 6.6 0 11.4 5 11.7 13.6-2.2-4.6-6-7.4-11.4-7.8-2.8 2.6-7.6 5-12 8.2z" fill="' + hair + '"/>'
+      : '<path d="M20.4 29.6c-.9-9.8 4.4-15.6 11.8-15.6 7.8 0 12.6 5.4 11.9 14.8-.8-3.8-2.3-6.2-4.8-7.6-4.8 1.8-10.6 1.6-15-.6-2 1.8-3.4 4.6-3.9 9z" fill="' + hair + '"/>' +
+        '<path d="M29.6 15.2c-1.6 1.6-2.4 3.6-2.6 5.6" stroke="' + shade(hair, 0.7) + '" stroke-width=".9" fill="none" stroke-linecap="round"/>';
+    return '<svg class="pt" viewBox="0 0 64 64" width="' + s + '" height="' + s + '" aria-hidden="true">' +
+      '<circle cx="32" cy="32" r="31" fill="#3a4a60" opacity=".35"/><g clip-path="url(#ptc)">' + backHair +
+      // suit, shirt, lapels and tie (a woman owner: open collar, no tie)
+      '<path d="M6 66C7.4 54 16.6 48.6 32 48.6S56.6 54 58 66z" fill="' + suit + '"/>' +
+      '<path d="M25.2 48.9L32 59.6l6.8-10.7z" fill="#f2f4f7"/>' +
+      '<path d="M25.2 48.9L32 59.6 28 66h-7.4zM38.8 48.9L32 59.6 36 66h7.4z" fill="' + lapel + '"/>' +
+      (f ? '<path d="M28.4 50.6L32 56.2l3.6-5.6" fill="none" stroke="' + sk2 + '" stroke-width="2.2"/>'
+        : '<path d="M30.7 50.4h2.6l-.5 2.3 1.6 7.6-2.4 2.8-2.4-2.8 1.6-7.6z" fill="' + team.c1 + '"/>') +
+      // neck, ears, face
+      '<path d="M27.6 39.5h8.8v10.2L32 52l-4.4-2.3z" fill="' + sk2 + '"/>' +
+      '<ellipse cx="20.6" cy="30.8" rx="2.3" ry="3.3" fill="' + sk2 + '"/><ellipse cx="43.4" cy="30.8" rx="2.3" ry="3.3" fill="' + sk2 + '"/>' +
+      '<path d="M20.4 28.6c0-8.6 5-13.4 11.6-13.4s11.6 4.8 11.6 13.4c0 9-4.6 14.6-11.6 14.6S20.4 37.6 20.4 28.6z" fill="' + skin + '"/>' + topHair +
+      // level brows, small calm eyes, a simple nose and a light smile
+      '<path d="M24.6 25.4q2.5-1 5 0M34.4 25.4q2.5-1 5 0" stroke="' + shade(hair, 0.9) + '" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="27.1" cy="29.3" rx="1.35" ry="1.55" fill="#1f2328"/><ellipse cx="36.9" cy="29.3" rx="1.35" ry="1.55" fill="#1f2328"/>' +
+      '<path d="M32.2 30.4c-.3 1.6-.7 2.7-1.3 3.4.7.4 1.8.4 2.6.1" stroke="' + line + '" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M28.6 36.6q3.4 2.4 6.8 0" stroke="' + (f ? '#a8464e' : '#7a3f36') + '" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      '</g><circle cx="32" cy="32" r="30.6" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2.6"/></svg>';
+  }
+
+  G.ART = { BADGE_FG, hash, icon, awardIcon, gearIcon, gearColor, crestSVG, logoSVG, jerseySVG, portrait, lookOf, SKIN, HAIR, HAIR_STYLES, HAIR_N, BEARDS, BEARD_N, MASKS, MASK_N, coachPortrait, coachLook, ownerPortrait, setBadges, BADGE, COACH_HAIR, COACH_HAIR_N, COACH_FACE, COACH_FACE_N, COACH_HAIRC, defs, teamBadge, teamColor, rarityColor, flag };
 })(window.BK = window.BK || {});

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the launch screen's cream (the same as capacitor.config.json's backgroundColor and the iPhone launch screen) -->
+    <color name="splash_bg">#FBEFD7</color>
+    <!-- the game's dark arena (background colour in css/app.css) -->
+    <color name="game_bg">#0B1219</color>
+</resources>

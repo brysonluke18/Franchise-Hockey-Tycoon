@@ -2,10 +2,22 @@
 	"appId": "com.geuseboxstudios.hockeytycoon",
 	"appName": "Hockey Tycoon",
 	"webDir": "www",
-	"backgroundColor": "#0b1219",
+	"backgroundColor": "#fbefd7",
 	"ios": {
 		"contentInset": "never",
-		"backgroundColor": "#0b1219"
+		"backgroundColor": "#fbefd7"
+	},
+	"android": {
+		"backgroundColor": "#fbefd7"
+	},
+	"plugins": {
+		"SystemBars": {
+			"style": "DARK"
+		},
+		"LocalNotifications": {
+			"smallIcon": "ic_stat_puck",
+			"iconColor": "#E8B43A"
+		}
 	},
 	"packageClassList": []
 }

@@ -129,6 +129,12 @@
   }
   function clickValue() { return (1 + teamOvr() * D.TUNING.clickPerOvr) * payout() * incomeMult(); }
   function passiveRate() { return teamOvr() * D.TUNING.passivePerOvr * payout() * incomeMult(); }
+  // film session: watch a short ad for 10 minutes of passive income (Puck Rush not counted), up to five times a day
+  const FILM_DAY = 5, FILM_SEC = 600;
+  function filmDay() { const d = new Date().toDateString(); if (!st.film || st.film.d !== d) st.film = { d, n: 0 }; return st.film; }
+  function filmLeft() { return st ? Math.max(0, FILM_DAY - filmDay().n) : 0; }
+  function filmReward() { const rush = activeBoosts().some(b => b.k === 'rush'); return Math.max(50, Math.round(passiveRate() / (rush ? 2 : 1) * FILM_SEC)); }
+  function claimFilm() { if (!filmLeft()) return 0; const v = filmReward(); filmDay().n++; st.pucks += v; save(); return v; }
   let passiveCarry = 0;
   function tickPassive(sec) {
     passiveCarry += passiveRate() * sec;
@@ -210,8 +216,8 @@
     st.owner = makeOwner();
     st.gear.push(M.makeGear('common', 'skater', 'stick'), M.makeGear('common', 'skater', 'skates'), M.makeGear('common', 'goalie', 'glove'));
     ensureLeads();
-    // the daily calendar starts tomorrow: day one is for meeting the owner and the team
-    st.daily = { day: 1, claimed: 0, last: null, ready: false, wait: new Date().toDateString() };
+    // day 1 of the daily calendar is ready right away (it opens after the owner's intro)
+    st.daily = { day: 1, claimed: 0, last: null, ready: true };
     startSeason();
     st.held = true;   // a new club waits on the Season tab until you start season 1, so the intro never costs games
     applyFac(); save();
@@ -332,9 +338,20 @@
     const p = id && byId(id), l = GOAL_KINDS[p && p.type] || GOAL_KINDS.twoway;
     return l[M.ri(0, l.length - 1)];
   }
+  // who scored for the other team (their names are fixed per team, see M.oppSkaters): weighted to the top line and
+  // top pair, power plays to the first units, with assists from the same five on the ice
+  function oppGoal(oppName, pp) {
+    if (!oppName) return {};
+    const ns = M.oppSkaters(oppName), L = pp ? M.weightedIndex([0.7, 0.3]) : M.weightedIndex([0.38, 0.29, 0.21, 0.12]), P = pp ? M.weightedIndex([0.7, 0.3]) : M.weightedIndex([0.45, 0.35, 0.2]);
+    const on = [ns[L * 3], ns[L * 3 + 1], ns[L * 3 + 2], ns[12 + P * 2], ns[13 + P * 2]];
+    const si = M.rand() < 0.16 ? M.ri(3, 4) : M.ri(0, 2), sc = on[si], rest = on.filter((_, i) => i !== si);
+    let a1 = null, a2 = null;
+    if (M.rand() < 0.88) { a1 = rest.splice(M.ri(0, rest.length - 1), 1)[0]; if (M.rand() < 0.72) a2 = rest[M.ri(0, rest.length - 1)]; }
+    return { sc, a1, a2 };
+  }
   // the game as timed events: goals, penalties (two-minute power plays), pop-up highlights.
   // Power-play goals land inside their penalty; everything else is spread through the period.
-  function timeline(res, A) {
+  function timeline(res, A, oppName) {
     const ev = [], rt = per => per * 20 + 0.6 + M.rand() * 19;
     const pens = (res.pens || []).map(p => Object.assign({}, p, { t: p.per * 20 + 0.8 + M.rand() * 17, who: nameOf(p.pid) }));
     pens.forEach(p => { p.end = p.t + 2; });
@@ -352,7 +369,7 @@
       for (let k = 0; k < p.b; k++) {
         const pen = theirs[k], t = pen ? inPen(pen) : rt(i);
         if (pen && !pen.sh) pen.end = t;
-        ev.push({ t, s: 'b', tag: pen ? (pen.sh ? 'sh' : 'pp') : null });
+        ev.push(Object.assign({ t, s: 'b', tag: pen ? (pen.sh ? 'sh' : 'pp') : null }, oppGoal(oppName, !!pen && !pen.sh)));
       }
     });
     // an empty net: the other side pulls its goalie late in the 3rd while trailing by one or two. Nothing else is
@@ -369,7 +386,7 @@
       const s = res.a.goals > res.b.goals ? 'a' : 'b';
       const g = mine.find(x => x.per === 3) || {};
       if (res.so) { ev.push({ t: 65, s, so: true }); total = 65.2; }
-      else { const t = 60.3 + M.rand() * 4.4; ev.push({ t, s, ot: true, sc: s === 'a' ? nameOf(g.sc) : null, a1: s === 'a' ? nameOf(g.a1) : null, scId: s === 'a' ? g.sc : null, kind: s === 'a' ? goalKind(g.sc, null, true) : null }); total = t + 0.05; }
+      else { const t = 60.3 + M.rand() * 4.4; ev.push(Object.assign({ t, s, ot: true, sc: s === 'a' ? nameOf(g.sc) : null, a1: s === 'a' ? nameOf(g.a1) : null, scId: s === 'a' ? g.sc : null, kind: s === 'a' ? goalKind(g.sc, null, true) : null }, s === 'b' ? oppGoal(oppName) : {})); total = t + 0.05; }
     }
     ev.sort((x, y) => x.t - y.t);
     pens.sort((x, y) => x.t - y.t);
@@ -398,7 +415,7 @@
     const A = rateMe(false);
     const res = S.simGame(A, S.rateAI(opp), divRef(), {});
     S.applyMinus(res.a.stats, A, res.b.goals - (res.b.ppg || 0));
-    return { kind: 'season', idx: st.gameIndex, season: st.season, oppId, oppName: opp.name, oppAbbr: opp.abbr, A, res, tl: timeline(res, A) };
+    return { kind: 'season', idx: st.gameIndex, season: st.season, oppId, oppName: opp.name, oppAbbr: opp.abbr, A, res, tl: timeline(res, A, opp.name) };
   }
   function playNextGame() {
     if (st.phase !== 'season') return null;
@@ -575,7 +592,7 @@
     opp.O += po.bump; opp.D += po.bump; opp.G += po.bump;
     const res = S.simGame(A, S.rateAI(opp), divRef(), { edge: 1.05 });
     S.applyMinus(res.a.stats, A, res.b.goals - (res.b.ppg || 0));
-    return { kind: 'playoff', round: po.round, game: po.log.length, oppName: po.opp.name, oppAbbr: po.opp.abbr, A, res, tl: timeline(res, A) };
+    return { kind: 'playoff', round: po.round, game: po.log.length, oppName: po.opp.name, oppAbbr: po.opp.abbr, A, res, tl: timeline(res, A, po.opp.name) };
   }
   function playPlayoffGame() { return commitPlayoff(preparePlayoff()); }
   function commitPlayoff(pre) {
@@ -674,7 +691,7 @@
     { k: 'points', n: 'Scoring Title', d: 'Most points', icon: 'star' },
     { k: 'goals', n: 'Goal Crown', d: 'Most goals', icon: 'flame' },
     { k: 'assists', n: 'Setup Award', d: 'Most assists', icon: 'pass' },
-    { k: 'gwins', n: 'Iron Crease', d: 'Most wins by a goaltender', icon: 'mask' },
+    { k: 'gwins', n: 'Iron Crease', d: 'Most wins by a goaltender', icon: 'net' },
     { k: 'mvp', n: 'Most Valuable Player', d: 'Voted: biggest impact on a team', icon: 'trophy', voted: true },
     { k: 'def', n: 'Defenseman of the Year', d: 'Voted: best all-round defenseman', icon: 'shield', voted: true },
     { k: 'goalie', n: 'Goaltender of the Year', d: 'Voted: best goaltender', icon: 'mask', voted: true },
@@ -686,7 +703,7 @@
   function seasonAwards(wonCup) {
     const games = st.schedule.length, ai = sorted().filter(t => t.ai);
     // the bar is set by the best team in the league, and that includes yours
-    const R = divRef(), fAI = M.clamp((ai[0].O + ai[0].D) / 2 / R, 0.85, 1.35), f = M.clamp(Math.max((ai[0].O + ai[0].D) / 2, teamOvr() * 0.9) / R, 0.85, 1.6);
+    const R = divRef(), f =M.clamp(Math.max((ai[0].O + ai[0].D) / 2, teamOvr() * 0.9) / R, 0.85, 1.6);
     const me = teamById('me'), myPct = (me.w * 2 + me.otl) / (2 * games);
     // voters reward winning: a team that missed the playoffs costs its players votes on the judged awards
     // (MVP, defense, two-way, goalie); pure stat titles (points, goals, assists, wins) are unchanged
@@ -705,25 +722,30 @@
       const won = mine && myScore > aiScore * (a.voted ? VOTED_MARGIN : 1);
       out.push({ margin: mine && aiScore ? myScore / aiScore : (won ? 9 : 0), aiWinner: { mine: false, name: aiName, nat: n.c, team: t.name, stat: aiStat },
         k: a.k, n: a.n, d: a.d, icon: a.icon, voted: !!a.voted,
-        winner: won ? { mine: true, pid: mine.id, name: mine.name, nat: mine.myth ? null : mine.nat, team: st.team.city + ' ' + st.team.name, stat: myStat }
+        // pos, g, look and myth let the trophy case draw the winner after they leave the club
+        winner: won ? { mine: true, pid: mine.id, name: mine.name, nat: mine.myth ? null : mine.nat, team: st.team.city + ' ' + st.team.name, stat: myStat, pos: mine.pos, g: mine.g, look: mine.look || null, myth: mine.myth || null }
           : { mine: false, name: aiName, nat: n.c, team: t.name, stat: aiStat },
         finalist: !won && mine && myScore > aiScore * 0.75 ? { pid: mine.id, name: mine.name, stat: myStat } : null
       });
     }
+    // v46: the rival contenders were too easy to beat (a good team took four to six of the nine awards a season). Stat
+    // titles now scale with the best team in the league, yours included, like the voted awards, and every contender
+    // posts a bigger season: about two awards a season for a good team, more only in a standout year
     let p, x;
-    p = top(sk, q => q.season.p); x = Math.round(games * (1.0 + r() * 0.45) * fAI); decide(AWARDS[0], p, p ? p.season.p : 0, x, p && p.season.p + ' pts', x + ' pts');
-    p = top(sk, q => q.season.g); x = Math.round(games * (0.46 + r() * 0.24) * fAI); decide(AWARDS[1], p, p ? p.season.g : 0, x, p && p.season.g + ' goals', x + ' goals');
-    p = top(sk, q => q.season.a); x = Math.round(games * (0.6 + r() * 0.3) * fAI); decide(AWARDS[2], p, p ? p.season.a : 0, x, p && p.season.a + ' assists', x + ' assists');
-    p = top(gs, q => q.season.w); x = Math.round(games * (0.45 + r() * 0.12)); decide(AWARDS[3], p, p ? p.season.w : 0, x, p && p.season.w + ' wins', x + ' wins');
+    p = top(sk, q => q.season.p); x = Math.round(games * (0.95 + r() * 0.45) * f); decide(AWARDS[0], p, p ? p.season.p : 0, x, p && p.season.p + ' pts', x + ' pts');
+    p = top(sk, q => q.season.g); x = Math.round(games * (0.5 + r() * 0.24) * f); decide(AWARDS[1], p, p ? p.season.g : 0, x, p && p.season.g + ' goals', x + ' goals');
+    p = top(sk, q => q.season.a); x = Math.round(games * (0.62 + r() * 0.3) * f); decide(AWARDS[2], p, p ? p.season.a : 0, x, p && p.season.a + ' assists', x + ' assists');
+    // wins: the league's best other team has a workhorse in net too
+    p = top(gs, q => q.season.w); x = Math.round(Math.max(games * (0.52 + r() * 0.12), ai[0].w * (0.78 + r() * 0.14))); decide(AWARDS[3], p, p ? p.season.w : 0, x, p && p.season.w + ' wins', x + ' wins');
     const mvp = q => q.season.p * (0.7 + myPct * 0.6) + M.overall(q) * 0.2;
-    p = top(sk, mvp); x = games * (1.05 + r() * 0.35) * f; decide(AWARDS[4], p, p ? mvp(p) * teamF : 0, x, p && p.season.p + ' pts, ' + Math.round(myPct * 100) + '% of points won', Math.round(x * 0.9) + ' pts');
+    p = top(sk, mvp); x = games * (1.2 + r() * 0.4) * f; decide(AWARDS[4], p, p ? mvp(p) * teamF : 0, x, p && p.season.p + ' pts, ' + Math.round(myPct * 100) + '% of points won', Math.round(x * 0.9) + ' pts');
     const dsc = q => q.season.p + 0.2 * q.season.blk + 0.3 * Math.max(0, q.season.pm) + M.eff(q, 'defense') * 0.15;
-    p = top(dm, dsc); x = games * (0.7 + r() * 0.35) * f; decide(AWARDS[5], p, p ? dsc(p) * teamF : 0, x, p && p.season.p + ' pts, ' + p.season.blk + ' blocks', Math.round(x * 0.6) + ' pts');
+    p = top(dm, dsc); x = games * (0.92 + r() * 0.46) * f; decide(AWARDS[5], p, p ? dsc(p) * teamF : 0, x, p && p.season.p + ' pts, ' + p.season.blk + ' blocks', Math.round(x * 0.6) + ' pts');
     const gsc = q => (svp(q) - 0.88) * 1000 + q.season.w * 0.4;
     p = top(gs, gsc); const aiSv = 0.902 + r() * 0.02 + (f - 1) * 0.01; x = (aiSv - 0.88) * 1000 + games * 0.5 * 0.4;
     decide(AWARDS[6], p, p ? gsc(p) * teamF : 0, x, p && svp(p).toFixed(3).slice(1) + ' SV%', aiSv.toFixed(3).slice(1) + ' SV%');
     const tw = q => q.season.pm + 0.3 * q.season.blk + 0.1 * q.season.hits + 0.3 * q.season.p + M.eff(q, 'defense') * 0.2;
-    p = top(fw, tw); x = games * (0.75 + r() * 0.3) * f; decide(AWARDS[7], p, p ? tw(p) * teamF : 0, x, p && (p.season.pm > 0 ? '+' : '') + p.season.pm + ', ' + p.season.p + ' pts', '+' + Math.round(games * 0.4) + ', ' + Math.round(x * 0.7) + ' pts');
+    p = top(fw, tw); x = games * (1.15 + r() * 0.45) * f; decide(AWARDS[7], p, p ? tw(p) * teamF : 0, x, p && (p.season.pm > 0 ? '+' : '') + p.season.pm + ', ' + p.season.p + ' pts', '+' + Math.round(games * 0.4) + ', ' + Math.round(x * 0.7) + ' pts');
     const po = st.playoff;
     if (wonCup && po) {
       const pid = Object.keys(po.pts || {}).sort((a, b) => po.pts[b] - po.pts[a])[0];
@@ -752,6 +774,11 @@
     return out;
   }
 
+  // the playoff round a season ended in: "Lost in Round 2", "Lost in the Finals"
+  function lostIn() {
+    const n = st.playoff && roundNames()[st.playoff.round];
+    return !n ? 'Eliminated' : /^Round/.test(n) ? 'Lost in ' + n : 'Lost in the ' + n;
+  }
   function endSeason(wonCup) {
     const awards = seasonAwards(wonCup);
     const me = teamById('me');
@@ -759,7 +786,7 @@
     const leaders = skaters.slice().sort((a, b) => b.season.p - a.season.p).slice(0, 3).map(p => ({ name: p.name, nat: p.myth ? null : p.nat, g: p.season.g, a: p.season.a, p: p.season.p }));
     st.history.unshift({
       fr: franchiseNo(), season: st.season, div: st.div, divName: div().n, w: me.w, l: me.l, otl: me.otl, gf: me.gf, ga: me.ga,
-      result: wonCup ? 'Champion' : (st.phase === 'missed' ? 'Missed playoffs' : 'Eliminated'), leaders, awards
+      result: wonCup ? 'Champion' : st.phase === 'missed' ? 'Missed playoffs' : lostIn(), leaders, awards
     });
     st.team.roster.forEach(p => {
       const isG = p.pos === 'G';
@@ -775,7 +802,7 @@
     addPick(7);
     if (st.phase !== 'missed') addPick(6);
     const mine = awards.filter(a => a.winner.mine).length;
-    if (st.history[0].result === 'Missed playoffs' && mine >= 3) toast('Players win awards, teams win games: ' + mine + ' awards, but no playoffs. Your stars carried a thin roster. Look at depth, chemistry and defense.', 'loss');
+    if (st.history[0].result === 'Missed playoffs' && mine >= 3) toast('Players win awards, teams win games: ' + mine + ' awards, but no playoffs. Your stars carried a thin roster. Look at depth, chemistry, and defense.', 'loss');
     emit('card', { kind: 'awards', season: st.season, divName: div().n, list: awards, shards: pack, result: st.history[0].result, warn: st.history[0].result === 'Missed playoffs' && mine >= 3 ? mine : 0 });
     if (st.div === 1) st.eliteSeasons = (st.eliteSeasons || 0) + 1;
     st.season++;
@@ -784,6 +811,8 @@
     // once per save, so a club arrives where Legendaries matter with a few in hand
     if (wonCup && st.div <= 5) { st.divTok = st.divTok || {}; if (!st.divTok[st.div]) { st.divTok[st.div] = 1; st.legendTokens = (st.legendTokens || 0) + 1; toast(div().n + ' title: +1 Legend token', 'gold'); } }
     if (wonCup && st.div > 1) { st.div--; st.promos++; toast('Promoted to ' + div().n + '!', 'promo'); }
+    // a title brings a new set of free agents, scouted for the new division
+    if (wonCup) { refreshAgents(true); toast('New free agents are in.', 'sign'); }
     st.phase = 'offseason';
     save();
     emit('seasonEnd', { wonCup });
@@ -820,12 +849,11 @@
     save(); emit('roster'); return true;
   }
   // pucks into shards: a late-game sink that rises 10% per buy and resets each season
-  // shard swap: 20 shards of one kind for 14 of another (goalie shards are worth 1.5x, so 20 F or D give 9 G
-  // and 20 G give 21 F or D)
+  // shard swap: the same rate between any two kinds, goalie shards included: 20 of one for 15 of another
+  const SHARD_SWAP = { give: 20, get: 15 };
   function swapShards(from, to) {
-    if (from === to || !st.shards[from] || st.shards[from] < 20) return 0;
-    const n = Math.round(14 * (from === 'G' ? D.GOALIE_SHARD_MULT : 1) / (to === 'G' ? D.GOALIE_SHARD_MULT : 1));
-    st.shards[from] -= 20; st.shards[to] += n; save(); return n;
+    if (from === to || !st.shards[from] || st.shards[from] < SHARD_SWAP.give) return 0;
+    st.shards[from] -= SHARD_SWAP.give; st.shards[to] += SHARD_SWAP.get; save(); return SHARD_SWAP.get;
   }
   function shardPrice() { return Math.round(300 * priceScale() * Math.pow(1.05, st.shardBuys || 0)); }   // 5 shards for about 45 seconds of passive income, +5% per buy this season
   function buyShards(pool) { const c = shardPrice(); if (st.pucks < c) return false; st.pucks -= c; st.shards[pool] += 5; st.shardBuys = (st.shardBuys || 0) + 1; save(); return true; }
@@ -905,13 +933,14 @@
     const p = st.pending;
     if (!p || p.kind !== 'pick') return;
     const o = p.options[i];
+    // every claim ends in one 'claim' toast, so it always plays the same reward sound
     if (o) {
-      if (o.t === 'gear') { st.gear.push(o.g); toast('Added ' + o.label + ' to the locker', 'win'); }
-      else if (o.t === 'shards') st.shards[o.pos] += o.n;
-      else if (o.t === 'xf') st.xfs.push(o.xf);
-      else if (o.t === 'scout') st.faTokens = (st.faTokens || 0) + o.n;
-      else if (o.t === 'boost') st.boosts[o.k] = (st.boosts[o.k] || 0) + o.n;
-      else if (o.t === 'pucks') st.pucks += o.n;
+      if (o.t === 'gear') { st.gear.push(o.g); toast('Added ' + o.label + ' to the locker', 'claim'); }
+      else if (o.t === 'shards') { st.shards[o.pos] += o.n; toast('+' + o.n + ' ' + o.pos + ' shards', 'claim'); }
+      else if (o.t === 'xf') { st.xfs.push(o.xf); toast('Added a trait to the locker', 'claim'); }
+      else if (o.t === 'scout') { st.faTokens = (st.faTokens || 0) + o.n; toast('+' + o.n + ' free agent rescout token' + (o.n > 1 ? 's' : ''), 'claim'); }
+      else if (o.t === 'boost') { st.boosts[o.k] = (st.boosts[o.k] || 0) + o.n; toast('+' + o.n + ' ' + o.label + ' boost' + (o.n > 1 ? 's' : ''), 'claim'); }
+      else if (o.t === 'pucks') { st.pucks += o.n; toast('+' + o.label, 'claim'); }
     }
     nextQueued();
   }
@@ -926,7 +955,7 @@
     np.num = freeNumber();
     np.how = 'Championship pack, season ' + (st.season - 1); np.acq = st.season;
     st.team.roster.push(np);
-    toast('Signed ' + np.name + ' (' + M.rarityOf(np).n + ' ' + pos + ', ' + M.overall(np) + ' ovr). ' + M.He(np) + ' is on your bench.', 'sign');
+    toast('Signed ' + np.name + ' (' + M.rarityOf(np).n + ' ' + pos + ', ' + M.overall(np) + ' ovr). ' + M.He(np) + ' is on your bench.', 'claim');
     nextQueued();
   }
   function nameSet() { const s = {}; st.team.roster.forEach(p => { s[p.name] = 1; s['~' + M.surname(p.name)] = 1; }); return s; }
@@ -997,18 +1026,21 @@
   }
   // best gear to the best players: highest trained overall picks first in every slot.
   // all=true strips every piece first so the whole roster is re-fitted.
-  // auto-train: spend every puck on the cheapest attribute upgrades across the lineup, so the whole team rises evenly
-  function autoTrain(pid) {
+  // auto-train: spend every puck on the cheapest attribute upgrades across the lineup, so the whole team rises evenly.
+  // dry: work out what it would do (for the confirmation) without changing anything
+  function autoTrain(pid, dry) {
     // one player, or the whole lineup
-    const ps = pid ? [byId(pid)].filter(Boolean) : lineupIds().map(byId).filter(Boolean); let n = 0, spent = 0;
+    const ps = pid ? [byId(pid)].filter(Boolean) : lineupIds().map(byId).filter(Boolean); let n = 0, spent = 0, pucks = st.pucks;
+    const a = new Map(ps.map(p => [p, Object.assign({}, p.a)]));
     for (let g = 0; g < 20000; g++) {
       let best = null;
-      ps.forEach(p => M.attrKeys(p).forEach(k => { if (p.a[k] < M.attrCap(p, k)) { const c = M.upgradeCost(p.a[k]); if (!best || c < best.c) best = { p, k, c }; } }));
-      if (!best || st.pucks < best.c) break;
-      st.pucks -= best.c; best.p.a[best.k]++; n++; spent += best.c;
+      ps.forEach(p => M.attrKeys(p).forEach(k => { const v = a.get(p)[k]; if (v < M.attrCap(p, k)) { const c = M.upgradeCost(v); if (!best || c < best.c) best = { p, k, c }; } }));
+      if (!best || pucks < best.c) break;
+      pucks -= best.c; a.get(best.p)[best.k]++; n++; spent += best.c;
     }
-    if (n) { st.team.roster.forEach(checkGold); save(); emit('roster'); }
-    return { n, spent };
+    const players = ps.filter(p => M.attrKeys(p).some(k => a.get(p)[k] !== p.a[k])).length;
+    if (!dry && n) { ps.forEach(p => Object.assign(p.a, a.get(p))); st.pucks = pucks; st.team.roster.forEach(checkGold); save(); emit('roster'); }
+    return { n, spent, players, left: pucks };
   }
   function autoEquip(all) {
     // only the lineup wears gear: anything on bench players goes back to the locker first
@@ -1090,7 +1122,7 @@
     const i = st.xfs.indexOf(xfKey);
     if (i < 0) return false;
     // no stacking: the same trait cannot fill both slots
-    if (p[slot === 2 ? 'xf' : 'xf2'] === xfKey) { toast('He already has that trait', 'loss'); return false; }
+    if (p[slot === 2 ? 'xf' : 'xf2'] === xfKey) { toast('This player already has that trait', 'loss'); return false; }
     const field = slot === 2 ? 'xf2' : 'xf';
     if (p[field]) st.xfs.push(p[field]);
     st.xfs.splice(i, 1);
@@ -1241,7 +1273,8 @@
     const ovr = M.overall(p); let atLeast = 0;
     for (let k = 0; k < 200; k++) { const r2 = M.weightedIndex(odds), qo = M.overall(M.makePlayer(p.pos, D.RARITY[r2].k, draftTarget(r2, round), null, {})); if (qo > ovr) atLeast++; else if (qo === ovr) atLeast += 0.5; }
     save(); emit('roster');
-    return { p, round, odds, ri: D.RIDX[p.rarity], steal: stl, topPct: Math.max(0.5, Math.round(1000 * atLeast / 200) / 10), rescouted: true };
+    // board picks are final (the board itself has the rescout), so the reveal shows no per-pick rescout
+    return { p, round, odds, ri: D.RIDX[p.rarity], steal: stl, topPct: Math.max(0.5, Math.round(1000 * atLeast / 200) / 10), board: true };
   }
   function autoDraft(round) { if (st.board ? false : !openBoard(round)) return null; return chooseBoard(scoutPick(st.board)); }
   function rescout(pid, round) {
@@ -1408,8 +1441,9 @@
     if (!force && st.fa && st.fa.length && Date.now() - (st.faAt || 0) < 4 * 3600e3) return;
     const i = tierIdx();
     const w = [[55, 38, 7, 0, 0], [45, 42, 13, 0, 0], [30, 45, 22, 3, 0], [20, 45, 30, 5, 0], [12, 40, 38, 10, 0], [6, 30, 44, 18, 2], [3, 22, 45, 26, 4], [2, 15, 42, 33, 8]][i];
-    // free agents fill out a lineup: never Legendary, sometimes Epic, and rated around your lineup (a few below to a
-    // few above, rarer ones higher), so a signing can step straight in
+    // free agents fill out a lineup: rated around your lineup and your division (a few below to a few above, rarer ones
+    // higher), so a signing can step straight in. The rarity rises as far as that rating needs: Epic tops out at 76 and
+    // Legendary at 97, so the top divisions sign Epic and Legendary players
     const avoid = nameSet();
     st.fa = [];
     const ls = lineupIds().map(byId).filter(Boolean), avgL = ls.reduce((s, q) => s + M.overall(q), 0) / Math.max(1, ls.length);
@@ -1422,11 +1456,12 @@
     ]);
     pool.forEach(t => { const key = t.why.replace(/Line d|Pair d/, 'unit'); if (tgs.length < 3 && !seen[key] && !seen[t.pos + t.why]) { seen[key] = 1; seen[t.pos + t.why] = 1; tgs.push(t); } });
     for (let n = 0; n < 3; n++) {
-      const ri = Math.min(3, M.weightedIndex(w.slice(0, 3).concat([w[3] * 0.4])));
+      let ri = Math.min(3, M.weightedIndex(w.slice(0, 3).concat([w[3] * 0.4])));
       // each of the three is scouted for a different reason: a thin position, a chemistry fix, your country core, depth
       const tg = tgs[n] || null;
       const pos = tg ? tg.pos : M.pick(['LW', 'C', 'RW', 'D', 'D', 'G']);
       const target = M.clamp(Math.round(avgT + M.ri(-3, 2) + ri), Math.max(3, d.lo - 4), Math.max(d.hi, Math.round(avgT) + 4));
+      while (ri < 4 && D.RARITY[ri].cap - 2 < target) ri++;
       const p = M.makePlayer(pos, D.RARITY[ri].k, Math.min(D.RARITY[ri].cap - 2, target), tg ? tg.nat : null, { avoid, type: tg ? tg.type : undefined });
       // priced in minutes of your own passive income (so they never go cheap as the team grows), plus a premium
       // for anyone better than your current lineup average
@@ -1437,6 +1472,30 @@
       st.fa.push({ p, cost: Math.round(cost), sold: false, why: tg ? tg.why : null });
     }
     st.faAt = Date.now();
+  }
+  // a free agent's scouting reason, checked against the lineup as it is now: once it no longer applies (the line has
+  // been mixed up, the pair balanced, another position is thinner now) it is not shown
+  function faWhy(a) {
+    if (!a || !a.why) return null;
+    const p = a.p, L = st.team.lineup, w = a.why;
+    let m;
+    if ((m = /^Depth at (\w+),/.exec(w))) return thinnestPos() === m[1] ? w : null;
+    if ((m = /^Mixes up Line (\d)/.exec(w))) {
+      const ps = (L.lines[m[1] - 1] || []).map(byId).filter(Boolean), types = ps.map(q => q.type);
+      if (types.length !== 3 || new Set(types).size === 3 || types.indexOf(p.type) >= 0) return null;
+      const keep = ps.filter(q => q.nat === p.nat).length >= 2;
+      return 'Mixes up Line ' + m[1] + (keep ? ' and keeps it ' + M.nationOf(p).n : '');
+    }
+    if ((m = /^Balances Pair (\d)/.exec(w))) {
+      const s = (L.pairs[m[1] - 1] || []).map(byId).filter(Boolean).map(q => q.type).sort().join('+');
+      const want = s === 'ofd+ofd' ? 'dfd' : s === 'dfd+dfd' ? 'ofd' : s === 'dfd+twd' ? 'ofd' : s === 'ofd+twd' ? 'dfd' : null;
+      return want === p.type ? w : null;
+    }
+    if (/^Fits your .+ core$/.test(w)) {
+      const ls = lineupIds().map(byId).filter(Boolean), n = ls.filter(q => q.nat === p.nat).length;
+      return n >= ls.length * 0.35 ? w : null;
+    }
+    return w;   // depth reasons (a backup goalie, forward depth, the blue line) always apply
   }
   // free agent rescout: one ad refresh every 30 minutes, or a rescout token (earned from rewards) any time
   const FA_AD_MS = 30 * 60e3;
@@ -1690,8 +1749,8 @@
     const o = st.fachOffer; if (!o) return false;
     const a = FACH.find(x => x.k === o.k);
     st.fach[o.k] = (st.fach[o.k] || 0) + 1;
-    if (choice === 'gear') { st.gear.push(o.g); toast(a.n + ' ' + o.tier + ': ' + M.gearName(o.g), 'gold'); }
-    else { st.xfs.push(o.x); toast(a.n + ' ' + o.tier + ': the ' + D.XFACTORS.find(x => x.k === o.x).n + ' trait', 'gold'); }
+    if (choice === 'gear') { st.gear.push(o.g); toast(a.n + ' ' + o.tier + ': ' + M.gearName(o.g), 'claim'); }
+    else { st.xfs.push(o.x); toast(a.n + ' ' + o.tier + ': the ' + D.XFACTORS.find(x => x.k === o.x).n + ' trait', 'claim'); }
     st.fachOffer = null;
     st.frFach = (st.frFach || 0) + 1;
     save(); emit('roster'); return true;
@@ -1732,15 +1791,23 @@
     return out;
   }
   // ---------------------------------------------------------------- daily, demo, dev
-  // daily practice goals: tap milestones that pay shards (and a pick at the top), so tapping matters beyond pucks
+  // daily goals: tap milestones that pay shards (and a pick at the top), so tapping matters beyond pucks
   const TAP_GOALS = [{ n: 200, s: 12 }, { n: 800, s: 30 }, { n: 2000, s: 40, pick: 5 }];
   function tapDay() { const d = new Date().toDateString(); if (!st.tapDay || st.tapDay.d !== d) st.tapDay = { d, n: 0, got: 0 }; return st.tapDay; }
   // after the daily goals, every 500 more taps drops something: gear, a late pick, shards or a rescout token, in turn
   const TAP_DROP_EVERY = 500, TAP_DROPS = ['gear', 'pick', 'shards', 'scout'];   // no pucks: tapping already pays pucks
-  // weekly practice goal: 15,000 taps Monday to Sunday pays a 2nd-round pick, shards and a piece of gear
-  const WEEK_GOAL = 15000;
+  // three weekly goals, Monday to Sunday: shards at 4,000 taps, gear and a 3rd-round pick at 9,000, and a Legend token
+  // and a 2nd-round pick at 15,000 (the token stays on the last one, so it is still a real week of tapping)
+  const WEEK_GOALS = [{ n: 4000, r: 'shards' }, { n: 9000, r: 'gear' }, { n: 15000, r: 'token' }];
+  const WEEK_GOAL = WEEK_GOALS[WEEK_GOALS.length - 1].n;
   function weekKey() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toDateString(); }
-  function tapWeek() { const k = weekKey(); if (!st.tapWeek || st.tapWeek.k !== k) st.tapWeek = { k, n: 0, done: false }; return st.tapWeek; }
+  function tapWeek() {
+    const k = weekKey();
+    if (!st.tapWeek || st.tapWeek.k !== k) st.tapWeek = { k, n: 0, got: 0 };
+    if (st.tapWeek.got == null) st.tapWeek.got = st.tapWeek.done ? WEEK_GOALS.length : 0;   // saves from before the three goals
+    delete st.tapWeek.done;
+    return st.tapWeek;
+  }
   // Legend tokens are earnable but scarce on purpose (Legendaries should mostly come from drafting and trading):
   // tapping pays one at lifetime milestones that spread out, 25k, 75k, 150k, 300k, 500k, then every 250k
   const TAP_TOKENS = [25000, 75000, 150000, 300000, 500000];
@@ -1751,12 +1818,21 @@
     if (isTapToken(st.tapsAll)) { st.legendTokens = (st.legendTokens || 0) + 1; toast(fmt(st.tapsAll) + ' taps! +1 Legend token', 'gold'); }
     if (st.tapsAll === D.MYTH_TAPS) checkGoldenboy();
     const w = tapWeek(); w.n++;
-    if (!w.done && w.n >= WEEK_GOAL) {
-      w.done = true; addPick(2); st.legendTokens = (st.legendTokens || 0) + 1;
-      const s = 30 + tierIdx() * 10; st.shards.F += s; st.shards.D += s; st.shards.G += Math.round(s / 2);
-      const ri = Math.min(4, Math.max(2, D.PROMO_CAP[tier()] + 1)), g = smartGear(D.RARITY[ri].k); st.gear.push(g);
-      toast('Weekly goal: ' + fmt(WEEK_GOAL) + ' taps! A Legend token, a 2nd-round pick, ' + s + ' F and D shards, ' + Math.round(s / 2) + ' G shards and ' + M.gearName(g), 'gold');
-      save();
+    const wg = WEEK_GOALS[w.got];
+    if (wg && w.n >= wg.n) {
+      w.got++;
+      const head = 'Weekly goal ' + w.got + '/' + WEEK_GOALS.length + ': ' + fmt(wg.n) + ' taps! ';
+      if (wg.r === 'shards') {
+        const s = 30 + tierIdx() * 10; st.shards.F += s; st.shards.D += s; st.shards.G += Math.round(s / 2);
+        toast(head + s + ' F and D shards, and ' + Math.round(s / 2) + ' G shards', 'promo');
+      } else if (wg.r === 'gear') {
+        const ri = Math.min(4, Math.max(2, D.PROMO_CAP[tier()] + 1)), g = smartGear(D.RARITY[ri].k); st.gear.push(g); addPick(3);
+        toast(head + M.gearName(g) + ' and a 3rd-round pick', 'promo');
+      } else {
+        addPick(2); st.legendTokens = (st.legendTokens || 0) + 1;
+        toast(head + 'A Legend token and a 2nd-round pick', 'gold');
+      }
+      save(); emit('roster');
     }
   }
   function countTap(n) {
@@ -1771,7 +1847,7 @@
         const F = Math.round(g.s * 0.5), Dd = Math.round(g.s * 0.35), Gg = g.s - F - Dd;
         st.shards.F += F; st.shards.D += Dd; st.shards.G += Gg;
         if (g.pick) addPick(g.pick);
-        toast('Practice goal ' + t.got + '/' + TAP_GOALS.length + ': ' + g.n + ' taps today. +' + F + ' F, +' + Dd + ' D, +' + Gg + ' G shards' + (g.pick ? ' and a ' + ord(g.pick) + '-round pick' : ''), 'promo');
+        toast('Daily goal ' + t.got + '/' + TAP_GOALS.length + ': ' + g.n + ' taps today. +' + F + ' F, +' + Dd + ' D, and +' + Gg + ' G shards' + (g.pick ? ', and a ' + ord(g.pick) + '-round pick' : ''), 'promo');
         save();
       } else if (!g) {
         const past = t.n - TAP_GOALS[TAP_GOALS.length - 1].n;
@@ -1799,12 +1875,12 @@
     { n: 'Gear', d: 'A piece of Rare-or-better gear' },
     { n: 'Tape', d: '60 tape and 15 defense shards' },
     { n: '3rd-rounder', d: 'A 3rd-round draft pick' },
-    { n: 'Jackpot', d: 'A 1st-round pick, 40 shards of each kind and a piece of gear' }
+    { n: 'Jackpot', d: 'A 1st-round pick, 40 shards of each kind, and a piece of gear' }
   ];
   function dailyState() { st.daily = st.daily || { day: 1, claimed: 0, last: null, ready: false }; return st.daily; }
   function checkDaily() {
     const d = dailyState(), today = new Date().toDateString();
-    if (d.wait === today) return false;   // a brand-new club's calendar starts the next day
+    if (d.wait) delete d.wait;   // older clubs held Day 1 back until the next day; it is ready on the first day now
     const y = new Date(Date.now() - 864e5).toDateString();
     // an unclaimed reward still breaks the streak once a whole day goes by without a claim
     if (d.ready) { if (d.last && d.last !== today && d.last !== y && d.day !== 1) { d.day = 1; d.broke = true; save(); } return true; }
@@ -1838,7 +1914,7 @@
     if (r.gear) { const ri = Math.min(4, Math.max(2, D.PROMO_CAP[tier()])); const g = smartGear(D.RARITY[ri].k); st.gear.push(g); got.push(M.gearName(g)); }
     if (r.pick) { addPick(r.pick); got.push('a ' + ord(r.pick) + '-round pick'); }
     d.ready = false; d.claimed = d.day; d.last = new Date().toDateString();
-    toast('Day ' + d.day + ': ' + got.join(', '), 'promo');
+    toast('Day ' + d.day + ': ' + got.join(', '), 'claim');
     save(); emit('roster');
     return got;
   }
@@ -1872,7 +1948,7 @@
       }
     });
   }
-  // achievements pay a reward pick; Legend tokens come from climbing, the weekly tap goal and tap milestones
+  // achievements pay a reward pick; Legend tokens come from climbing, the last weekly goal, and tap milestones
   function claimAch(idx) {
     const c = st.achClaim && st.achClaim[idx];
     if (!c) return false;
@@ -1989,21 +2065,24 @@
       bonus = { pucks: Math.round(passiveRate() * 3600), boost: 'rush', pick: awaySec >= 72 * 3600 ? 3 : 0 };
       st.pucks += bonus.pucks; st.boosts.rush = (st.boosts.rush || 0) + 1; if (bonus.pick) addPick(bonus.pick);
     }
-    let n = 0;
+    let n = 0, capped = false;
     const me0 = teamById('me') ? Object.assign({}, teamById('me')) : null, rank0 = sorted().findIndex(t => t.id === 'me') + 1;
     const pts0 = {}; st.team.roster.forEach(p => { pts0[p.id] = p.pos === 'G' ? (p.season.w || 0) : (p.season.p || 0); });
     const bank0 = st.pucks, gear0 = st.gear.length, ach0 = (st.achClaim || []).length, phase0 = st.phase;
     awayLog = { cards: [] };
     if (st.phase === 'season' && !st.held) {
-      const elapsed = (now - (st.lastTick || now)) / 1000;
-      n = Math.max(0, Math.min(Math.floor(elapsed / D.TUNING.gameIntervalSec), offlineCap() - st.offDay.games, st.schedule.length - st.gameIndex));
+      const elapsed = (now - (st.lastTick || now)) / 1000, could = Math.min(Math.floor(elapsed / D.TUNING.gameIntervalSec), st.schedule.length - st.gameIndex);
+      n = Math.max(0, Math.min(could, offlineCap() - st.offDay.games));
+      capped = could > n;   // the day's away allowance stopped the rest
       st.offDay.games += n;
       for (let i = 0; i < n && st.phase === 'season'; i++) playNextGame();
     }
     const cards = awayLog.cards; awayLog = null;
     st.lastTick = now;
     save();
-    const out = { games: n, pucks, awaySec: Math.round(awaySec), cards, bonus };
+    // why nothing played, when nothing did: the playoffs and the offseason wait for you, and so does season 1
+    const wait = n ? null : st.held ? 'held' : st.phase === 'playoffs' ? 'playoffs' : st.phase === 'offseason' ? 'offseason' : null;
+    const out = { games: n, pucks, awaySec: Math.round(awaySec), cards, bonus, capped, cap: offlineCap(), wait };
     if (n && me0) {
       const me1 = teamById('me') || me0;
       out.rec = { w: me1.w - me0.w, l: me1.l - me0.l, otl: me1.otl - me0.otl, gf: me1.gf - me0.gf, ga: me1.ga - me0.ga };
@@ -2021,26 +2100,33 @@
   }
 
   // ---------------------------------------------------------------- captains
-  // one captain (+2 to every attribute) and two alternates (+1). A missing letter goes to the best lineup player
-  // without one, so the bonus never goes unused; you can hand the letters to anyone on the player card.
+  // one captain (+2 to every attribute) and two alternates (+1). A missing letter goes to the first line, the way a
+  // real club hands them out: the C to the first-line centre, one A to the better first-line winger and one to the
+  // better first-pair defenseman; then to the best lineup player without one, so the bonus never goes unused.
+  // You can hand the letters to anyone on the player card.
   function leadOf(k) { return st.team.roster.filter(p => p.lead === k); }
   function ensureLeads() {
     const ls = lineupIds().map(byId).filter(Boolean).sort((a, b) => M.permOverall(b) - M.permOverall(a));
     const pool = ls.concat(st.team.roster.filter(p => ls.indexOf(p) < 0));
+    const L = st.team.lineup, l1 = (L && L.lines[0]) || [], p1 = (L && L.pairs[0]) || [];
+    const best = ids => ids.map(byId).filter(p => p && !p.lead).sort((a, b) => M.permOverall(b) - M.permOverall(a))[0];
     const cs = leadOf('C'); cs.slice(1).forEach(p => { p.lead = null; });
     const as = leadOf('A'); as.slice(2).forEach(p => { p.lead = null; });
-    if (!leadOf('C').length) { const p = pool.find(q => !q.lead); if (p) p.lead = 'C'; }
+    if (!leadOf('C').length) { const p = best([l1[1]]) || pool.find(q => !q.lead); if (p) p.lead = 'C'; }
+    if (leadOf('A').length < 2 && !leadOf('A').some(p => l1.indexOf(p.id) >= 0)) { const p = best([l1[0], l1[2]]); if (p) p.lead = 'A'; }
+    if (leadOf('A').length < 2 && !leadOf('A').some(p => p1.indexOf(p.id) >= 0)) { const p = best(p1); if (p) p.lead = 'A'; }
     while (leadOf('A').length < 2) { const p = pool.find(q => !q.lead); if (!p) break; p.lead = 'A'; }
     // the letter's bonus can be what keeps a player above 99 (a second trait slot): losing it sends that trait back to the locker
     st.team.roster.forEach(p => { if (p.xf2 && M.xfSlots(p) < 2) p.xf2 = null; });
   }
-  function setLead(pid, role) {
+  // dropId: which alternate hands over the A when both are taken (the player card asks); without it, the lowest-rated one
+  function setLead(pid, role, dropId) {
     const p = byId(pid); if (!p || p.lead === role) return false;
     if (role === 'C') { leadOf('C').forEach(q => { q.lead = p.lead || null; }); p.lead = 'C'; }
     else if (role === 'A') {
       if (p.lead === 'C') return false;   // pick a new captain first
       const as = leadOf('A').sort((a, b) => M.permOverall(a) - M.permOverall(b));
-      if (as.length >= 2) as[0].lead = null;
+      if (as.length >= 2) (as.find(q => q.id === dropId) || as[0]).lead = null;
       p.lead = 'A';
     } else return false;
     ensureLeads(); save(); emit('roster'); return true;
@@ -2048,7 +2134,8 @@
   // ---------------------------------------------------------------- the owner
   // the club's owner greets new players and has a word on every launch (tips in ui.js)
   function makeOwner() {
-    const n = M.rollNation(st && st.fav), g = M.rand() < 0.5 ? 'f' : 'm';
+    // a plain, default-looking man in a suit (ART.ownerPortrait draws every owner the same way)
+    const n = M.rollNation(st && st.fav), g = 'm';
     return { name: M.nameFor(n.c, null, g), nat: n.c, g, id: M.uid('o'), look: { skin: M.ri(0, 3), hc: M.pick([0, 1, 2, 4, 5]), hair: g === 'f' ? 'slick' : M.pick(['side', 'slick', 'bald']), face: 'none', glasses: M.rand() < 0.4 } };
   }
   // ---------------------------------------------------------------- settings
@@ -2102,13 +2189,14 @@
     sorted, teamById, offerPick, takePick, rerollPick, takeChampionPack,
     autoTrain,
     spendUpgrade, promote, promoCost, canPromote, promoCap, levelGear, gearLevelCost, TUNE_MAX, canRerollTend, tendRerollCost, rerollTend, equip, unequip, salvage, salvageAll, salvageValue, tradeUpGear, autoEquip, setXF,
-    swapShards,
+    swapShards, SHARD_SWAP,
     LEGACY_UP, legacyLvl, legacyCost, legacyPucks, buyLegacy, fpPreview, fpParts, fpNextElite, mythCost, mythLeft, buyMythPick, checkGoldenboy,
     upgradeCoach, coachCost, setStyle, offlineCap, offlineHours, addPucks, buyLegend, buyTokens, LEGEND_COST, shardPrice, buyShards,
+    FILM_DAY, filmLeft, filmReward, claimFilm,
     teamOvr, clickValue, passiveRate, tickPassive, activeBoosts, buyBoost, activateBoost, boostCost, freeBoost, freeBoostLeft,
-    fuseGroups, fuse, fuseCost, checkDaily, claimDaily, dailyState, DAILY, countTap, tapDay, tapWeek, WEEK_GOAL, TAP_GOALS, TAP_DROP_EVERY, noteCombo, alerts, setDemo, applySpeed, devGrant, claimAch,
+    fuseGroups, fuse, fuseCost, checkDaily, claimDaily, dailyState, DAILY, countTap, tapDay, tapWeek, WEEK_GOAL, WEEK_GOALS, TAP_GOALS, TAP_DROP_EVERY, noteCombo, alerts, setDemo, applySpeed, devGrant, claimAch,
     AWARDS, ROUND_ODDS, TRADES, pickOdds, maxRarity, addPick, pickCount, draft, rescout, scoutInfo, scoutRange, boardSize, openBoard, rescoutBoard, chooseBoard, autoDraft, scoutPick, tradePlayers, tradeValue, tradeQuote, tradeIn, pickValue,
-    refreshAgents, signAgent, faRescout, faRescoutLeft, lineupIds, bench, canSwap, lineupSwap, group, repairRoster, tradeable, toggleLock, batchTrade,
+    refreshAgents, faWhy, signAgent, faRescout, faRescoutLeft, lineupIds, bench, canSwap, lineupSwap, group, repairRoster, tradeable, toggleLock, batchTrade,
     facLvl, facVal, facMax, facCost, buildFac, canPrestige, prestige, keepLimit, FACH, fachValue, fachNeed, offerFach, takeFach, setAutoScrap, setAutoUp,
     SLOTS, curSlot, slotInfo, useSlot, deleteSlot, bringBack,
     byId, save, load, wipe, catchUp, toast, fmt, findGear, freeNumber, checkGold, rollGearDrop, ord

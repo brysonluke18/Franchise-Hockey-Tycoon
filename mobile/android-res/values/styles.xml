@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Replaces Capacitor's styles.xml (the Android workflow copies mobile/android-res over the generated project). -->
+<resources>
+
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <!-- The game. On phones with an older Android System WebView, Capacitor keeps the game clear of the status and
+         navigation bars, and this dark arena colour fills the bars. -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+        <item name="android:windowBackground">@color/game_bg</item>
+    </style>
+
+    <!-- Launch screen, on cream like the iPhone's. Android 12 and later draw the app icon (the system's splash screen);
+         Android 7 to 11 draw the GeuseBox Studios logo. Then the game's own studio splash takes over. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+    </style>
+</resources>

@@ -1,14 +1,17 @@
 /* Franchise Hockey Tycoon — boot, clock and events */
 (function (G) {
   'use strict';
-  const D = G.DATA, M = G.M, ST = G.ST, UI = G.UI, P = G.PRACTICE, A = G.ART;
+  const D = G.DATA, M = G.M, ST = G.ST, UI = G.UI, P = G.PRACTICE, A = G.ART, IAP = G.IAP;
   const $ = s => document.querySelector(s);
 
   // ---------------------------------------------------------- onboarding
-  const kit = { c1: '#c8102e', c2: '#ffffff', c3: '#101820', pattern: 'yoke', crest: 'shield', fav: 'CA' };
+  const kit = { c1: '#c8102e', c2: '#ffffff', c3: '#101820', pattern: 'yoke', crest: 'shield', fav: 'CA', gmode: 'm' };
+  function obGender() {
+    $('#obGender').innerHTML = [['m', 'Men'], ['f', 'Women'], ['mix', 'Mixed']].map(([v, n]) => '<button type="button" class="chip' + (kit.gmode === v ? ' on' : '') + '" data-obg="' + v + '">' + n + '</button>').join('');
+  }
   function obPreview() {
     kit.c1 = $('#c1').value; kit.c2 = $('#c2').value; kit.c3 = $('#c3').value;
-    $('#jerseyPrev').innerHTML = UI.jerseySVG(kit, 168);
+    $('#jerseyPrev').innerHTML = UI.jerseySVG(kit, 116);
   }
   function obChips() {
     $('#obPatterns').innerHTML = D.PATTERNS.map(p => '<button type="button" class="chip' + (p === kit.pattern ? ' on' : '') + '" data-pat="' + p + '">' + p[0].toUpperCase() + p.slice(1) + '</button>').join('');
@@ -23,6 +26,13 @@
     const sel = $('#obFav');
     sel.innerHTML = D.NATIONS.filter(n => n.w > 0).sort((a, b) => a.n.localeCompare(b.n)).map(n => '<option value="' + n.c + '"' + (n.c === kit.fav ? ' selected' : '') + '>' + n.n + '</option>').join('');
     sel.addEventListener('change', () => { kit.fav = sel.value; obChips(); shuffleName(); });
+    // language first, so everything below reads in it; then men / women / mixed
+    const I = G.I18N, ls = $('#obLang');
+    if (I && ls) {
+      ls.innerHTML = I.LANGS.map(([c, n]) => '<option value="' + c + '"' + (I.lang === c ? ' selected' : '') + '>' + n + '</option>').join('');
+      ls.addEventListener('change', () => I.setLang(ls.value));
+    }
+    obGender();
     obChips(); shuffleName(); obPreview();
     // other save files: a way back to an existing team from the new-team screen
     const others = []; for (let i = 0; i < ST.SLOTS; i++) { const s = i !== ST.curSlot() && ST.slotInfo(i); if (s) others.push([i, s]); }
@@ -36,16 +46,19 @@
     $('#obStart').addEventListener('click', () => {
       const city = ($('#obCity').value || 'Harbor').trim().slice(0, 14);
       const name = ($('#obName').value || 'Club').trim().slice(0, 14);
-      ST.newGame({ city, name, abbr: (city.replace(/[^A-Za-z]/g, '').slice(0, 3) || 'HAR').toUpperCase(), c1: kit.c1, c2: kit.c2, c3: kit.c3, pattern: kit.pattern, crest: kit.crest, fav: kit.fav });
+      ST.newGame({ city, name, abbr: (city.replace(/[^A-Za-z]/g, '').slice(0, 3) || 'HAR').toUpperCase(), c1: kit.c1, c2: kit.c2, c3: kit.c3, pattern: kit.pattern, crest: kit.crest, fav: kit.fav, gmode: kit.gmode });
       enterApp();
+      if (IAP) IAP.sync(false);   // unlocks already bought on this store account come with you to a new club
     });
     document.addEventListener('click', e => {
       if (!$('#app').classList.contains('hidden')) return;
       const pat = e.target.closest('[data-pat]'); if (pat) { kit.pattern = pat.dataset.pat; obChips(); obPreview(); }
       const cr = e.target.closest('[data-crest]'); if (cr) { kit.crest = cr.dataset.crest; obChips(); obPreview(); }
+      const gb = e.target.closest('[data-obg]'); if (gb) { kit.gmode = gb.dataset.obg; obGender(); }
     });
   }
-  function enterApp() {
+  // r: what happened while you were away (catchUp), shown first, before any reward sheets it queued
+  function enterApp(r) {
     $('#onboard').classList.add('hidden');
     $('#app').classList.remove('hidden');
     UI.applyTextSize();
@@ -54,9 +67,19 @@
     startClock();
     const st = ST.get();
     // a brand-new club meets the owner first; everyone else gets a short tip from them
-    if (st && st.owner && !st.ownerIntro) { setTimeout(() => UI.ownerIntro(0), 400); return; }
+    if (st && st.owner && !st.ownerIntro) { UI.holdSheets(false); setTimeout(() => UI.ownerIntro(0), 400); return; }
+    away(r);
     setTimeout(() => UI.ownerTip(), 2500);
-    if (dailyReady) setTimeout(() => { if (!UI.modalOpen()) UI.dailySheet(); }, 1200);
+    if (dailyReady && !awayShown) setTimeout(() => { if (!UI.modalOpen()) UI.dailySheet(); }, 1200);
+  }
+  // the welcome-back summary after 5+ minutes away (or any games played) comes first; award, milestone and reward
+  // sheets from the catch-up wait behind it (UI.holdSheets) and follow once it is closed. Its button claims the daily reward.
+  let awayShown = false;
+  function away(r) {
+    awayShown = !!(r && (r.games || r.awaySec >= 300)) && !UI.modalOpen();
+    if (awayShown) UI.awaySheet(r);
+    UI.holdSheets(false);
+    if (!awayShown) UI.maybeSheets();
   }
 
   // ---------------------------------------------------------- clock
@@ -70,6 +93,9 @@
     // hidden: everything waits for the away catch-up on return (browsers run background timers unevenly)
     if (document.hidden) return;
     const now = Date.now();
+    // the clock stood still for a while without the page ever reporting it was hidden (an iPhone app put to sleep, a
+    // locked phone, a laptop lid): that was time away too, so it gets the away catch-up instead of a single game
+    if (lastTick && now - lastTick > 15000) { comeBack(); return; }
     ST.tickPassive(Math.min(5, (now - lastTick) / 1000));
     lastTick = now;
     if (now - hdrAt > 1000) { hdrAt = now; UI.header(); }
@@ -129,6 +155,28 @@
       UI.toast(msg, out.win ? 'win' : 'loss');
     }
     UI.render();
+  }
+
+  // ---------------------------------------------------------- away and back
+  // leaving saves the moment you left and schedules the phone notifications; coming back plays the banked games
+  // (ST.catchUp) and shows the welcome-back summary. Several signals can report the same return, so a second one
+  // within two seconds is ignored.
+  const NOTICES = { schedule() {}, cancel() {} };
+  let isAway = false, backAt = 0;
+  function goAway() {
+    const st = ST.get(); if (!st || isAway) return;
+    isAway = true;
+    stopHold(); UI.stopPractice(); st.lastSeen = Date.now(); ST.save(); NOTICES.schedule();
+  }
+  function comeBack() {
+    const st = ST.get(); if (!st) return;
+    const now = Date.now();
+    isAway = false; lastTick = now;
+    if (now - backAt < 2000) return;
+    backAt = now;
+    NOTICES.cancel(); live = null;
+    UI.holdSheets(true); const r = ST.catchUp(); const dr = ST.checkDaily(); UI.render(); away(r);
+    if (dr && !awayShown) setTimeout(() => { if (!UI.modalOpen()) UI.dailySheet(); }, 1200);
   }
 
   // ---------------------------------------------------------- taps that must feel instant
@@ -215,7 +263,12 @@
     if ((x = el('[data-freeboost]'))) { if (ST.freeBoost(x.dataset.freeboost)) { UI.render(); UI.header(); } return; }
     if ((x = el('[data-boost]'))) { if (ST.activateBoost(x.dataset.boost)) UI.render(); return; }
     if ((x = el('[data-claim]'))) { ST.claimAch(+x.dataset.claim); UI.render(); return; }
-    if ((x = el('[data-lead]'))) { if (ST.setLead(x.dataset.pid, x.dataset.lead)) { UI.playerSheet(x.dataset.pid); UI.render(); } return; }
+    if ((x = el('[data-altdrop]'))) { if (ST.setLead(x.dataset.pid, 'A', x.dataset.altdrop)) { UI.playerSheet(x.dataset.pid); UI.render(); } return; }
+    if ((x = el('[data-altback]'))) { UI.playerSheet(x.dataset.altback); return; }
+    if ((x = el('[data-lead]'))) {
+      if (x.dataset.lead === 'A') { UI.altAsk(x.dataset.pid); return; }
+      if (ST.setLead(x.dataset.pid, x.dataset.lead)) { UI.playerSheet(x.dataset.pid); UI.render(); } return;
+    }
     if ((x = el('[data-gender]'))) {
       if (ST.setGender(x.dataset.pid, x.dataset.gender)) {
         const p = st.team.roster.find(q => q.id === x.dataset.pid);
@@ -254,9 +307,8 @@
         case 'history': UI.historySheet(); return;
         case 'coach': UI.coachSheet(); return;
         case 'editlines': UI.editMode = !UI.editMode; UI.render(); return;
-        case 'autotrain': { const r = ST.autoTrain(); UI.toast(r.n ? 'Auto-train: ' + r.n + ' upgrade' + (r.n > 1 ? 's' : '') + ' for ' + ST.fmt(r.spent) + ' pucks' : 'Nothing affordable to train right now'); UI.render(); UI.header(); return; }
+        case 'autotrain': UI.trainAsk(); return;
         case 'autoequip': { const n = ST.autoEquip(UI.autoAll); UI.toast(n ? 'Equipped ' + n + ' piece' + (n > 1 ? 's' : '') + ', best gear to best players' : 'Nothing to change: everyone already has their best available gear'); UI.render(); return; }
-        case 'swapmode': UI.closeModal(); UI.setTab('team'); UI.editMode = true; UI.selSwap = x.dataset.pid; UI.render(); return;
         case 'nextseason': ST.beginNextSeason(); UI.clearFeed(); UI.render(); return;
         case 'startseason': st.held = false; st.lastTick = Date.now(); ST.save(); UI.render(); return;
         case 'playoffgame': startPlayoffGame(); return;
@@ -266,6 +318,8 @@
         case 'again': UI.closeModal(); UI.render(); setTimeout(UI.startRound, 60); return;
         case 'spend': UI.closeModal(); UI.drillMode = false; UI.setTab('team'); return;
         case 'topractice': UI.closeModal(); UI.setTab('train'); return;
+        case 'learngo': UI.closeModal(); UI.setTab(x.dataset.tab); return;
+        case 'film': if (ST.filmLeft()) UI.adBreak(5, () => { const v = ST.claimFilm(); UI.closeModal(); if (v) ST.toast('Film session: +' + ST.fmt(v) + ' pucks', 'claim'); UI.render(); }); return;
         case 'tobench': UI.closeModal(); UI.setTab('team'); setTimeout(() => { const b = document.querySelector('.bgrid'); if (b) b.scrollIntoView({ block: 'center' }); }, 50); return;
         case 'demo': if (!st.dev) return; ST.setDemo(!st.demo); st.lastTick = Date.now(); live = null; UI.render(); return;
         case 'rescout': { const pid = x.dataset.pid, rd = +x.dataset.round; UI.rescoutAsk(pid, () => UI.adBreak(3, () => { const r = ST.rescout(pid, rd); UI.render(); if (r) UI.draftReveal(r); else UI.closeModal(); })); return; }
@@ -292,10 +346,15 @@
         case 'cfback': UI.confirmBack(); return;
         case 'sfx': if (G.AUDIO) G.AUDIO.setSfx(!G.AUDIO.sfx); UI.tuneSheet(); return;
         case 'music': if (G.AUDIO) G.AUDIO.setMusic(!G.AUDIO.music); UI.tuneSheet(); return;
+        case 'horn': if (G.AUDIO) G.AUDIO.setHorn(!G.AUDIO.horn); UI.tuneSheet(); return;
         case 'npref': ST.setPref(x.dataset.k, !ST.pref(x.dataset.k, true)); if (ST.pref(x.dataset.k, true) && G.NOTIFY) G.NOTIFY.ask(); UI.tuneSheet(); return;
         case 'ownertips': ST.setPref('ownerTips', !ST.pref('ownerTips', true)); UI.tuneSheet(); return;
         case 'intronext': UI.ownerIntro(UI.introStep + 1); return;
-        case 'introskip': case 'introdone': UI.introDone(); UI.render(); if (G.NOTIFY) setTimeout(G.NOTIFY.ask, 800); return;
+        case 'introskip': case 'introdone':
+          UI.introDone(); UI.render(); if (G.NOTIFY) setTimeout(G.NOTIFY.ask, 800);
+          // then day 1 of the daily rewards
+          if (ST.checkDaily()) setTimeout(() => { if (!UI.modalOpen()) UI.dailySheet(); }, 900);
+          return;
         case 'tipclose': { const t = $('#ownerTip'); if (t) t.classList.add('hidden'); return; }
         case 'kit': UI.kitDraft = null; UI.kitSheet(); return;
         case 'saves': UI.savesSheet(); return;
@@ -317,8 +376,11 @@
         }
         case 'reroll': ST.rerollPick(); UI.pendingSheet(); return;
         case 'supporter':
+          if (IAP && IAP.available()) { IAP.buy('supporter'); return; }
           if (!x.dataset.sure) { x.dataset.sure = '1'; x.textContent = 'Tap again: $0.99 (demo)'; return; }
           st.supporter = true; ST.save(); UI.render(); UI.header(); return;
+        case 'restore': if (IAP) IAP.restore(); return;
+        case 'privacy': if (G.ADS && G.ADS.privacyForm) G.ADS.privacyForm(); return;
         case 'wipe':
           if (x.dataset.sure) { ST.wipe(); location.reload(); }
           else { x.dataset.sure = '1'; x.textContent = 'Tap again to delete everything'; x.classList.add('danger'); }
@@ -334,7 +396,14 @@
       }
     }
 
-    if ((x = el('[data-trainmax]'))) { const r = ST.autoTrain(x.dataset.trainmax); UI.toast(r.n ? r.n + ' upgrade' + (r.n > 1 ? 's' : '') + ' for ' + ST.fmt(r.spent) + ' pucks' : 'Nothing affordable to train'); UI.playerSheet(x.dataset.trainmax); UI.header(); UI.render(); return; }
+    if ((x = el('[data-trainmax]'))) { UI.trainAsk(x.dataset.trainmax); return; }
+    if ((x = el('[data-trainback]'))) { UI.playerSheet(x.dataset.trainback); return; }
+    if ((x = el('[data-trainok]'))) {
+      const id = x.dataset.trainok === 'all' ? null : x.dataset.trainok, r = ST.autoTrain(id);
+      UI.toast(r.n ? (id ? '' : 'Auto-train: ') + r.n + ' upgrade' + (r.n > 1 ? 's' : '') + ' for ' + ST.fmt(r.spent) + ' pucks' : 'Nothing affordable to train');
+      if (id) UI.playerSheet(id); else UI.closeModal();
+      UI.header(); UI.render(); return;
+    }
     if ((x = el('[data-trainall]'))) { const p = st.team.roster.find(q => q.id === x.dataset.trainall); M.attrKeys(p).forEach(k => ST.spendUpgrade(p.id, k)); UI.playerSheet(p.id); UI.render(); return; }
     if ((x = el('[data-up]'))) { if (ST.spendUpgrade(x.dataset.pid, x.dataset.up)) { UI.playerSheet(x.dataset.pid); UI.header(); } return; }
     if ((x = el('[data-look]'))) { UI.setLook(x.dataset.look, x.dataset.val); return; }
@@ -344,13 +413,17 @@
       else { if ((st.legendTokens || 0) < 1) { x.textContent = 'Needs a Legend token'; return; } x.dataset.sure = '1'; x.textContent = 'Tap again to use 1 Legend token'; }
       return;
     }
+    // paid items: in the phone apps the store's own sheet confirms and charges (IAP); in a browser it is a free demo
     if ((x = el('[data-holdbuy]'))) {
+      if (IAP && IAP.available()) { IAP.buy('holdtap'); return; }
       if (x.dataset.sure) { st.holdTap = true; ST.save(); ST.toast('Hold to tap unlocked. Keep a finger on the ice.', 'gold'); UI.render(); }
       else { x.dataset.sure = '1'; x.textContent = 'Confirm $0.99 (demo)'; }
       return;
     }
     if ((x = el('[data-tokbuy]'))) {
-      if (x.dataset.sure) { ST.buyTokens(); const pid = $('#sheet') && $('#sheet').dataset.pid; if (pid && UI.modalOpen()) UI.playerSheet(pid); else UI.render(); }
+      const pid = $('#sheet') && $('#sheet').dataset.pid, after = () => { if (pid && UI.modalOpen()) UI.playerSheet(pid); else UI.render(); };
+      if (IAP && IAP.available()) { IAP.buy('tokens5', after); return; }
+      if (x.dataset.sure) { ST.buyTokens(); after(); }
       else { x.dataset.sure = '1'; x.textContent = 'Confirm $0.99 (demo)'; }
       return;
     }
@@ -422,18 +495,25 @@
       if (ev === 'gg') UI.ggBanner(data.pid);
       if (ev === 'seasonEnd' || ev === 'playoffs' || ev === 'missed') { live = null; if (UI.tab === 'season') UI.render(); }
     });
-    // welcome-back summary after 5+ minutes away (or any games played); it shows before the daily calendar
-    let awayShown = false;
-    function away(r) {
-      awayShown = !!(r && (r.games || r.awaySec >= 300));
-      if (awayShown) setTimeout(() => { if (!UI.modalOpen()) UI.awaySheet(r); }, 500);
+    // leaving and coming back. iPhone web views don't always report the page as hidden before the app is suspended,
+    // so leaving is also taken from pagehide and the app's own pause / resume events, and the clock catches a long
+    // silence on its own (step). Whichever reports the return first runs the catch-up; the rest are ignored.
+    document.addEventListener('visibilitychange', () => { if (document.hidden) goAway(); else comeBack(); });
+    window.addEventListener('pagehide', goAway);
+    window.addEventListener('pageshow', e => { if (e.persisted) comeBack(); });
+    const AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (AppP && AppP.addListener) { try { AppP.addListener('pause', goAway); AppP.addListener('resume', comeBack); AppP.addListener('backButton', onBack); } catch (e) { /* plugin missing */ } }
+    // Android's back button / back gesture: close the open sheet, leave the shooting drill, go back to the Team tab,
+    // and only from there put the app in the background (it keeps running, like pressing Home)
+    function onBack() {
+      if (!ST.get() || $('#app').classList.contains('hidden')) { minimize(); return; }
+      if (UI.modalOpen()) { if (!UI.locked()) UI.closeModal(); return; }
+      if (UI.drillMode) { UI.drillMode = false; UI.render(); return; }
+      if (UI.tab !== 'team') { UI.setTab('team'); return; }
+      minimize();
     }
-    document.addEventListener('visibilitychange', () => {
-      if (!ST.get()) return;
-      if (document.hidden) { UI.stopPractice(); ST.get().lastSeen = Date.now(); ST.save(); scheduleNotices(); }
-      else { cancelNotices(); live = null; lastTick = Date.now(); away(ST.catchUp()); const dr = ST.checkDaily(); UI.render(); if (dr && !awayShown) setTimeout(() => { if (!UI.modalOpen()) UI.dailySheet(); }, 1200); }
-    });
-    // ------------------------------------------------------ notifications (iPhone app only)
+    function minimize() { try { if (AppP.minimizeApp) AppP.minimizeApp(); else AppP.exitApp(); } catch (e) { /* ignore */ } }
+    // ------------------------------------------------------ notifications (phone app only)
     // scheduled when the app goes to the background, all cancelled when it comes back. They only ever tell you
     // something is ready; nothing is played for you.
     const LN = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
@@ -451,14 +531,26 @@
       if (ST.pref('n_daily', true)) { const t = new Date(); t.setHours(24, 5, 0, 0); if (!r.daily) list.push({ id: 2, at: +t + 9 * 3600e3, title: 'Daily reward ready', body: 'Keep the streak going: today’s reward is waiting.' }); }
       if (ST.pref('n_away', true)) list.push({ id: 3, at: now + ST.offlineHours() * 3600e3, title: 'Away earnings are full', body: 'The ' + team + ' have banked all they can while you were away.' });
       if (!list.length) return;
-      const go = () => ln.schedule({ notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, schedule: { at: new Date(n.at), allowWhileIdle: true } })) }).catch(() => {});
+      const L = s => G.I18N ? G.I18N.t(s) : s;
+      const go = () => ln.schedule({ notifications: list.map(n => ({ id: n.id, title: L(n.title), body: L(n.body), schedule: { at: new Date(n.at), allowWhileIdle: true } })) }).catch(() => {});
       ln.checkPermissions().then(p => { if (p && p.display === 'granted') go(); }).catch(() => {});
     }
     // permission is asked in the open, never from the background: after the owner's intro, or when a notice is switched on
     G.NOTIFY = { ask() { const ln = LN(); if (!ln || askedLN) return; askedLN = true; ln.requestPermissions().catch(() => {}); } };
     function cancelNotices() { const ln = LN(); if (ln) ln.cancel({ notifications: [{ id: 1 }, { id: 2 }, { id: 3 }] }).catch(() => {}); }
-    if (ST.load()) { const r = ST.catchUp(); enterApp(); away(r); }
+    NOTICES.schedule = scheduleNotices; NOTICES.cancel = cancelNotices;
+    if (ST.load()) { UI.holdSheets(true); const r = ST.catchUp(); enterApp(r); }
     else initOnboard();
+    studioSplash();
+    if (IAP) IAP.start();
+  }
+  // the GeuseBox Studios logo stays up until about 1.8 s after launch (the game loads behind it), then fades;
+  // a tap skips it. The tap stops here, so it never lands on a button underneath
+  function studioSplash() {
+    const s = document.getElementById('studio'); if (!s) return;
+    const done = () => { if (s.classList.contains('out')) return; s.classList.add('out'); setTimeout(() => s.remove(), 600); };
+    s.addEventListener('click', e => { e.stopPropagation(); done(); });
+    setTimeout(done, Math.max(300, 1800 - performance.now()));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(window.BK = window.BK || {});

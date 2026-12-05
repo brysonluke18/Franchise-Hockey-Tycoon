@@ -1,0 +1,131 @@
+# Builds the Android app on a GitHub-hosted Linux machine. Run it by hand (Actions > "Android build" > Run workflow);
+# it also runs when the app wrapper (mobile/) changes.
+#
+# The Android Studio project is generated fresh on every run from Capacitor's template, so nothing Android-specific is
+# committed except mobile/android-res (the icon, launch screen and notification icon, copied over the template's) and
+# the patches in the step below.
+#
+# Downloads, under the run's Artifacts:
+#   HockeyTycoon-<n>.apk  installs straight onto an Android phone: a debug build for quick tests without the Play Store
+#                         (open it on the phone and allow your browser or file app to install unknown apps)
+#   HockeyTycoon-<n>.aab  the upload for the Google Play Console (Test and release > Testing > Internal testing).
+#                         Signed with your upload key when these four repository secrets exist, unsigned otherwise
+#                         (Play refuses unsigned uploads). README.md says how to make the key.
+#     ANDROID_KEYSTORE_BASE64    the upload keystore file (.jks), base64-encoded
+#     ANDROID_KEYSTORE_PASSWORD  the keystore's password
+#     ANDROID_KEY_ALIAS          the key's alias inside it
+#     ANDROID_KEY_PASSWORD       the key's password (often the same as the keystore's)
+# The version code is this workflow's run number, so every Play upload is newer than the last.
+name: Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'build-ios.ps1'
+      - '.github/workflows/android.yml'
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
+env:
+  # Google's TEST AdMob app ID for Android, as on iOS. The real one goes here only for the store build.
+  ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
+  # The version players see (the iPhone app's MARKETING_VERSION is the same)
+  APP_VERSION: '1.0'
+
+jobs:
+  android:
+    # The app is built from the GeuseBox Studios repo only; skip on other copies of this repo.
+    if: github.repository_owner == 'GeuseBoxStudios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build the game's web files
+        shell: pwsh
+        run: ./build-ios.ps1   # makes mobile/www, which the Android app ships as well
+
+      - name: Install Capacitor
+        working-directory: mobile
+        run: npm install
+
+      - name: Generate the Android project
+        working-directory: mobile
+        run: '[ -d android ] || npx cap add android'
+
+      - name: Icon, launch screen, portrait lock, AdMob ID and version
+        working-directory: mobile/android
+        run: |
+          set -euo pipefail
+          R=app/src/main/res; M=app/src/main/AndroidManifest.xml; G=app/build.gradle
+          # Capacitor's placeholder art out, ours in
+          find $R -name 'splash.png' -delete
+          rm -f $R/drawable-v24/ic_launcher_foreground.xml $R/drawable/ic_launcher_background.xml
+          cp -R ../android-res/. $R/
+          # portrait only, like the iPhone app
+          grep -q 'screenOrientation' $M || sed -i 's|android:name=".MainActivity"|&\n            android:screenOrientation="portrait"|' $M
+          # The AdMob app ID (the ads SDK closes the app at launch without one). And no advertising ID: the game never
+          # tracks anyone, and Google Play's Families rules want it off in apps that children may play.
+          grep -q 'xmlns:tools' $M || sed -i 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android"|& xmlns:tools="http://schemas.android.com/tools"|' $M
+          grep -q 'gms.ads.APPLICATION_ID' $M || sed -i "s|</application>|    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ADMOB_APP_ID\"/>\n    </application>|" $M
+          grep -q 'permission.AD_ID' $M || sed -i 's|</manifest>|    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>\n</manifest>|' $M
+          # the run number as the version code
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$APP_VERSION\"/" $G
+          echo "--- AndroidManifest.xml"; cat $M
+          echo "--- build.gradle"; grep -E 'namespace|applicationId|versionCode|versionName|SdkVersion' $G
+          grep -E 'SdkVersion' variables.gradle
+
+      - name: Copy the game and the plugins into the project
+        working-directory: mobile
+        run: npx cap sync android
+
+      - name: Build the APK and the Play upload
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug bundleRelease
+
+      - name: Sign the Play upload
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          N=${{ github.run_number }}; OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT"
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk "$OUT/HockeyTycoon-$N.apk"
+          AAB=mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            export KEY_PASS="${KEY_PASS:-$KS_PASS}"
+            printf '%s' "$KS_B64" | base64 -d -i > "$RUNNER_TEMP/upload.jks"
+            jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$RUNNER_TEMP/upload.jks" \
+              -storepass:env KS_PASS -keypass:env KEY_PASS "$AAB" "$KEY_ALIAS"
+            rm -f "$RUNNER_TEMP/upload.jks"
+            jarsigner -verify "$AAB"
+            cp "$AAB" "$OUT/HockeyTycoon-$N.aab"
+          else
+            cp "$AAB" "$OUT/HockeyTycoon-$N-unsigned.aab"
+            echo "::warning::The ANDROID_* signing secrets aren't set, so the Play upload (.aab) is unsigned and Google Play will refuse it. The .apk installs either way."
+          fi
+          ls -l "$OUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HockeyTycoon-android-${{ github.run_number }}
+          retention-days: 14
+          path: ${{ runner.temp }}/out/*

@@ -1,7 +1,19 @@
 /* Franchise Hockey Tycoon — interface languages.
-   The game is written in English; this swaps the main interface words (tabs, buttons, headings, settings) for the
-   player's language as the screen is drawn. Longer help text and game commentary stay in English for now.
-   Translations are a first pass and should be checked by native speakers before release. */
+   The game is written in English. As each screen is drawn, every piece of text is swapped for the player's language:
+   fixed text by exact match, and text with numbers or names in it by pattern. The dictionary lives here (the core
+   words) and in i18n-ui.js, i18n-game.js and i18n-data.js, which add to it with BK.I18N.add.
+
+   Dictionary format: 'English': [fr, de, sv, fi, cs, sk, ru]. A key with {} in it is a pattern: each {} matches any
+   text, {n} matches only a number (for short keys like '{n} forward' that must not swallow a sentence), and {o}
+   matches an English ordinal (1st, 2nd...) and captures its number. In the translations:
+     {1} {2} ...      the captured text (itself translated when it is a known word, e.g. a division name; a list
+                      "a, b" or a word followed by a number "Hat tricks 5" is translated piece by piece)
+     {1o}             the captured number as an ordinal in the language (1er, 1., 1:a, 1-й...)
+     {1~a|b|c}        the word form for the number in capture 1: one|other (fr, de, sv, fi) or one|few|many (cs, sk, ru)
+     {1!}             the captured text exactly as written (player and team names)
+   Anything inside an element with translate="no" is left alone. A parent with data-tr="key" looks up that key
+   first, for short text that means two things (<th data-tr="SO (shutouts)">SO</th>).
+   Translations are written for players and should still be read by native speakers before release. */
 (function (G) {
   'use strict';
   const LANGS = [['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'], ['sv', 'Svenska'], ['fi', 'Suomi'], ['cs', 'Čeština'], ['sk', 'Slovenčina'], ['ru', 'Русский']];
@@ -21,16 +33,16 @@
     'Coach': ['Entraîneur', 'Trainer', 'Tränare', 'Valmentaja', 'Trenér', 'Tréner', 'Тренер'],
     'Saves': ['Sauvegardes', 'Spielstände', 'Sparade', 'Tallennukset', 'Uložené hry', 'Uložené hry', 'Сохранения'],
     'Jersey + Logo': ['Maillot + logo', 'Trikot + Logo', 'Tröja + logga', 'Paita + logo', 'Dres + logo', 'Dres + logo', 'Форма + логотип'],
-    'Edit lines': ['Modifier les trios', 'Reihen ändern', 'Ändra kedjor', 'Muokkaa ketjuja', 'Upravit formace', 'Upraviť formácie', 'Изменить звенья'],
+    'Edit lines': ['Modifier les lignes', 'Reihen ändern', 'Ändra kedjor', 'Muokkaa ketjuja', 'Upravit formace', 'Upraviť formácie', 'Изменить звенья'],
     'Done': ['Terminé', 'Fertig', 'Klar', 'Valmis', 'Hotovo', 'Hotovo', 'Готово'],
     'Chem details': ['Détails de chimie', 'Chemie-Details', 'Kemidetaljer', 'Kemian tiedot', 'Detaily chemie', 'Detaily chémie', 'Детали сыгранности'],
-    'Auto-equip gear': ['Équiper automatiquement', 'Ausrüstung automatisch', 'Utrusta automatiskt', 'Varusta automaattisesti', 'Automaticky vybavit', 'Automaticky vybaviť', 'Автоэкипировка'],
+    'Auto-equip gear': ['Équiper automatiquement', 'Automatisch ausrüsten', 'Utrusta automatiskt', 'Varusta automaattisesti', 'Automaticky vybavit', 'Automaticky vybaviť', 'Автоэкипировка'],
     'Auto-train': ['Entraînement auto', 'Auto-Training', 'Autoträna', 'Automaattinen harjoitus', 'Automatický trénink', 'Automatický tréning', 'Автотренировка'],
     'Re-fit all gear': ['Rééquiper tout', 'Alles neu ausrüsten', 'Utrusta om allt', 'Varusta kaikki uudelleen', 'Znovu vybavit vše', 'Znovu vybaviť všetko', 'Переодеть всех'],
-    'Line 1': ['Trio 1', 'Reihe 1', 'Kedja 1', 'Ketju 1', 'Formace 1', 'Formácia 1', 'Звено 1'],
-    'Line 2': ['Trio 2', 'Reihe 2', 'Kedja 2', 'Ketju 2', 'Formace 2', 'Formácia 2', 'Звено 2'],
-    'Line 3': ['Trio 3', 'Reihe 3', 'Kedja 3', 'Ketju 3', 'Formace 3', 'Formácia 3', 'Звено 3'],
-    'Line 4': ['Trio 4', 'Reihe 4', 'Kedja 4', 'Ketju 4', 'Formace 4', 'Formácia 4', 'Звено 4'],
+    'Line 1': ['Ligne 1', 'Reihe 1', 'Kedja 1', 'Ketju 1', 'Formace 1', 'Formácia 1', 'Звено 1'],
+    'Line 2': ['Ligne 2', 'Reihe 2', 'Kedja 2', 'Ketju 2', 'Formace 2', 'Formácia 2', 'Звено 2'],
+    'Line 3': ['Ligne 3', 'Reihe 3', 'Kedja 3', 'Ketju 3', 'Formace 3', 'Formácia 3', 'Звено 3'],
+    'Line 4': ['Ligne 4', 'Reihe 4', 'Kedja 4', 'Ketju 4', 'Formace 4', 'Formácia 4', 'Звено 4'],
     'team ovr': ['note équipe', 'Team-Wert', 'lagbetyg', 'joukkueen taso', 'síla týmu', 'sila tímu', 'рейтинг'],
     'titles': ['titres', 'Titel', 'titlar', 'mestaruudet', 'tituly', 'tituly', 'титулы'],
     'overall': ['global', 'Gesamt', 'totalt', 'kokonais', 'celkem', 'celkovo', 'общий'],
@@ -43,8 +55,8 @@
     'Captain': ['Capitaine', 'Kapitän', 'Lagkapten', 'Kapteeni', 'Kapitán', 'Kapitán', 'Капитан'],
     'Alternate': ['Assistant', 'Assistent', 'Assisterande', 'Varakapteeni', 'Asistent', 'Asistent', 'Ассистент'],
     'Leadership': ['Leadership', 'Führung', 'Ledarskap', 'Johtajuus', 'Vedení', 'Vedenie', 'Лидерство'],
-    'Make captain': ['Nommer capitaine', 'Zum Kapitän machen', 'Gör till kapten', 'Tee kapteeniksi', 'Jmenovat kapitánem', 'Menovať kapitánom', 'Назначить капитаном'],
-    'Make alternate': ['Nommer assistant', 'Zum Assistenten machen', 'Gör till assisterande', 'Tee varakapteeniksi', 'Jmenovat asistentem', 'Menovať asistentom', 'Назначить ассистентом'],
+    'Make captain': ['Nommer capitaine', 'Zum Kapitän machen', 'Gör till kapten', 'Nimeä kapteeniksi', 'Jmenovat kapitánem', 'Menovať kapitánom', 'Назначить капитаном'],
+    'Make alternate': ['Nommer adjoint', 'Zum Assistenten machen', 'Gör till assisterande', 'Nimeä varakapteeniksi', 'Jmenovat asistentem', 'Menovať asistentom', 'Назначить ассистентом'],
     'Name': ['Nom', 'Name', 'Namn', 'Nimi', 'Jméno', 'Meno', 'Имя'],
     'Look': ['Apparence', 'Aussehen', 'Utseende', 'Ulkonäkö', 'Vzhled', 'Vzhľad', 'Внешность'],
     'Hair': ['Cheveux', 'Haare', 'Hår', 'Hiukset', 'Vlasy', 'Vlasy', 'Волосы'],
@@ -59,6 +71,7 @@
     'Language': ['Langue', 'Sprache', 'Språk', 'Kieli', 'Jazyk', 'Jazyk', 'Язык'],
     'Sound effects': ['Effets sonores', 'Soundeffekte', 'Ljudeffekter', 'Äänitehosteet', 'Zvukové efekty', 'Zvukové efekty', 'Звуковые эффекты'],
     'Music': ['Musique', 'Musik', 'Musik', 'Musiikki', 'Hudba', 'Hudba', 'Музыка'],
+    'Goal horn': ['Sirène de but', 'Torhupe', 'Målsiren', 'Maalitorvi', 'Gólová siréna', 'Gólová siréna', 'Сирена гола'],
     'Volume': ['Volume', 'Lautstärke', 'Volym', 'Äänenvoimakkuus', 'Hlasitost', 'Hlasitosť', 'Громкость'],
     'Text size': ['Taille du texte', 'Textgröße', 'Textstorlek', 'Tekstin koko', 'Velikost textu', 'Veľkosť textu', 'Размер текста'],
     'Small': ['Petit', 'Klein', 'Liten', 'Pieni', 'Malý', 'Malý', 'Мелкий'],
@@ -80,7 +93,7 @@
     'Trade desk': ['Bureau des échanges', 'Transfermarkt', 'Bytesbord', 'Pelaajakaupat', 'Výměny', 'Výmeny', 'Обмены'],
     'Shard exchange': ['Échange d’éclats', 'Splitter-Tausch', 'Skärvbyte', 'Sirpalevaihto', 'Výměna střepů', 'Výmena črepov', 'Обмен осколков'],
     'Matched fusing': ['Fusion ciblée', 'Gezieltes Fusionieren', 'Matchad sammanslagning', 'Kohdistettu yhdistäminen', 'Cílené slučování', 'Cielené spájanie', 'Точное слияние'],
-    'Clean up locker': ['Ranger le vestiaire', 'Kabine aufräumen', 'Städa omklädningsrummet', 'Siivoa pukukoppi', 'Uklidit šatnu', 'Upratať šatňu', 'Убрать раздевалку'],
+    'Clean up locker': ['Ranger le vestiaire', 'Kabine aufräumen', 'Städa förrådet', 'Siivoa pukukoppi', 'Uklidit šatnu', 'Upratať šatňu', 'Убрать раздевалку'],
     'Daily rewards': ['Récompenses quotidiennes', 'Tägliche Belohnungen', 'Dagliga belöningar', 'Päivittäiset palkinnot', 'Denní odměny', 'Denné odmeny', 'Ежедневные награды'],
     'Ready to claim': ['À réclamer', 'Bereit zum Abholen', 'Redo att hämta', 'Valmiina lunastettavaksi', 'Připraveno k vyzvednutí', 'Pripravené na vyzdvihnutie', 'Готово к получению'],
     'Claim': ['Réclamer', 'Abholen', 'Hämta', 'Lunasta', 'Vyzvednout', 'Vyzdvihnúť', 'Забрать'],
@@ -107,7 +120,6 @@
     'Common': ['Commun', 'Gewöhnlich', 'Vanlig', 'Tavallinen', 'Běžný', 'Bežný', 'Обычный'],
     'Mythical': ['Mythique', 'Mythisch', 'Mytisk', 'Myyttinen', 'Mýtický', 'Mýtický', 'Мифический'],
     'Forward': ['Attaquant', 'Stürmer', 'Forward', 'Hyökkääjä', 'Útočník', 'Útočník', 'Нападающий'],
-    'Defense': ['Défense', 'Verteidigung', 'Back', 'Puolustaja', 'Obránce', 'Obranca', 'Защитник'],
     'Goalie': ['Gardien', 'Torwart', 'Målvakt', 'Maalivahti', 'Brankář', 'Brankár', 'Вратарь'],
     'Promote': ['Promouvoir', 'Befördern', 'Befordra', 'Ylennä', 'Povýšit', 'Povýšiť', 'Повысить'],
     'Equip': ['Équiper', 'Ausrüsten', 'Utrusta', 'Varusta', 'Vybavit', 'Vybaviť', 'Надеть'],
@@ -132,7 +144,7 @@
     'Favourite hockey country': ['Pays de hockey préféré', 'Lieblings-Eishockeyland', 'Favoritland i hockey', 'Suosikkimaa', 'Oblíbená hokejová země', 'Obľúbená hokejová krajina', 'Любимая хоккейная страна'],
     'Primary': ['Principale', 'Primär', 'Primär', 'Pää', 'Hlavní', 'Hlavná', 'Основной'],
     'Secondary': ['Secondaire', 'Sekundär', 'Sekundär', 'Toissijainen', 'Vedlejší', 'Vedľajšia', 'Вторичный'],
-    'Accent': ['Accent', 'Akzent', 'Accent', 'Korostus', 'Doplňková', 'Doplnková', 'Акцент'],
+    'Accent': ['Liseré', 'Akzent', 'Detalj', 'Korostus', 'Doplňková', 'Doplnková', 'Акцент'],
     // second pass: the rest of the short labels on the main tabs
     'Chem': ['Chimie', 'Chemie', 'Kemi', 'Kemia', 'Chemie', 'Chémia', 'Сыгранность'],
     'better gear': ['meilleur équipement', 'bessere Ausrüstung', 'bättre utrustning', 'parempi varuste', 'lepší výstroj', 'lepšia výstroj', 'лучшая экипировка'],
@@ -174,8 +186,9 @@
     'Defense shards': ['Éclats de défenseur', 'Verteidiger-Splitter', 'Backskärvor', 'Puolustajasirpaleet', 'Střepy obránců', 'Črepy obrancov', 'Осколки защитников'],
     'Goalie shards': ['Éclats de gardien', 'Torwart-Splitter', 'Målvaktsskärvor', 'Maalivahtisirpaleet', 'Střepy brankářů', 'Črepy brankárov', 'Осколки вратарей'],
     'tape': ['ruban', 'Klebeband', 'tejp', 'teippi', 'páska', 'páska', 'лента'],
-    'picks': ['choix', 'Wahlrechte', 'draftval', 'varausvuorot', 'volby', 'voľby', 'выборы'],
-    'spare gear': ['équipement en réserve', 'Ersatzausrüstung', 'reservutrustning', 'varavarusteet', 'náhradní výstroj', 'náhradná výstroj', 'запасная экипировка'],
+    // ­ marks where a long compound may break with a hyphen when the label is narrow (the wallet chips)
+    'picks': ['choix', 'Wahlrechte', 'draftval', 'varaus­vuorot', 'volby v draftu', 'voľby v drafte', 'выборы драфта'],
+    'spare gear': ['équipement en réserve', 'Ersatz­ausrüstung', 'reserv­utrustning', 'vara­varusteet', 'náhradní výstroj', 'náhradná výstroj', 'запасная экипировка'],
     'Watch ad': ['Voir une pub', 'Werbung ansehen', 'Se reklam', 'Katso mainos', 'Zhlédnout reklamu', 'Pozrieť reklamu', 'Смотреть рекламу'],
     'Hot Sticks': ['Bâtons chauds', 'Heiße Schläger', 'Heta klubbor', 'Kuumat mailat', 'Horké hokejky', 'Horúce hokejky', 'Горячие клюшки'],
     'Lockdown': ['Verrouillage', 'Abriegeln', 'Låsning', 'Lukitus', 'Uzamčení', 'Uzamknutie', 'Глухая защита'],
@@ -198,24 +211,143 @@
   let lang = 'en';
   try { lang = localStorage.getItem(LS) || 'en'; } catch (e) { /* default */ }
   if (!LANGS.some(l => l[0] === lang)) lang = 'en';
-  // reverse map, so switching from one language to another (or back to English) works on what is already drawn
-  const BACK = {};
-  Object.keys(T).forEach(en => { T[en].forEach(v => { BACK[v] = en; }); });
+  const li = () => ORDER.indexOf(lang);
+
+  // ---------------------------------------------------------------- patterns
+  const PAT = [];
+  let patSorted = true;
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function addPattern(k, v) {
+    let re = '^', lit = 0, need = '';
+    k.split(/(\{[on]?\})/).forEach(part => {
+      if (part === '{}') re += '([\\s\\S]+?)';
+      else if (part === '{o}') re += '(\\d+)(?:st|nd|rd|th)';
+      else if (part === '{n}') re += '([+\\-−]?\\d[\\d.,\\u00a0]*[KMB]?)';
+      else if (part) { re += reEsc(part); lit += part.length; if (part.trim().length > need.length) need = part.trim(); }
+    });
+    // a key added again replaces the earlier entry, the same as a fixed-text key does
+    const old = PAT.findIndex(p => p.k === k); if (old >= 0) PAT.splice(old, 1);
+    PAT.push({ k, re: new RegExp(re + '$'), v, lit, need });
+    patSorted = false;
+  }
+  // player-type codes (SNP, OFD...) are swapped only where the game asks (a team called PLY must stay PLY)
+  const AB = {};
+  function addAb(d) { Object.assign(AB, d); }
+  function ab(code) { const e = lang !== 'en' && AB[code]; return (e && e[li()]) || code; }
+  function add(dict) {
+    Object.keys(dict).forEach(k => { if (/\{[on]?\}/.test(k)) addPattern(k, dict[k]); else T[k] = dict[k]; });
+    cache.clear();
+  }
+  // plural word forms: one|other, or one|few|many for Czech, Slovak and Russian
+  function plural(c, forms) {
+    const s = String(c).replace(/[\s,\u00a0]/g, ''), n = parseFloat(s);
+    if (isNaN(n) || /[KMB]/i.test(s)) return forms[forms.length - 1];
+    let i;
+    if (lang === 'fr') i = n < 2 ? 0 : 1;
+    else if (lang === 'cs' || lang === 'sk') i = n === 1 ? 0 : Number.isInteger(n) && n >= 2 && n <= 4 ? 1 : 2;
+    else if (lang === 'ru') {
+      if (!Number.isInteger(n)) i = 1;
+      else { const a = n % 10, b = n % 100; i = a === 1 && b !== 11 ? 0 : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 1 : 2; }
+    } else i = n === 1 ? 0 : 1;
+    return forms[Math.min(i, forms.length - 1)];
+  }
+  function ordinal(c) {
+    const n = parseInt(c, 10); if (isNaN(n)) return c;
+    if (lang === 'fr') return n === 1 ? '1er' : n + 'e';
+    if (lang === 'sv') return n + ((n % 10 === 1 || n % 10 === 2) && n % 100 !== 11 && n % 100 !== 12 ? ':a' : ':e');
+    if (lang === 'ru') return n + '-й';
+    return n + '.';
+  }
+  function capture(c, depth) {
+    const t = String(c).trim(); if (!t) return c;
+    const o = /^(\d+)(st|nd|rd|th)$/.exec(t); if (o) return String(c).replace(t, ordinal(o[1]));
+    if (!/[A-Za-z]/.test(t)) return c;
+    return String(c).replace(t, () => part(t, depth + 1));
+  }
+  // a captured piece that is not a known word may be a list ("500 pucks, 25 F shards") or a name and a number ("Hat tricks 5")
+  function part(t, depth) {
+    // a list goes piece by piece when every piece is known, so "a 3rd-round pick, 2 4th-round picks" is not read as one phrase
+    if (t.indexOf(', ') > 0 && !T[t]) {
+      const ps = t.split(', '), out = ps.map(x => /[A-Za-z]/.test(x) ? part(x, depth) : x);
+      if (out.every((x, i) => x !== ps[i] || !/[A-Za-z]/.test(x))) return out.join(', ');
+    }
+    const w = lookup(t, depth); if (w !== t) return w;
+    const n = /^(.*[A-Za-z].*) ([\d.,]+[KMB]?)$/.exec(t);
+    if (n) { const h = lookup(n[1], depth); if (h !== n[1]) return h + ' ' + n[2]; }
+    return t;
+  }
+  function fill(v, m, depth) {
+    return v.replace(/\{(\d)(o|!|~([^}]*))?\}/g, (all, n, kind, forms) => {
+      const c = m[+n]; if (c == null) return all;
+      if (kind === 'o') return ordinal(c);
+      if (kind === '!') return c;   // a name: never translated
+      if (forms !== undefined) return plural(c, forms.split('|'));
+      return capture(c, depth);
+    });
+  }
+  function lookup(k, depth) {
+    const e = T[k]; if (e) return e[li()] || k;
+    if (depth > 2) return k;
+    if (!patSorted) { PAT.sort((a, b) => b.lit - a.lit); patSorted = true; }
+    for (let i = 0; i < PAT.length; i++) {
+      const p = PAT[i];
+      if (p.need && k.indexOf(p.need) < 0) continue;
+      const m = p.re.exec(k); if (!m) continue;
+      const v = p.v[li()]; return v ? fill(v, m, depth) : k;
+    }
+    return k;
+  }
+  const cache = new Map();
+  const MISS = new Set();
+  let logMiss = false;
+  try { logMiss = localStorage.getItem('breakaway.i18nmiss') === '1'; } catch (e) { /* off */ }
   function tr(s) {
-    const k = s.trim(); if (!k) return s;
-    const en = T[k] ? k : BACK[k]; if (!en) return s;
-    const v = lang === 'en' ? en : T[en][ORDER.indexOf(lang)];
-    return v && v !== k ? s.replace(k, v) : s;
+    if (lang === 'en' || !s) return s;
+    const k = s.trim(); if (!k || !/[A-Za-z]/.test(k)) return s;
+    let out = cache.get(k);
+    if (out === undefined) {
+      out = lookup(k, 0);
+      if (cache.size > 6000) cache.clear();
+      cache.set(k, out);
+      if (logMiss && out === k && /[a-z]{2}/.test(k)) MISS.add(k);
+    }
+    return out === k ? s : s.replace(k, () => out);
+  }
+
+  // ---------------------------------------------------------------- the page
+  // every text node and label remembers its English, so switching languages (or back to English) always starts from it
+  const ORIG = new WeakMap(), ATTRS = ['placeholder', 'aria-label', 'title'];
+  function trText(node) {
+    const cur = node.nodeValue; let rec = ORIG.get(node);
+    if (!rec || cur !== rec.out) { rec = { en: cur, out: cur }; ORIG.set(node, rec); }
+    // data-tr on the parent names a more specific key for short text that means two things (SO: shootout or shutout)
+    const pe = node.parentNode, ctx = pe && pe.getAttribute && pe.getAttribute('data-tr');
+    const out = lang === 'en' ? rec.en : tr(ctx && T[ctx] ? ctx : rec.en);
+    rec.out = out;
+    if (out !== cur) node.nodeValue = out;
+  }
+  function trAttrs(el) {
+    let recs = null;
+    for (let i = 0; i < ATTRS.length; i++) {
+      const a = ATTRS[i]; if (!el.hasAttribute(a)) continue;
+      recs = recs || ORIG.get(el) || {}; const cur = el.getAttribute(a);
+      let rec = recs[a]; if (!rec || cur !== rec.out) rec = recs[a] = { en: cur, out: cur };
+      const out = lang === 'en' ? rec.en : tr(rec.en);
+      rec.out = out; if (out !== cur) el.setAttribute(a, out);
+    }
+    if (recs) ORIG.set(el, recs);
   }
   function walk(node) {
-    if (node.nodeType === 3) { const v = tr(node.nodeValue); if (v !== node.nodeValue) node.nodeValue = v; return; }
+    if (node.nodeType === 3) { trText(node); return; }
     if (node.nodeType !== 1 || node.tagName === 'SCRIPT' || node.tagName === 'STYLE' || node.tagName === 'svg' || node.isContentEditable) return;
+    if (node.getAttribute('translate') === 'no') return;   // player names and other text that must stay as written
+    if (node.attributes && node.attributes.length) trAttrs(node);
     if (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') return;
     for (let c = node.firstChild; c; c = c.nextSibling) walk(c);
   }
   let obs = null;
   function start() {
-    if (obs || lang === 'en' || !document.body) return;
+    if (obs || !document.body) return;
     walk(document.body);
     obs = new MutationObserver(ms => ms.forEach(m => {
       if (m.type === 'characterData') walk(m.target); else m.addedNodes.forEach(walk);
@@ -224,11 +356,17 @@
   }
   function setLang(l) {
     if (!LANGS.some(x => x[0] === l)) return;
-    lang = l; try { localStorage.setItem(LS, l); } catch (e) { /* ignore */ }
+    lang = l; cache.clear();
+    try { localStorage.setItem(LS, l); } catch (e) { /* ignore */ }
     document.documentElement.lang = l;
-    if (l === 'en') { if (obs) { obs.disconnect(); obs = null; } walk(document.body); } else { walk(document.body); start(); }
+    if (document.body) { walk(document.body); start(); }
+    // redraw the game screen so text drawn by code (type codes, the rink) follows too
+    const app = document.getElementById('app');
+    if (G.UI && G.UI.render && app && !app.classList.contains('hidden')) G.UI.render();
+    if (G.UI && G.UI.fitText) requestAnimationFrame(() => G.UI.fitText());
   }
   document.documentElement.lang = lang;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  G.I18N = { LANGS, setLang, get lang() { return lang; }, t: s => tr(s) };
+  // t: for text that is not on the page (canvas, notifications); misses: untranslated text seen so far (developer check)
+  G.I18N = { LANGS, setLang, add, addAb, ab, get lang() { return lang; }, t: s => tr(String(s)), misses: () => Array.from(MISS).sort() };
 })(window.BK = window.BK || {});
